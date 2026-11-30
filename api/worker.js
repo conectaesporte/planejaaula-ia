@@ -4,7 +4,7 @@ export default {
   const url = new URL(request.url);
   const headers = {"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","Vary":"Origin","Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Allow-Methods":"POST, GET, OPTIONS"};
   const reply = (data,status=200)=>new Response(JSON.stringify(data),{status,headers});
-  if(request.method==="GET" && ["/","/health"].includes(url.pathname)) return reply({service:"PlanejaAula API",status:"online",generation:"private-test",revision:"diagnostic-2"});
+  if(request.method==="GET" && ["/","/health"].includes(url.pathname)) return reply({service:"PlanejaAula API",status:"online",generation:"private-test",revision:"retry-503"});
   if(url.pathname!=="/generate") return reply({error:"Rota inexistente"},404);
   if(request.method==="OPTIONS") return new Response(null,{status:204,headers});
   if(request.method!=="POST") return reply({error:"Método inválido"},405);
@@ -22,7 +22,14 @@ export default {
    let data;try{data=JSON.parse(raw);}catch{return reply({error:"JSON inválido"},400);}
    if(typeof data?.prompt!=="string" || !data.prompt.trim() || data.prompt.length>5000) return reply({error:"Informe o conteúdo da aula"},400);
    stage="conexão Gemini";
-   const result=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},body:JSON.stringify({systemInstruction:{parts:[{text:"Você é um assistente pedagógico brasileiro. Crie planos de aula em português com objetivos, metodologia com tempos, recursos, avaliação e adaptações inclusivas. Sugira alinhamento à BNCC sem inventar códigos de habilidades. Não solicite dados pessoais de estudantes."}]},contents:[{parts:[{text:data.prompt}]}],generationConfig:{maxOutputTokens:4096}})});
+   let result;
+   for(let attempt=0;attempt<2;attempt++){
+   result=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},body:JSON.stringify({systemInstruction:{parts:[{text:"Você é um assistente pedagógico brasileiro. Crie planos de aula em português com objetivos, metodologia com tempos, recursos, avaliação e adaptações inclusivas. Sugira alinhamento à BNCC sem inventar códigos de habilidades. Não solicite dados pessoais de estudantes."}]},contents:[{parts:[{text:data.prompt}]}],generationConfig:{maxOutputTokens:4096}})});
+   if(result.status!==503 || attempt===1)break;
+   await result.body?.cancel();
+   await new Promise(resolve=>setTimeout(resolve,1500));
+   }
+   if(result.status===503)return reply({error:"Gemini temporariamente indisponível. Tente novamente em alguns minutos."},503);
    if(!result.ok)return reply({error:result.status===429?"Limite do Gemini atingido":"Gemini retornou HTTP "+result.status,upstreamStatus:result.status},result.status===429?429:502);
    stage="resposta Gemini";
    const json=await result.json();const text=json.candidates?.[0]?.content?.parts?.filter(p=>!p.thought).map(p=>p.text||"").join("\n");
