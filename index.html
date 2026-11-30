@@ -1,0 +1,548 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PlanejaAula IA</title>
+<style>
+:root {
+  --primary: #4f46e5;
+  --dark: #17213b;
+  --muted: #64748b;
+  --background: #f5f7fc;
+  --border: #e2e8f0;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: var(--background);
+  color: var(--dark);
+}
+header {
+  background: white;
+  padding: 18px 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.logo {
+  background: var(--primary);
+  color: white;
+  padding: 12px;
+  border-radius: 13px;
+  font-size: 26px;
+}
+.brand h1 {
+  font-size: 23px;
+  margin: 0;
+}
+.brand small { color: var(--muted); }
+.version {
+  background: #eef2ff;
+  color: var(--primary);
+  padding: 8px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+main {
+  max-width: 1200px;
+  margin: auto;
+  padding: 30px 24px;
+}
+.hero {
+  background: linear-gradient(120deg,#312e81,#4f46e5,#7c3aed);
+  color: white;
+  padding: 42px;
+  border-radius: 24px;
+  margin-bottom: 32px;
+}
+.hero h2 {
+  font-size: clamp(26px,4vw,42px);
+  margin: 12px 0;
+}
+.hero p {
+  color: #e0e7ff;
+  line-height: 1.7;
+}
+.hero small {
+  background: #ffffff22;
+  padding: 8px 14px;
+  border-radius: 20px;
+}
+button {
+  cursor: pointer;
+  font-family: inherit;
+}
+.primary {
+  background: var(--primary);
+  color: white;
+  border: 0;
+  border-radius: 10px;
+  padding: 14px 22px;
+  font-weight: bold;
+  font-size: 15px;
+}
+.primary:hover { background: #3730a3; }
+.hero button {
+  background: white;
+  color: #4338ca;
+}
+.section-title { margin-bottom: 5px; }
+.subtitle {
+  color: var(--muted);
+  margin-top: 0;
+  margin-bottom: 24px;
+}
+.tools {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 18px;
+  margin-bottom: 32px;
+}
+.tool {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 24px;
+  text-align: left;
+  color: var(--dark);
+  transition: .2s;
+  box-shadow: 0 3px 12px #17213b05;
+}
+.tool:hover {
+  transform: translateY(-3px);
+  border-color: var(--primary);
+  box-shadow: 0 8px 22px #17213b10;
+}
+.tool h3 { font-size: 18px; }
+.tool p {
+  color: var(--muted);
+  line-height: 1.5;
+  font-size: 14px;
+}
+.tool-icon {
+  display: inline-block;
+  padding: 13px;
+  border-radius: 13px;
+  font-size: 27px;
+}
+.tag {
+  display: inline-block;
+  background: #f1f5f9;
+  color: var(--muted);
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+}
+.active {
+  background: #dcfce7;
+  color: #166534;
+}
+.panel {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 30px;
+  margin-bottom: 25px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.full { grid-column: 1 / -1; }
+label {
+  font-size: 14px;
+  font-weight: 600;
+}
+input, select, textarea {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  background: #fafbfe;
+  padding: 13px;
+  border-radius: 9px;
+  font: inherit;
+  color: var(--dark);
+}
+input:focus, select:focus, textarea:focus {
+  outline: 2px solid #a5b4fc;
+  border-color: var(--primary);
+}
+textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+.notice {
+  padding: 14px;
+  border-radius: 10px;
+  background: #eef2ff;
+  color: #4338ca;
+  font-size: 14px;
+  line-height: 1.6;
+}
+#resultado {
+  white-space: pre-wrap;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.secondary {
+  border: 1px solid var(--border);
+  background: white;
+  border-radius: 9px;
+  padding: 12px 18px;
+  color: var(--dark);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+footer {
+  text-align: center;
+  color: var(--muted);
+  padding: 30px;
+  font-size: 13px;
+}
+[hidden] { display: none !important; }
+@media(max-width:800px) {
+  .tools { grid-template-columns: 1fr 1fr; }
+}
+@media(max-width:520px) {
+  main { padding: 18px 14px; }
+  .tools, .form-grid { grid-template-columns: 1fr; }
+  .hero, .panel { padding: 23px; }
+  .brand h1 { font-size: 18px; }
+  .brand small { font-size: 11px; }
+  .version { display: none; }
+}
+@media print {
+  header, .hero, .tools, #introducao,
+  #planejamento, footer, .actions {
+    display: none !important;
+  }
+  body { background: white; }
+  .panel { border: 0; padding: 0; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">🎓</div>
+    <div>
+      <h1>PlanejaAula IA</h1>
+      <small>Seu assistente pedagógico inteligente</small>
+    </div>
+  </div>
+  <span class="version">VERSÃO BETA 1.0</span>
+</header>
+
+<main>
+
+<section class="hero">
+  <small>✦ Tecnologia a serviço da educação</small>
+  <h2>Transforme ideias em grandes aulas.</h2>
+  <p>Organize seu planejamento e prepare materiais
+  pedagógicos personalizados em um único lugar.</p>
+  <button class="primary" onclick="abrirPlano()">
+    Começar a planejar →
+  </button>
+</section>
+
+<section id="introducao">
+  <h2 class="section-title">O que vamos criar hoje?</h2>
+  <p class="subtitle">Escolha uma ferramenta pedagógica.</p>
+</section>
+
+<div class="tools">
+
+  <button class="tool" onclick="abrirPlano()">
+    <span class="tool-icon" style="background:#eef2ff">📋</span>
+    <h3>Planos de aula</h3>
+    <p>Elabore aulas personalizadas para diferentes disciplinas.</p>
+    <span class="tag active">Disponível para testes</span>
+  </button>
+
+  <button class="tool" onclick="emBreve()">
+    <span class="tool-icon" style="background:#dcfce7">📝</span>
+    <h3>Provas e atividades</h3>
+    <p>Crie avaliações, questões e atividades pedagógicas.</p>
+    <span class="tag">Em breve</span>
+  </button>
+
+  <button class="tool" onclick="emBreve()">
+    <span class="tool-icon" style="background:#f3e8ff">🧩</span>
+    <h3>Educação inclusiva</h3>
+    <p>Adapte materiais para diferentes níveis de aprendizagem.</p>
+    <span class="tag">Em breve</span>
+  </button>
+
+  <button class="tool" onclick="emBreve()">
+    <span class="tool-icon" style="background:#ffedd5">📅</span>
+    <h3>Planejamento pedagógico</h3>
+    <p>Organize seus planejamentos semanais e bimestrais.</p>
+    <span class="tag">Em breve</span>
+  </button>
+
+  <button class="tool" onclick="emBreve()">
+    <span class="tool-icon" style="background:#e0f2fe">📊</span>
+    <h3>Apresentações</h3>
+    <p>Prepare slides para suas aulas.</p>
+    <span class="tag">Em breve</span>
+  </button>
+
+  <button class="tool" onclick="emBreve()">
+    <span class="tool-icon" style="background:#fce7f3">📚</span>
+    <h3>Livro didático</h3>
+    <p>Desenvolva aulas a partir de materiais em PDF.</p>
+    <span class="tag">Em breve</span>
+  </button>
+
+</div>
+
+<section class="panel" id="planejamento" hidden>
+
+  <h2>✦ Gerador de planos de aula</h2>
+  <p class="subtitle">Personalize as informações da sua aula.</p>
+
+  <form id="formPlano" class="form-grid">
+
+    <div class="field">
+      <label for="professor">Nome do professor (opcional)</label>
+      <input id="professor" placeholder="Seu nome">
+    </div>
+
+    <div class="field">
+      <label for="escola">Instituição de ensino (opcional)</label>
+      <input id="escola" placeholder="Nome da escola">
+    </div>
+
+    <div class="field">
+      <label for="disciplina">Componente curricular</label>
+      <select id="disciplina" required>
+        <option value="">Selecione</option>
+        <option>Educação Física</option>
+        <option>Língua Portuguesa</option>
+        <option>Matemática</option>
+        <option>História</option>
+        <option>Geografia</option>
+        <option>Ciências</option>
+        <option>Biologia</option>
+        <option>Física</option>
+        <option>Química</option>
+        <option>Artes</option>
+        <option>Inglês</option>
+        <option>Filosofia</option>
+        <option>Sociologia</option>
+        <option>Ensino Religioso</option>
+        <option>Outra disciplina</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="serie">Série / etapa de ensino</label>
+      <select id="serie" required>
+        <option value="">Selecione</option>
+        <option>Educação Infantil</option>
+        <optgroup label="Ensino Fundamental">
+          <option>1º ano - Fundamental</option>
+          <option>2º ano - Fundamental</option>
+          <option>3º ano - Fundamental</option>
+          <option>4º ano - Fundamental</option>
+          <option>5º ano - Fundamental</option>
+          <option>6º ano - Fundamental</option>
+          <option>7º ano - Fundamental</option>
+          <option>8º ano - Fundamental</option>
+          <option>9º ano - Fundamental</option>
+        </optgroup>
+        <optgroup label="Ensino Médio">
+          <option>1º ano - Ensino Médio</option>
+          <option>2º ano - Ensino Médio</option>
+          <option>3º ano - Ensino Médio</option>
+        </optgroup>
+        <option>Educação de Jovens e Adultos</option>
+      </select>
+    </div>
+
+    <div class="field full">
+      <label for="conteudo">Conteúdo da aula</label>
+      <input id="conteudo" required
+      placeholder="Ex.: Dança contemporânea e clássica">
+    </div>
+
+    <div class="field">
+      <label for="duracao">Duração em minutos</label>
+      <input type="number" id="duracao"
+      min="10" max="300" value="50" required>
+    </div>
+
+    <div class="field">
+      <label for="tipo">Tipo de aula</label>
+      <select id="tipo">
+        <option>Teórica</option>
+        <option>Prática</option>
+        <option>Teórico-prática</option>
+        <option>Revisão</option>
+        <option>Avaliação</option>
+      </select>
+    </div>
+
+    <div class="field full">
+      <label for="recursos">Recursos disponíveis</label>
+      <input id="recursos"
+      placeholder="Ex.: Livro didático, projetor, quadro">
+    </div>
+
+    <div class="field full">
+      <label for="observacoes">Orientações adicionais</label>
+      <textarea id="observacoes"
+      placeholder="Características da turma, metodologia desejada, necessidades pedagógicas..."></textarea>
+    </div>
+
+    <div class="notice full">
+      Modo demonstração: nesta versão, o sistema gera
+      um modelo básico de planejamento. A inteligência
+      artificial será integrada na próxima etapa.
+    </div>
+
+    <button class="primary full" type="submit">
+      ✦ Gerar plano demonstrativo
+    </button>
+
+  </form>
+
+</section>
+
+<section class="panel" id="painelResultado" hidden>
+  <h2>Seu plano de aula</h2>
+  <div id="resultado" contenteditable="true"></div>
+  <div class="actions">
+    <button class="primary" onclick="copiarPlano()">
+      Copiar plano
+    </button>
+    <button class="secondary" onclick="window.print()">
+      Imprimir / Salvar PDF
+    </button>
+    <button class="secondary" onclick="abrirPlano()">
+      Editar informações
+    </button>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <strong>PlanejaAula IA</strong><br><br>
+  Planeje menos. Ensine mais.<br><br>
+  © 2026 — Todos os direitos reservados.
+</footer>
+
+<script>
+function abrirPlano() {
+  const painel = document.getElementById('planejamento');
+  painel.hidden = false;
+  painel.scrollIntoView({behavior:'smooth'});
+}
+
+function emBreve() {
+  alert('Esta ferramenta será disponibilizada nas próximas versões.');
+}
+
+function valor(id) {
+  return document.getElementById(id).value.trim();
+}
+
+document.getElementById('formPlano')
+.addEventListener('submit', function(event) {
+  event.preventDefault();
+
+  const tema = valor('conteudo');
+  const tempo = Number(valor('duracao'));
+  const inicio = Math.round(tempo * 0.2);
+  const desenvolvimento = Math.round(tempo * 0.6);
+  const final = tempo - inicio - desenvolvimento;
+
+  const plano = `PLANO DE AULA — MODELO DEMONSTRATIVO
+
+Professor: ${valor('professor') || 'Não informado'}
+Escola: ${valor('escola') || 'Não informada'}
+Disciplina: ${valor('disciplina')}
+Turma: ${valor('serie')}
+Conteúdo: ${tema}
+Duração: ${tempo} minutos
+Tipo de aula: ${valor('tipo')}
+
+1. OBJETIVO GERAL
+
+Desenvolver a compreensão dos estudantes sobre ${tema}, relacionando o conteúdo aos conhecimentos prévios e ao contexto escolar.
+
+2. OBJETIVOS ESPECÍFICOS
+
+• Identificar os principais conceitos do conteúdo.
+• Participar das atividades propostas.
+• Refletir sobre os conhecimentos construídos.
+
+3. HABILIDADES DA BNCC
+
+Selecionar e conferir as habilidades correspondentes à etapa de ensino e ao conteúdo trabalhado.
+
+4. METODOLOGIA
+
+Momento inicial — ${inicio} minutos
+Apresentação do tema e levantamento dos conhecimentos prévios.
+
+Desenvolvimento — ${desenvolvimento} minutos
+Exploração do conteúdo e realização de atividades orientadas pelo professor, conforme o tipo de aula escolhido.
+
+Encerramento — ${final} minutos
+Socialização das aprendizagens, esclarecimento de dúvidas e síntese da aula.
+
+5. RECURSOS DIDÁTICOS
+
+${valor('recursos') || 'Recursos disponíveis na escola.'}
+
+6. AVALIAÇÃO
+
+Observação da participação, compreensão do conteúdo e realização das atividades propostas.
+
+7. ORIENTAÇÕES ADICIONAIS
+
+${valor('observacoes') || 'Adequar as atividades às necessidades da turma.'}
+
+Modelo automático demonstrativo. Revise e personalize antes de utilizar.`;
+
+  document.getElementById('resultado').textContent = plano;
+  const painel = document.getElementById('painelResultado');
+  painel.hidden = false;
+  painel.scrollIntoView({behavior:'smooth'});
+});
+
+async function copiarPlano() {
+  try {
+    await navigator.clipboard.writeText(
+      document.getElementById('resultado').innerText
+    );
+    alert('Plano copiado com sucesso!');
+  } catch(error) {
+    alert('Selecione o texto do plano e copie manualmente.');
+  }
+}
+</script>
+
+</body>
+</html>
