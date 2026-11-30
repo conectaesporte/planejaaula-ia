@@ -238,7 +238,7 @@ footer {
   .panel { border: 0; padding: 0; }
 }
 header{position:sticky;top:0;z-index:5;box-shadow:0 4px 20px #17213b09}.hero{background:linear-gradient(120deg,#172554,#3730a3);padding:48px}.tool{border-radius:14px}.panel{box-shadow:0 8px 32px #17213b08}#resultado{white-space:normal;line-height:1.65}#resultado h3,#resultado h4{color:#312e81;margin:1.2em 0 .4em}#resultado p{margin:.45em 0}#resultado ul{padding-left:24px}.doc-meta{border-bottom:2px solid #4338ca;padding-bottom:14px;margin-bottom:20px;white-space:pre-line}.nav{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px}.nav button{font-weight:600}@media print{@page{size:A4;margin:16mm}header,footer,.nav,main> :not(#painelResultado),.actions,#painelResultado>h2{display:none!important}main{padding:0!important;margin:0!important;max-width:none!important}.panel{margin:0!important;padding:0!important;box-shadow:none!important}#resultado{font-size:11pt;color:#111}#resultado h3,#resultado h4{break-after:avoid;color:#111}#resultado p,#resultado li{orphans:2;widows:2}.doc-meta{break-inside:avoid}}
-</style>
+#resultado h3{break-after:avoid}#resultado li{break-inside:avoid}#resultado .doc-meta{font-size:14px} @media print{#resultado{line-height:1.45}#resultado h3{margin:12pt 0 4pt}#resultado ul{margin:4pt 0}} </style>
 </head>
 <body>
 
@@ -250,10 +250,10 @@ header{position:sticky;top:0;z-index:5;box-shadow:0 4px 20px #17213b09}.hero{bac
       <small>Seu assistente pedagógico inteligente</small>
     </div>
   </div>
-  <span class="version">VERSÃO BETA 2.0</span>
+  <span class="version">VERSÃO BETA 2.1</span>
 </header>
 
-<main><nav class="nav" aria-label="Navegação"><button class="secondary" onclick="window.scrollTo({top:0,behavior:'smooth'})">Início</button><button class="secondary" onclick="abrirPlano()">Planejamento</button><button class="secondary" onclick="if(!document.getElementById('painelResultado').hidden)document.getElementById('painelResultado').scrollIntoView();else alert('Gere um plano primeiro.')">Meu plano</button></nav>
+<main><nav class="nav" aria-label="Navegação"><button class="secondary" onclick="window.scrollTo({top:0,behavior:'smooth'})">Início</button><button class="secondary" onclick="document.getElementById('planejamento').scrollIntoView({behavior:'smooth'})">Planejamento</button><button class="secondary" onclick="if(!document.getElementById('painelResultado').hidden)document.getElementById('painelResultado').scrollIntoView();else alert('Gere um plano primeiro.')">Meu plano</button></nav>
 
 <section class="hero">
   <small>✦ Tecnologia a serviço da educação</small>
@@ -279,11 +279,11 @@ header{position:sticky;top:0;z-index:5;box-shadow:0 4px 20px #17213b09}.hero{bac
     <span class="tag active">Disponível para testes</span>
   </button>
 
-  <button class="tool" onclick="emBreve()">
+  <button class="tool" onclick="abrirAvaliacao()">
     <span class="tool-icon" style="background:#dcfce7">📝</span>
     <h3>Provas e atividades</h3>
     <p>Crie avaliações, questões e atividades pedagógicas.</p>
-    <span class="tag">Em breve</span>
+    <span class="tag active">Disponível para testes</span>
   </button>
 
   <button class="tool" onclick="emBreve()">
@@ -321,7 +321,7 @@ header{position:sticky;top:0;z-index:5;box-shadow:0 4px 20px #17213b09}.hero{bac
   <h2>✦ Gerador de planos de aula</h2>
   <p class="subtitle">Personalize as informações da sua aula.</p>
 
-  <form id="formPlano" class="form-grid">
+  <form id="formPlano" class="form-grid"><div class="field full"><label for="modo">Material pedagógico</label><select id="modo"><option value="plano">Plano de aula</option><option value="avaliacao">Prova ou atividade</option></select></div><div id="opcoesAvaliacao" class="field full" hidden><div class="form-grid"><div class="field"><label for="objetivas">Questões objetivas (A–E)</label><input id="objetivas" type="number" min="0" max="10" value="5"></div><div class="field"><label for="discursivas">Questões discursivas</label><input id="discursivas" type="number" min="0" max="10" value="2"></div><div class="field"><label for="dificuldade">Dificuldade</label><select id="dificuldade"><option>Média</option><option>Fácil</option><option>Avançada</option><option>Mista</option></select></div><div class="field"><label for="formato">Formato</label><select id="formato"><option>Prova</option><option>Atividade de revisão</option><option>Simulado</option></select></div></div></div><div class="field full"><label for="bncc">Habilidades oficiais da BNCC (opcional)</label><textarea id="bncc" placeholder="Cole códigos e descrições oficiais para fundamentar o material"></textarea><small><a href="https://basenacionalcomum.mec.gov.br/" target="_blank" rel="noopener">Consultar BNCC oficial</a></small></div><div class="field full"><label for="referencia">Trecho do material didático (opcional)</label><textarea id="referencia" placeholder="Cole um trecho de referência, sem dados pessoais de estudantes"></textarea></div>
 
     <div class="field">
       <label for="professor">Nome do professor (opcional)</label>
@@ -429,11 +429,11 @@ header{position:sticky;top:0;z-index:5;box-shadow:0 4px 20px #17213b09}.hero{bac
 </section>
 
 <section class="panel" id="painelResultado" hidden>
-  <h2>Seu plano de aula</h2>
+  <h2>Seu material pedagógico</h2>
   <div id="resultado" contenteditable="true"></div>
   <div class="actions">
     <button class="primary" onclick="copiarPlano()">
-      Copiar plano
+      Copiar material
     </button>
     <button class="secondary" onclick="window.print()">
       Imprimir / Salvar PDF
@@ -455,12 +455,15 @@ header{position:sticky;top:0;z-index:5;box-shadow:0 4px 20px #17213b09}.hero{bac
 <script>
 function renderPlano(text){
  const root=document.getElementById('resultado');root.replaceChildren();
- const meta=document.createElement('div');meta.className='doc-meta';meta.textContent='PLANEJAMENTO PEDAGÓGICO\n'+['Professor: '+(valor('professor')||'Não informado'),'Escola: '+(valor('escola')||'Não informada'),'Turma: '+valor('serie'),'Data: '+new Date().toLocaleDateString('pt-BR')].join('\n');root.append(meta);
+ const meta=document.createElement('div');meta.className='doc-meta';meta.textContent=(valor('modo')==='avaliacao'?'AVALIAÇÃO / ATIVIDADE':'PLANEJAMENTO PEDAGÓGICO')+'\n'+['Professor: '+(valor('professor')||'Não informado'),'Escola: '+(valor('escola')||'Não informada'),'Turma: '+valor('serie'),'Data: '+new Date().toLocaleDateString('pt-BR')].join('\n');root.append(meta);
  function inline(el,line){for(const part of line.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g)){if(part.startsWith('**')&&part.endsWith('**')){const b=document.createElement('strong');b.textContent=part.slice(2,-2);el.append(b);}else if(part.startsWith('*')&&part.endsWith('*')&&part.length>2){const em=document.createElement('em');em.textContent=part.slice(1,-1);el.append(em);}else el.append(document.createTextNode(part));}}
  let list=null;
  for(const raw of text.split(/\r?\n/)){const line=raw.trim();if(!line||/^---+$/.test(line)){list=null;continue;}const bullet=line.match(/^[-*]\s+(.+)$/);if(bullet){if(!list){list=document.createElement('ul');root.append(list);}const li=document.createElement('li');inline(li,bullet[1]);list.append(li);continue;}list=null;const heading=line.match(/^#{1,6}\s+(.+)$/);const el=document.createElement(heading?'h3':'p');inline(el,heading?heading[1]:line);root.append(el);}
 }
 
+function abrirAvaliacao(){abrirPlano();document.getElementById('modo').value='avaliacao';atualizarModo();}
+function atualizarModo(){const av=valor('modo')==='avaliacao';document.getElementById('opcoesAvaliacao').hidden=!av;document.querySelector('#formPlano button[type="submit"]').hidden=av;document.getElementById('gerarIA').textContent=av?'Gerar avaliação com Gemini':'Gerar plano com Gemini';}
+document.getElementById('modo').addEventListener('change',atualizarModo);
 function abrirPlano() {
   const painel = document.getElementById('planejamento');
   painel.hidden = false;
@@ -478,6 +481,7 @@ function valor(id) {
 document.getElementById('formPlano')
 .addEventListener('submit', function(event) {
   event.preventDefault();
+  if(valor('modo')==='avaliacao')return;
 
   const tema = valor('conteudo');
   const tempo = Number(valor('duracao'));
@@ -555,13 +559,16 @@ document.getElementById('gerarIA').addEventListener('click', async function(){
  const field=document.getElementById('tokenIA');const token=field.value;field.value='';
  const status=document.getElementById('statusIA');status.hidden=false;
  if(token.length<24){status.textContent='Informe a senha privada de pelo menos 24 caracteres.';return;}
- const prompt=['disciplina','serie','conteudo','duracao','tipo','recursos','observacoes','detalhe','abordagem'].map(id=>id+': '+valor(id)).join('\n')+'\nUse títulos Markdown simples, objetivos observáveis, tempos que somem a duração e avaliação com critérios. Não invente códigos BNCC nem conteúdo de livros não fornecidos. Evite estilos de aprendizagem fixos e adapte acessibilidade às necessidades individuais.';
+ let prompt=['disciplina','serie','conteudo','duracao','tipo','recursos','observacoes','detalhe','abordagem'].map(id=>id+': '+valor(id)).join('\n')+'\nUse títulos Markdown simples, objetivos observáveis, tempos que somem a duração e avaliação com critérios. Não invente códigos BNCC nem conteúdo de livros não fornecidos. Evite estilos de aprendizagem fixos e adapte acessibilidade às necessidades individuais.';
+ const av=valor('modo')==='avaliacao';
+ if(av){const n=Number(valor('objetivas')),m=Number(valor('discursivas'));if(n+m<1||n+m>12){status.textContent='Escolha entre 1 e 12 questões no total.';return;}prompt+='\nTAREFA PRINCIPAL: gerar '+valor('formato')+', NÃO plano de aula. Exatamente '+n+' questões objetivas A–E com uma única resposta correta e '+m+' discursivas. Dificuldade '+valor('dificuldade')+'. Numere questões, contextualize enunciados, distribua respostas corretas e inclua gabarito separado ao final com critérios para discursivas.';}else{prompt+='\nOrganize em seções numeradas: objetivos, alinhamento curricular, metodologia com tempos e ações concretas, recursos, avaliação com evidências, acessibilidade. Evite introdução genérica e confira fatos históricos.';}
+ prompt+='\nHabilidades fornecidas pelo professor: '+(valor('bncc')||'Não fornecidas; indique alinhamento sugerido, não verificado, sem códigos inventados.')+'\nReferência didática fornecida: '+(valor('referencia')||'Nenhuma; não atribua conteúdo a livro específico.');
  if(prompt.length>5000){status.textContent='Reduza o tamanho das informações.';return;}
  this.disabled=true;document.getElementById('painelResultado').hidden=true;status.textContent='Gerando plano com Gemini. Aguarde até 110 segundos...';
  try{
  const res=await fetch('https://planejaaula-api.helisondesouza13.workers.dev/generate',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({prompt}),signal:AbortSignal.timeout(110000)});
  const data=await res.json();if(!res.ok||typeof data.text!=='string')throw new Error(data.error||'Falha na geração');
- renderPlano(data.text);const panel=document.getElementById('painelResultado');panel.hidden=false;status.textContent='Plano gerado. Revise antes de utilizar.';panel.scrollIntoView({behavior:'smooth'});
+ renderPlano(data.text);const panel=document.getElementById('painelResultado');panel.hidden=false;status.textContent='Material gerado. Revise antes de utilizar. Para gerar novamente, informe a senha e clique no botão de geração.';panel.scrollIntoView({behavior:'smooth'});
  }catch(e){status.textContent=e.name==='TimeoutError'||e.name==='AbortError'?'Tempo de espera excedido. Tente novamente mais tarde.':'Não foi possível gerar: '+e.message;}finally{this.disabled=false;}
 });
 </script>
