@@ -416,15 +416,14 @@ footer {
 
     <div class="notice full">
       Modo demonstração: nesta versão, o sistema gera
-      um modelo básico de planejamento. A inteligência
-      artificial será integrada na próxima etapa.
+      um modelo básico de planejamento. O teste privado com Gemini está disponível no botão abaixo.
     </div>
 
     <button class="primary full" type="submit">
       ✦ Gerar plano demonstrativo
     </button>
 
-  </form>
+  <div class="field full"><label for="tokenIA">Senha privada de teste (não é a chave Gemini)</label><input id="tokenIA" type="password" autocomplete="off" maxlength="512"><small>Não informe dados pessoais de estudantes. A senha não será armazenada pelo site.</small></div><button id="gerarIA" class="primary full" type="button">✦ Gerar plano com Gemini — teste privado</button><div id="statusIA" class="notice full" role="status" hidden></div></form>
 
 </section>
 
@@ -542,6 +541,20 @@ async function copiarPlano() {
     alert('Selecione o texto do plano e copie manualmente.');
   }
 }
+document.getElementById('gerarIA').addEventListener('click', async function(){
+ const form=document.getElementById('formPlano');if(!form.reportValidity())return;
+ const field=document.getElementById('tokenIA');const token=field.value;field.value='';
+ const status=document.getElementById('statusIA');status.hidden=false;
+ if(token.length<24){status.textContent='Informe a senha privada de pelo menos 24 caracteres.';return;}
+ const prompt=['disciplina','serie','conteudo','duracao','tipo','recursos','observacoes'].map(id=>id+': '+valor(id)).join('\n');
+ if(prompt.length>5000){status.textContent='Reduza o tamanho das informações.';return;}
+ this.disabled=true;status.textContent='Gerando plano com Gemini...';
+ try{
+ const res=await fetch('https://planejaaula-api.helisondesouza13.workers.dev/generate',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({prompt}),signal:AbortSignal.timeout(60000)});
+ const data=await res.json();if(!res.ok||typeof data.text!=='string')throw new Error(data.error||'Falha na geração');
+ document.getElementById('resultado').textContent=data.text;const panel=document.getElementById('painelResultado');panel.hidden=false;status.textContent='Plano gerado. Revise antes de utilizar.';panel.scrollIntoView({behavior:'smooth'});
+ }catch(e){status.textContent='Não foi possível gerar: '+e.message;}finally{this.disabled=false;}
+});
 </script>
 
 </body>
