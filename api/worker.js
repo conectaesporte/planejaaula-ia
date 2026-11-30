@@ -4,7 +4,7 @@ export default {
   const url = new URL(request.url);
   const headers = {"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","Vary":"Origin","Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Allow-Methods":"POST, GET, OPTIONS"};
   const reply = (data,status=200)=>new Response(JSON.stringify(data),{status,headers});
-  if(request.method==="GET" && ["/","/health"].includes(url.pathname)) return reply({service:"PlanejaAula API",status:"online",generation:"private-test",revision:"bounded-timeout-3"});
+  if(request.method==="GET" && ["/","/health"].includes(url.pathname)) return reply({service:"PlanejaAula API",status:"online",generation:"private-test",revision:"flash-lite-4"});
   if(url.pathname!=="/generate") return reply({error:"Rota inexistente"},404);
   if(request.method==="OPTIONS") return new Response(null,{status:204,headers});
   if(request.method!=="POST") return reply({error:"Método inválido"},405);
@@ -27,7 +27,7 @@ export default {
    try {
    let result;
    for(let attempt=0;attempt<2;attempt++){
-   result=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},body:JSON.stringify({systemInstruction:{parts:[{text:"Você é um assistente pedagógico brasileiro. Crie planos de aula em português com objetivos, metodologia com tempos, recursos, avaliação e adaptações inclusivas. Sugira alinhamento à BNCC sem inventar códigos de habilidades. Não solicite dados pessoais de estudantes."}]},contents:[{parts:[{text:data.prompt}]}],generationConfig:{maxOutputTokens:2048}}),signal:controller.signal});
+   result=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},body:JSON.stringify({systemInstruction:{parts:[{text:"Você é um assistente pedagógico brasileiro. Crie planos de aula em português com objetivos, metodologia com tempos, recursos, avaliação e adaptações inclusivas. Sugira alinhamento à BNCC sem inventar códigos de habilidades. Não solicite dados pessoais de estudantes."}]},contents:[{parts:[{text:data.prompt}]}],generationConfig:{maxOutputTokens:2048}}),signal:controller.signal});
    if(result.status!==503 || attempt===1)break;
    await result.body?.cancel();
    await new Promise(resolve=>setTimeout(resolve,1500));
