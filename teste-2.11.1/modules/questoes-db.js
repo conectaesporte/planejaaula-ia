@@ -1,0 +1,5 @@
+export function abrirBanco(nome='planejaaula-questoes-v1'){return new Promise((resolve,reject)=>{const r=indexedDB.open(nome,1);r.onupgradeneeded=()=>{const s=r.result.createObjectStore('questoes',{keyPath:'id'});for(const k of ['disciplina','tipo','dificuldade','serie'])s.createIndex(k,k)};r.onerror=()=>reject(r.error);r.onblocked=()=>reject(new Error('Feche outras abas do banco.'));r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();resolve(r.result)}})}
+export function operar(db,modo,fn){return new Promise((resolve,reject)=>{const tx=db.transaction('questoes',modo);let r;try{r=fn(tx.objectStore('questoes'))}catch(e){tx.abort();reject(e);return}tx.oncomplete=()=>resolve(r.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Operação cancelada'))})}
+export const listar=db=>operar(db,'readonly',s=>s.getAll());
+export const salvar=(db,q)=>operar(db,'readwrite',s=>s.put(q));
+export const excluir=(db,id)=>operar(db,'readwrite',s=>s.delete(id));
