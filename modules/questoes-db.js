@@ -3,3 +3,4 @@ export function operar(db,modo,fn){return new Promise((resolve,reject)=>{const t
 export const listar=db=>operar(db,'readonly',s=>s.getAll());
 export const salvar=(db,q)=>operar(db,'readwrite',s=>s.put(q));
 export const excluir=(db,id)=>operar(db,'readwrite',s=>s.delete(id));
+export function salvarLote(db,qs){return new Promise((resolve,reject)=>{const tx=db.transaction('questoes','readwrite'),store=tx.objectStore('questoes');tx.oncomplete=()=>resolve(qs.length);tx.onabort=()=>reject(tx.error||Error('Importação cancelada'));try{for(const q of qs)store.add(q)}catch(e){tx.abort();reject(e)}})}
