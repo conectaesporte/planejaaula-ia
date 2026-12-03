@@ -258,7 +258,7 @@ body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif}header{height:76p
       <small>Seu assistente pedagógico inteligente</small>
     </div>
   </div>
-  <span class="version">VERSÃO BETA 2.9</span>
+  <span class="version">VERSÃO BETA 2.9.1</span>
 </header>
 
 <aside class="sidebar"><span class="nav-caption">ESPAÇO DE TRABALHO</span><nav class="nav" aria-label="Navegação"><button type="button" data-nav="inicio" onclick="irInicio()">⌂ <span>Visão geral</span></button><button type="button" data-nav="plano" onclick="novoPlano()">▤ <span>Planos de aula</span></button><button type="button" data-nav="avaliacao" onclick="abrirAvaliacao()">☷ <span>Provas e atividades</span></button><button type="button" data-nav="livro" onclick="abrirLivro()">▣ <span>Material didático</span></button><button type="button" data-nav="resultado" onclick="irResultado()">✓ <span>Meu material</span></button><button type="button" data-nav="calendario" onclick="abrirCalendario()">▦ <span>Calendário pedagógico</span></button><button type="button" data-nav="turmas" onclick="abrirTurmas()">♟ <span>Minhas turmas</span></button><button type="button" data-nav="perfil" onclick="abrirPerfil()">♙ <span>Meu perfil</span></button><button type="button" data-nav="biblioteca" onclick="abrirBiblioteca()">▣ <span>Meus planejamentos</span></button></nav><div class="sidebar-note"><strong>Planejamento inteligente</strong><p>BNCC integrada e geração assistida por IA.</p><small>Ambiente de teste privado</small></div></aside><main>
@@ -626,7 +626,7 @@ document.getElementById('gerarIA').addEventListener('click', async function(){
  try{
  const res=await fetch('https://planejaaula-api.helisondesouza13.workers.dev/generate',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({prompt}),signal:AbortSignal.timeout(110000)});
  const data=await res.json();if(!res.ok||typeof data.text!=='string')throw new Error(data.error||'Falha na geração');
- if(av){data.text=equilibrarProva(data.text,dadosGeracao);const teste=validarProvaTexto(data.text,dadosGeracao);if(!teste.ok)throw new Error('Formato de avaliação inválido: '+teste.erro+'. Gere novamente.');}renderPlano(conferirBNCC(data.text,referenciaCurricular)+(fonteId?'\n\n### Material didático informado\n'+fonteId+' (trecho extraído e revisável pelo professor).':'')+revisaoPedagogica(data.text,dadosGeracao),dadosGeracao);registrarMaterial(dadosGeracao);const panel=document.getElementById('painelResultado');panel.hidden=false;status.textContent='Material gerado. Revise antes de utilizar. Para gerar novamente, informe a senha e clique no botão de geração.';panel.scrollIntoView({behavior:'smooth'});
+ if(av){data.text=equilibrarProva(data.text,dadosGeracao);const teste=validarProvaTexto(data.text,dadosGeracao);if(!teste.ok)throw new Error('Formato de avaliação inválido: '+teste.erro+'. Gere novamente.');}renderPlano(conferirBNCC(data.text,referenciaCurricular)+(fonteId?'\n\n### Material didático informado\n'+fonteId+' (trecho extraído e revisável pelo professor).':'')+revisaoPedagogica(data.text,dadosGeracao),dadosGeracao);registrarMaterial(dadosGeracao);const panel=document.getElementById('painelResultado');panel.hidden=false;status.textContent='Material gerado. Revise antes de utilizar. '+(av&&!validarProvaTexto(data.text,dadosGeracao).equilibrado?'Atenção: distribuição desigual das letras; gabarito original preservado. ':'')+'Para gerar novamente, informe a senha e clique no botão de geração.';panel.scrollIntoView({behavior:'smooth'});
  }catch(e){status.textContent=e.name==='TimeoutError'||e.name==='AbortError'?'Tempo de espera excedido. Tente novamente mais tarde.':'Não foi possível gerar: '+e.message;}finally{this.disabled=false;}
 });
 
@@ -663,7 +663,7 @@ for(const [id,k] of Object.entries(docCampos))document.getElementById(id).addEve
 document.getElementById('docLogo').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;if(!['image/png','image/jpeg'].includes(f.type)||f.size>2*1024*1024){alert('Selecione PNG ou JPEG de até 2 MB.');e.target.value='';return;}try{const bitmap=await createImageBitmap(f);const c=document.createElement('canvas');const scale=Math.min(1,400/Math.max(bitmap.width,bitmap.height));c.width=Math.max(1,Math.round(bitmap.width*scale));c.height=Math.max(1,Math.round(bitmap.height*scale));c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);bitmap.close();docPrefs.logo=c.toDataURL('image/png');docMostrarLogo();docSalvar();}catch{alert('Não foi possível ler o logotipo.');}});
 document.getElementById('removerDocLogo').onclick=()=>{docPrefs.logo='';document.getElementById('docLogo').value='';docMostrarLogo();docSalvar();};
 
-function validarProvaTexto(text,dados,permitirDesequilibrio=false){
+function validarProvaTexto(text,dados){
  const linhas=text.split(/\r?\n/).map(x=>x.trim().replace(/\*\*/g,'')).filter(Boolean);
  const i=linhas.findIndex(x=>/^###\s+Questões$/i.test(x)),j=linhas.findIndex(x=>/^###\s+Gabarito e critérios$/i.test(x)),k=linhas.findIndex(x=>/^###\s+Alinhamento curricular$/i.test(x)),l=linhas.findIndex(x=>/^###\s+Orientações ao professor$/i.test(x));
  const fail=erro=>({ok:false,erro});
@@ -674,12 +674,12 @@ function validarProvaTexto(text,dados,permitirDesequilibrio=false){
  const respostas=linhas.slice(j+1,k),letras=[];
  for(let z=0;z<n;z++){const a=respostas.find(x=>new RegExp('^'+(z+1)+'\\.\\s+[A-E]$').test(x));if(!a)return fail('gabarito objetivo incompleto');letras.push(a.at(-1));}
  const freq=[...'ABCDE'].map(a=>letras.filter(x=>x===a).length);
- if(!permitirDesequilibrio&&Math.max(...freq)-Math.min(...freq)>1)return fail('gabarito desequilibrado');
+ const equilibrado=Math.max(...freq)-Math.min(...freq)<=1;
  for(let z=n;z<n+m;z++)if(!respostas.some(x=>new RegExp('^'+(z+1)+'\\.\\s+.+').test(x)))return fail('critério discursivo ausente');
- return {ok:true,qs,respostas,apoio:linhas.slice(k)};
+ return {ok:true,qs,respostas,apoio:linhas.slice(k),equilibrado};
 }
 function equilibrarProva(text,dados){
- const p=validarProvaTexto(text,dados,true);if(!p.ok)return text;
+ const p=validarProvaTexto(text,dados);if(!p.ok)return text;
  const n=Number(dados.objetivas),letras=p.respostas.filter(x=>/^\d+\.\s+[A-E]$/.test(x));
  const freq=[...'ABCDE'].map(a=>letras.filter(x=>x.endsWith(a)).length);
  if(Math.max(...freq)-Math.min(...freq)<=1)return text;
