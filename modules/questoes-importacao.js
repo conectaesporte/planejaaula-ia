@@ -1,0 +1,10 @@
+export function extrair(material){
+ const t=document.createElement('template');t.innerHTML=material.html;
+ const linhas=[...t.content.children].filter(e=>!e.classList.contains('doc-meta')).map(e=>({tag:e.tagName,text:e.textContent.trim()})).filter(e=>e.text);
+ const i=linhas.findIndex(e=>/^H[1-6]$/.test(e.tag)&&/^Questões$/i.test(e.text)),j=linhas.findIndex(e=>/^H[1-6]$/.test(e.tag)&&/^Gabarito e critérios$/i.test(e.text));
+ if(i<0||j<=i)throw Error('Formato não reconhecido. Nenhuma questão foi importada.');
+ const end=linhas.findIndex((e,z)=>z>j&&/^H[1-6]$/.test(e.tag));const respostas=linhas.slice(j+1,end<0?undefined:end);const qs=[];
+ for(const e of linhas.slice(i+1,j)){const q=e.text.match(/^(\d+)\.\s+(.+)$/s),a=e.text.match(/^([A-E])\)\s+(.+)$/s);if(e.tag!=='P')throw Error('Estrutura complexa: revise manualmente.');if(q){if(+q[1]!==qs.length+1)throw Error('Numeração irregular.');qs.push({numero:+q[1],enunciado:q[2],alternativas:[]})}else if(a&&qs.length&&a[1]==='ABCDE'[qs.at(-1).alternativas.length])qs.at(-1).alternativas.push({id:crypto.randomUUID(),texto:a[2]});else throw Error('Linha não reconhecida na seção de questões.')}
+ if(!qs.length)throw Error('Nenhuma questão encontrada.');
+ return qs.map(q=>{const rs=respostas.filter(e=>e.text.match(/^\d+\.\s+/)&&parseInt(e.text,10)===q.numero);const resposta=rs.length===1?rs[0].text.replace(/^\d+\.\s+/,''):'';const objetiva=q.alternativas.length>0;const correta=objetiva&&/^[A-E]$/.test(resposta)?q.alternativas['ABCDE'.indexOf(resposta)]?.id:null;const valida=objetiva?q.alternativas.length===5&&!!correta&&new Set(q.alternativas.map(a=>a.texto.trim().toLowerCase())).size===5:!!resposta&&!/^[A-E]$/.test(resposta);return {...q,tipo:objetiva?'objetiva':'discursiva',respostaCorreta:correta,respostaEsperada:objetiva?'':resposta,valida,disciplina:String(material.dados.disciplina||''),serie:String(material.dados.serie||''),conteudo:String(material.dados.conteudo||''),fonte:'Avaliação: '+String(material.dados.conteudo||'Sem título'),origem:'importacao',materialOrigem:material.id,dificuldade:'media',bncc:'',bloom:'',etiquetas:'',justificativa:'',status:'rascunho'}})
+}
