@@ -398,7 +398,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
       <label for="serie">Série / etapa de ensino</label>
       <select id="serie" required>
         <option value="">Selecione</option>
-        <option>Educação Infantil</option>
+        <optgroup label="Educação Infantil"><option>Educação Infantil - Bebês (0 a 1 ano e 6 meses)</option><option>Educação Infantil - Crianças bem pequenas (1 ano e 7 meses a 3 anos e 11 meses)</option><option>Educação Infantil - Crianças pequenas (4 a 5 anos e 11 meses)</option></optgroup>
         <optgroup label="Ensino Fundamental">
           <option>1º ano - Fundamental</option>
           <option>2º ano - Fundamental</option>
@@ -502,7 +502,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
         <option>Outra disciplina</option>
       </select></div><div><label for="bq-serie">Etapa e série</label><select id="bq-serie" required>
         <option value="">Selecione</option>
-        <option>Educação Infantil</option>
+        <optgroup label="Educação Infantil"><option>Educação Infantil - Bebês (0 a 1 ano e 6 meses)</option><option>Educação Infantil - Crianças bem pequenas (1 ano e 7 meses a 3 anos e 11 meses)</option><option>Educação Infantil - Crianças pequenas (4 a 5 anos e 11 meses)</option></optgroup>
         <optgroup label="Ensino Fundamental">
           <option>1º ano - Fundamental</option>
           <option>2º ano - Fundamental</option>
@@ -539,7 +539,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
         <option>Outra disciplina</option>
       </select></div><div><label for="bqFiltroSerie">Série / etapa</label><select id="bqFiltroSerie">
         <option value="">Todas</option>
-        <option>Educação Infantil</option>
+        <optgroup label="Educação Infantil"><option>Educação Infantil - Bebês (0 a 1 ano e 6 meses)</option><option>Educação Infantil - Crianças bem pequenas (1 ano e 7 meses a 3 anos e 11 meses)</option><option>Educação Infantil - Crianças pequenas (4 a 5 anos e 11 meses)</option></optgroup>
         <optgroup label="Ensino Fundamental">
           <option>1º ano - Fundamental</option>
           <option>2º ano - Fundamental</option>
@@ -721,7 +721,7 @@ document.getElementById('gerarIA').addEventListener('click', async function(){
  this.disabled=true;
  try{await cargaBNCC;}catch{status.textContent='Não foi possível carregar as referências curriculares.';this.disabled=false;return;}
  this.disabled=false;
- const referenciaCurricular=valor('bncc')||textoBNCC();
+ const referenciaCurricular=valor('bncc');
  if(!form.reportValidity())return;
  const dadosGeracao=capturarDados(), fonteTexto=valor('referencia').trim(), fonteId=pdfFonte&&fonteTexto?pdfFonte:'';
  const av=dadosGeracao.modo==='avaliacao';
