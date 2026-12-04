@@ -582,7 +582,7 @@ const baseBNCC=[
 ["EM13LGG604",496,"Relacionar as práticas artísticas às diferentes dimensões da vida social, cultural, política e econômica e identificar o processo de construção histórica dessas práticas."]
 ];
 let baseAmpliada=[];
-const cargaBNCC=fetch('./bncc-educacao-fisica.json').then(r=>{if(!r.ok)throw Error('Base indisponível');return r.json()}).then(d=>{baseAmpliada=d;return true}).catch(()=>false);
+const cargaBNCC=fetch('./bncc-curricular-extraida.json').then(r=>{if(!r.ok)throw Error('Base indisponível');return r.json()}).then(d=>{baseAmpliada=d;return true}).catch(()=>false);
 function normal(s){return String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
 function candidatasBNCC(){return globalThis.BNCCFiltro.filtrar([...baseBNCC,...baseAmpliada],valor('disciplina'),valor('serie'),valor('conteudo'));}
 function linhaBNCC(x){return x[0]+' (BNCC, p. '+x[1]+'): '+x[2];}
