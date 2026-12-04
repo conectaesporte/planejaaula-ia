@@ -41,3 +41,22 @@ const form=$('bqForm'),controls=[...form.querySelectorAll('input,select,textarea
 status('Gerando questão com IA. Aguarde até 110 segundos.');
 try{const q=await gerarQuestao(dados,token);$('bq-enunciado').value=q.enunciado;$('bq-justificativa').value=q.justificativa;for(let i=0;i<5;i++)$('bqAlt'+i).value=dados.tipo==='objetiva'?q.alternativas[i]:'';$('bqCorreta').value=dados.tipo==='objetiva'?String('ABCDE'.indexOf(q.correta)):'';$('bqVerdade').value=dados.tipo==='vf'?q.correta:'V';$('bqRespostaTexto').value=['discursiva','curta'].includes(dados.tipo)?q.respostaEsperada:'';geradaIA=true;status('Questão gerada. Revise conteúdo e gabarito antes de salvar.');}finally{controls.forEach(el=>el.disabled=false);tipo();}
 });
+
+let loteIA=[];
+function limparLoteIA(){loteIA=[];$('bqLoteLista').replaceChildren();$('bqLotePainel').hidden=true;}
+$('bqForm').addEventListener('reset',limparLoteIA);
+$('bqLoteFechar').onclick=()=>{if(!busy)limparLoteIA()};
+$('bqLoteIA').onclick=()=>acao(async()=>{
+const dados=Object.fromEntries(['disciplina','serie','conteudo','dificuldade','tipo','bncc','bloom'].map(k=>[k,val(k)]));
+if(!dados.disciplina||!dados.serie||!dados.conteudo)throw Error('Preencha disciplina, série e conteúdo.');
+const n=Number($('bqQtdIA').value);if(!Number.isInteger(n)||n<2||n>5)throw Error('Quantidade inválida.');
+const token=$('bqIAToken').value.trim();$('bqIAToken').value='';if(token.length<24)throw Error('Informe a senha de acesso à IA.');
+if(!confirm('Gerar até '+n+' questões? Serão feitas até '+n+' chamadas à IA.'))return;
+limparLoteIA();$('bqLotePainel').hidden=false;
+const controls=[...$('bqForm').querySelectorAll('input,select,textarea,button')].filter(el=>!el.disabled);controls.forEach(el=>el.disabled=true);
+let falha='';
+try{for(let i=0;i<n;i++){status('Gerando questão '+(i+1)+' de '+n+'…');try{const q=await gerarQuestao({...dados,evitar:loteIA.map(x=>x.enunciado).join(' ').slice(0,700)},token);if(loteIA.some(x=>norm(x.enunciado)===norm(q.enunciado)))continue;const agora=new Date().toISOString(),alternativas=dados.tipo==='objetiva'?q.alternativas.map(texto=>({id:uid(),texto})):[];const item={...dados,id:uid(),enunciado:q.enunciado,justificativa:q.justificativa,alternativas,respostaCorreta:dados.tipo==='objetiva'?alternativas['ABCDE'.indexOf(q.correta)].id:dados.tipo==='vf'?q.correta:null,respostaEsperada:['discursiva','curta'].includes(dados.tipo)?q.respostaEsperada:'',fonte:'',etiquetas:'',origem:'ia',status:'rascunho',favorita:false,versao:1,criado:agora,atualizado:agora,utilizacoes:0};loteIA.push(item);}catch(e){falha=e.message;break;}}}finally{controls.forEach(el=>el.disabled=false);tipo();}
+for(const q of loteIA){const box=document.createElement('article');box.className='bq-card';const cb=document.createElement('input');cb.type='checkbox';cb.dataset.id=q.id;const label=document.createElement('label');label.append(cb,document.createTextNode(' '+q.enunciado));box.append(label);for(const [i,a] of q.alternativas.entries()){const p=document.createElement('p');p.textContent='ABCDE'[i]+') '+a.texto+(a.id===q.respostaCorreta?' — correta':'');box.append(p)}const p=document.createElement('p');p.textContent=[q.tipo==='vf'?q.respostaCorreta:q.respostaEsperada,q.justificativa].filter(Boolean).join(' — ');box.append(p);$('bqLoteLista').append(box)}
+status(loteIA.length+' questões disponíveis para revisão. '+(falha?'Geração interrompida: '+falha:''));
+});
+$('bqLoteSalvar').onclick=()=>acao(async()=>{const ids=new Set([...$('bqLoteLista').querySelectorAll('input:checked')].map(x=>x.dataset.id));const escolhidas=loteIA.filter(q=>ids.has(q.id));if(!escolhidas.length)throw Error('Selecione pelo menos uma questão.');const n=await salvarLote(db,escolhidas);limparLoteIA();await atualizar();status(n+' questões salvas como rascunho. '+(escolhidas.length-n)+' duplicadas ignoradas.');});
