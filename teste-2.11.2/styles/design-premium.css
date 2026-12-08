@@ -1,0 +1,32 @@
+/* PlanejaAula 3.0 — screen-only design layer; preserves Atelier palettes and print */
+@media screen {
+:root { --pa-radius:12px; --pa-space:8px; --pa-shadow:0 1px 3px #1018280d; }
+:root:not([data-arte]), :root[data-arte=""] { --primary:#4f46e5; --accent:#4f46e5; }
+body { font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; font-size:14px; }
+header { box-shadow:none; border-bottom:1px solid var(--border); }
+.brand h1 { font-weight:750; letter-spacing:-.045em; }
+.logo { background:#172554; box-shadow:none; border-radius:12px; }
+.sidebar { padding-block:24px; }
+.sidebar .nav button { border-radius:8px; font-weight:500; }
+.sidebar .nav button[aria-current=page] { box-shadow:inset 3px 0 #818cf8; }
+.primary { background:var(--primary); box-shadow:none; font-weight:650; }
+.secondary { box-shadow:none; font-weight:550; }
+.primary,.secondary { border-radius:8px; }
+.panel,.dash-bloco,.dash-kpi,.tool,.plano-card { border-radius:var(--pa-radius); box-shadow:var(--pa-shadow); }
+#dashboard { box-shadow:none; }
+.premium-welcome { background:#172554; color:#fff; box-shadow:none; border-radius:16px; padding:32px; }
+:root[data-arte]:not([data-arte=""]) .premium-welcome { background-color:var(--nav-surface); }
+.premium-welcome h2 { font-weight:750; letter-spacing:-.045em; }
+.premium-welcome .primary { background:#fff; color:#172554; }
+.premium-welcome .primary:hover { background:#e0e7ff; }
+.dash-grid { gap:12px; }
+.dash-kpi { padding:18px; }
+.dash-kpi strong { font-variant-numeric:tabular-nums; letter-spacing:-.04em; }
+.dash-bloco h3 { font-weight:650; letter-spacing:-.02em; }
+.tool:hover,.dash-kpi:hover { transform:none; box-shadow:var(--pa-shadow); }
+input:not([type=checkbox]):not([type=radio]),select,textarea { border-radius:8px; }
+input[type=checkbox],input[type=radio] { width:auto; accent-color:var(--primary); }
+button:focus-visible,a:focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
+@media(max-width:720px) { .premium-welcome { padding:22px; } .dash-kpi { padding:14px; } .sidebar { padding:8px 10px; } .premium-actions button { min-height:44px; } }
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none!important; animation:none!important; } }
+}
