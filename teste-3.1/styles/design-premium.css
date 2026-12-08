@@ -1,0 +1,117 @@
+/* PlanejaAula 3.0 — screen-only design layer; preserves Atelier palettes and print */
+@media screen {
+:root { --pa-radius:12px; --pa-space:8px; --pa-shadow:0 1px 3px #1018280d; }
+:root:not([data-arte]), :root[data-arte=""] { --primary:#4f46e5; --accent:#4f46e5; }
+body { font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; font-size:14px; }
+header { box-shadow:none; border-bottom:1px solid var(--border); }
+.brand h1 { font-weight:750; letter-spacing:-.045em; }
+.logo { background:#172554; box-shadow:none; border-radius:12px; }
+.sidebar { padding-block:24px; }
+.sidebar .nav button { border-radius:8px; font-weight:500; }
+.sidebar .nav button[aria-current=page] { box-shadow:inset 3px 0 #818cf8; }
+.primary { background:var(--primary); box-shadow:none; font-weight:650; }
+.secondary { box-shadow:none; font-weight:550; }
+.primary,.secondary { border-radius:8px; }
+.panel,.dash-bloco,.dash-kpi,.tool,.plano-card { border-radius:var(--pa-radius); box-shadow:var(--pa-shadow); }
+#dashboard { box-shadow:none; }
+.premium-welcome { background:#172554; color:#fff; box-shadow:none; border-radius:16px; padding:32px; }
+:root[data-arte]:not([data-arte=""]) .premium-welcome { background-color:var(--nav-surface); }
+.premium-welcome h2 { font-weight:750; letter-spacing:-.045em; }
+.premium-welcome .primary { background:#fff; color:#172554; }
+.premium-welcome .primary:hover { background:#e0e7ff; }
+.dash-grid { gap:12px; }
+.dash-kpi { padding:18px; }
+.dash-kpi strong { font-variant-numeric:tabular-nums; letter-spacing:-.04em; }
+.dash-bloco h3 { font-weight:650; letter-spacing:-.02em; }
+.tool:hover,.dash-kpi:hover { transform:none; box-shadow:var(--pa-shadow); }
+input:not([type=checkbox]):not([type=radio]),select,textarea { border-radius:8px; }
+input[type=checkbox],input[type=radio] { width:auto; accent-color:var(--primary); }
+button:focus-visible,a:focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
+@media(max-width:720px) { .premium-welcome { padding:22px; } .dash-kpi { padding:14px; } .sidebar { padding:8px 10px; } .premium-actions button { min-height:44px; } }
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none!important; animation:none!important; } }
+}
+
+@media screen {
+.pa-quick { margin:24px 0; }
+.pa-quick h3,.pa-section-heading { font-size:15px; font-weight:700; margin:0 0 12px; letter-spacing:-.02em; }
+.pa-quick-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.pa-quick-item { display:grid; grid-template-columns:36px minmax(0,1fr) auto; gap:12px; align-items:center; text-align:left; padding:14px; background:var(--surface); color:var(--dark); border:1px solid var(--border); border-radius:10px; }
+.pa-quick-item:hover { border-color:var(--focus); background:var(--soft); }
+.pa-quick-item strong,.pa-quick-item small { display:block; overflow-wrap:anywhere; }
+.pa-quick-item small { color:var(--muted); margin-top:4px; font-size:12px; }
+.pa-quick-num { display:grid; place-items:center; width:36px; height:36px; border-radius:8px; background:var(--soft); color:var(--link); font-weight:700; font-variant-numeric:tabular-nums; }
+.pa-work-grid { grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:16px; }
+.pa-work-grid .dash-bloco { min-height:160px; }
+@media(max-width:650px) { .pa-work-grid,.pa-quick-grid { grid-template-columns:1fr; } .pa-quick-item { min-height:64px; } }
+}
+
+/* Module surfaces: scoped to screen, no changes to document export. */
+@media screen {
+#planejamento,#biblioteca,#bancoQuestoes { padding:clamp(18px,3vw,36px); }
+#planejamento>h2,#biblioteca .ux-top h2,#bancoQuestoes>h2 { font-size:clamp(23px,3vw,30px); font-weight:750; letter-spacing:-.04em; }
+#planejamento .workspace-label,#biblioteca .workspace-label,#bancoQuestoes .workspace-label { letter-spacing:.12em; }
+#passosUX { padding:10px; background:var(--soft); border:1px solid var(--border); border-radius:12px; gap:8px; }
+#passosUX button { min-width:0; overflow-wrap:anywhere; min-height:44px; }
+#formPlano { gap:20px; }
+#formPlano .etapa-titulo { margin-top:8px; padding-top:20px; }
+#formPlano .etapa-titulo h3 { font-size:18px; letter-spacing:-.02em; }
+#formPlano label,#bancoQuestoes label,#biblioteca label { font-weight:650; font-size:13px; }
+#formPlano small,#bancoQuestoes small { color:var(--muted); line-height:1.5; }
+#formPlano .curricular-box { border-radius:12px; padding:clamp(12px,2vw,20px); }
+#formPlano .curricular-box #selecaoBNCC label { background:var(--surface); color:var(--dark); border-color:var(--border); }
+#biblioteca>.form-grid { background:var(--soft); border:1px solid var(--border); border-radius:12px; padding:16px; }
+#biblioteca #contagemPlanos { color:var(--muted); font-size:13px; }
+#listaPlanos .plano-card { border-radius:10px; box-shadow:none; }
+#listaPlanos .plano-card h3 { font-size:16px; letter-spacing:-.02em; }
+#bancoQuestoes>button { margin:0 6px 8px 0; }
+#bqForm,#bqMontador,#bqImportPanel { background:var(--soft); border:1px solid var(--border); border-radius:12px; padding:clamp(12px,2vw,22px); margin:16px 0; }
+#bqForm .bq-grid { gap:16px; }
+#bqForm .bq-grid label { margin-bottom:6px; }
+#bqForm input:not([type=checkbox]):not([type=radio]),#bqForm select,#bqForm textarea,#bqMontador input:not([type=checkbox]),#bqMontador select,#bqImportPanel select { background:var(--surface); }
+#bancoQuestoes .bq-card { box-shadow:none; padding:18px; border-radius:10px; }
+#bancoQuestoes .bq-card h3 { line-height:1.5; }
+#bancoQuestoes button:not(.primary):not(.secondary) { border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--dark); padding:8px 12px; }
+#bancoQuestoes button:disabled { cursor:not-allowed; }
+@media(max-width:650px) { #formPlano { grid-template-columns:minmax(0,1fr); } #passosUX { flex-wrap:wrap; } #passosUX button { flex:1 1 120px; } #biblioteca>.form-grid { padding:12px; } #bancoQuestoes>button { max-width:100%; white-space:normal; } }
+}
+
+/* Responsive and accessibility refinement */
+@media screen {
+:root[data-tema="escuro"]:not([data-arte]),:root[data-tema="escuro"][data-arte=""] { --accent:#a99bff; --focus:#a99bff; --link:#c0b6ff; }
+:root[data-tema="escuro"] .tag:not(.active) { background:var(--soft); color:var(--dark); }
+:root[data-tema="escuro"] .tool:has(.tag:not(.active)) { background:var(--surface); }
+:root[data-tema="escuro"] .cal-grade button[data-hoje="true"] { border-color:var(--focus); }
+:root[data-tema="escuro"] .notice { color:var(--link); }
+:root[data-tema="escuro"] .dash-kpi strong { color:var(--link); }
+main, .panel, .field, .dash-bloco, .bq-grid>* { min-width:0; }
+.panel h2,.panel h3,.panel p,.field label { overflow-wrap:anywhere; }
+button:disabled { cursor:not-allowed; }
+input[type=checkbox],input[type=radio] { flex-shrink:0; }
+dialog { max-width:calc(100vw - 24px); max-height:85dvh; }
+@media(max-width:720px) {
+ header { min-height:68px; height:auto; }
+ .brand { min-width:0; gap:8px; }
+ .brand h1 { overflow-wrap:anywhere; }
+ .sidebar .nav button { min-height:44px; }
+ .sidebar { overscroll-behavior-inline:contain; }
+ .panel .actions button,.ux-bar button,.secondary,.primary { min-height:44px; }
+ .panel input:not([type=checkbox]):not([type=radio]),.panel select,.panel textarea { font-size:16px; }
+ .form-grid,.dash-grid,.atelier-grid { min-width:0; }
+ .ux-bar { position:static; }
+ #resultado { max-width:100%; overflow-wrap:anywhere; }
+ #resultado table { display:block; max-width:100%; overflow-x:auto; }
+}
+@media(max-width:380px) {
+ header { padding-inline:8px; }
+ .brand h1 { font-size:15px; }
+ #menuUX,#temaUX { padding:8px; min-height:44px; }
+ .premium-actions { flex-direction:column; align-items:stretch; }
+ .dash-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .dash-kpi { padding:10px; }
+ .dash-kpi strong { font-size:24px; }
+}
+@media(forced-colors:active) {
+ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible { outline:3px solid Highlight; }
+ .sidebar .nav button[aria-current=page] { border:2px solid Highlight; }
+}
+}
