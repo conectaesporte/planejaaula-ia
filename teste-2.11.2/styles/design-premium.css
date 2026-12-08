@@ -44,3 +44,33 @@ button:focus-visible,a:focus-visible { outline:3px solid var(--focus); outline-o
 .pa-work-grid .dash-bloco { min-height:160px; }
 @media(max-width:650px) { .pa-work-grid,.pa-quick-grid { grid-template-columns:1fr; } .pa-quick-item { min-height:64px; } }
 }
+
+/* Module surfaces: scoped to screen, no changes to document export. */
+@media screen {
+#planejamento,#biblioteca,#bancoQuestoes { padding:clamp(18px,3vw,36px); }
+#planejamento>h2,#biblioteca .ux-top h2,#bancoQuestoes>h2 { font-size:clamp(23px,3vw,30px); font-weight:750; letter-spacing:-.04em; }
+#planejamento .workspace-label,#biblioteca .workspace-label,#bancoQuestoes .workspace-label { letter-spacing:.12em; }
+#passosUX { padding:10px; background:var(--soft); border:1px solid var(--border); border-radius:12px; gap:8px; }
+#passosUX button { min-width:0; overflow-wrap:anywhere; min-height:44px; }
+#formPlano { gap:20px; }
+#formPlano .etapa-titulo { margin-top:8px; padding-top:20px; }
+#formPlano .etapa-titulo h3 { font-size:18px; letter-spacing:-.02em; }
+#formPlano label,#bancoQuestoes label,#biblioteca label { font-weight:650; font-size:13px; }
+#formPlano small,#bancoQuestoes small { color:var(--muted); line-height:1.5; }
+#formPlano .curricular-box { border-radius:12px; padding:clamp(12px,2vw,20px); }
+#formPlano .curricular-box #selecaoBNCC label { background:var(--surface); color:var(--dark); border-color:var(--border); }
+#biblioteca>.form-grid { background:var(--soft); border:1px solid var(--border); border-radius:12px; padding:16px; }
+#biblioteca #contagemPlanos { color:var(--muted); font-size:13px; }
+#listaPlanos .plano-card { border-radius:10px; box-shadow:none; }
+#listaPlanos .plano-card h3 { font-size:16px; letter-spacing:-.02em; }
+#bancoQuestoes>button { margin:0 6px 8px 0; }
+#bqForm,#bqMontador,#bqImportPanel { background:var(--soft); border:1px solid var(--border); border-radius:12px; padding:clamp(12px,2vw,22px); margin:16px 0; }
+#bqForm .bq-grid { gap:16px; }
+#bqForm .bq-grid label { margin-bottom:6px; }
+#bqForm input:not([type=checkbox]):not([type=radio]),#bqForm select,#bqForm textarea,#bqMontador input:not([type=checkbox]),#bqMontador select,#bqImportPanel select { background:var(--surface); }
+#bancoQuestoes .bq-card { box-shadow:none; padding:18px; border-radius:10px; }
+#bancoQuestoes .bq-card h3 { line-height:1.5; }
+#bancoQuestoes button:not(.primary):not(.secondary) { border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--dark); padding:8px 12px; }
+#bancoQuestoes button:disabled { cursor:not-allowed; }
+@media(max-width:650px) { #formPlano { grid-template-columns:minmax(0,1fr); } #passosUX { flex-wrap:wrap; } #passosUX button { flex:1 1 120px; } #biblioteca>.form-grid { padding:12px; } #bancoQuestoes>button { max-width:100%; white-space:normal; } }
+}
