@@ -1,5 +1,10 @@
 # Histórico da Beta
 
+## 3.4.21
+
+- Agenda mais compacta no celular, com seletores da marca e navegação entre os períodos.
+- O calendário mostra apenas o campo de data necessário para a visualização em uso.
+
 ## 3.4.20
 
 - Os quatro filtros da Biblioteca abrem painéis de seleção com a identidade visual do PlanejaAula.

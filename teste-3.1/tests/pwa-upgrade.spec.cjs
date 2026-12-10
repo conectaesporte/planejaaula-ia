@@ -924,3 +924,32 @@ test('Library selections open branded panels and keep the active filter visible'
   await new Promise(resolve=>server.close(resolve));
  }
 });
+
+test('Agenda keeps the calendar near the top and moves between periods', async ({browser})=>{
+ const {server,base}=await serveBeta();
+ const context=await browser.newContext({viewport:{width:360,height:760},serviceWorkers:'block'});
+ try{
+  const page=await context.newPage();await page.goto(base);
+  await page.locator('#paMobileNav').getByRole('button',{name:'Agenda',exact:true}).click();
+  const agenda=page.locator('#calendario'),grade=agenda.locator('#calGrade');
+  await expect(agenda.locator('#calDia')).toBeHidden();
+  await expect(agenda.locator('#calMes')).toBeVisible();
+  expect((await grade.boundingBox()).y).toBeLessThan(400);
+  const mes=await agenda.locator('#calMes').inputValue();
+  await agenda.getByRole('button',{name:'Próximo período'}).click();
+  await expect(agenda.locator('#calMes')).not.toHaveValue(mes);
+  await agenda.getByRole('button',{name:'Período anterior'}).click();
+  await expect(agenda.locator('#calMes')).toHaveValue(mes);
+  await agenda.locator('#calVisaoGatilho').click();
+  await page.getByRole('dialog',{name:'Visualização'}).getByRole('button',{name:'Semanal',exact:true}).click();
+  await expect(agenda.locator('#calMes')).toBeHidden();
+  await expect(agenda.locator('#calDia')).toBeVisible();
+  await expect(grade.getByRole('button')).toHaveCount(7);
+  const antes=await agenda.locator('#calDia').inputValue();
+  await agenda.getByRole('button',{name:'Próximo período'}).click();
+  await expect(agenda.locator('#calDia')).not.toHaveValue(antes);
+  await agenda.getByRole('button',{name:'Hoje',exact:true}).click();
+  await expect(grade.locator('[data-hoje=true]')).toHaveCount(1);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
