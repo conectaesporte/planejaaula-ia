@@ -431,6 +431,20 @@ export function mountSessionDialog(trigger){
  find('planning-export').onclick=()=>{const owner=account;if(!owner)return;try{if(!confirm('Exportar cópia local da agenda e turmas desta conta?')||account!==owner)return;const saved=owner.list('settings').find(r=>r.id==='turmas');const data={agenda:owner.list('agenda'),turmas:saved?JSON.parse(saved.value):[]};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='agenda-turmas.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch{find('planning-status').textContent='Não foi possível exportar.';}};
  find('question-search').oninput=deferredSearch(questions);
  trigger.onclick=open;
+ window.addEventListener('pa-bind-new-material',e=>{
+  if(!account||typeof e.detail?.receive!=='function')return;
+  const owner=account;let expected=null;
+  e.detail.receive(async item=>{
+   if(account!==owner||!navigator.locks)throw Error('Sessão ou bloqueio indisponível');
+   await navigator.locks.request('planejaaula-local-import',()=>{
+    if(account!==owner)throw Error('Sessão encerrada');
+    const current=owner.list('materials').find(r=>r.id===item.id);
+    if((current?JSON.stringify(current):null)!==expected)throw Error('Material alterado');
+    owner.put('materials',item);expected=JSON.stringify(item);
+   });
+  });
+ });
+
  window.addEventListener('pa-open-account-library',e=>{
   if(!account||typeof e.detail?.receive!=='function')return;
   if(!dialog.open)dialog.showModal();render();find('library').scrollIntoView({block:'start'});e.detail.receive(true);
