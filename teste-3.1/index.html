@@ -786,6 +786,15 @@ function htmlSeguro(html){const t=document.createElement('template');t.innerHTML
 function avisoSalvo(msg){document.getElementById('statusSalvo').textContent=msg;}
 const accountMaterialWriters=new Map();
 window.addEventListener('pa-account-session-ending',()=>{
+ clearTimeout(bnccTimer);
+ document.getElementById('formPlano').reset();
+ for(const id of ['professor','escola','conteudo','observacoes','recursos','iaObjetivo','iaInclusao','iaContexto','iaAvaliacao','referencia','tokenIA','bncc','livroPDF']){const el=document.getElementById(id);if(el)el.value='';}
+ desvincularTurma();
+ document.getElementById('selecaoBNCC').replaceChildren();
+ document.getElementById('statusBNCC').textContent='';
+ pdfFonte='';pdfDoc=null;++pdfVersion;
+ document.getElementById('pdfStatus').textContent='Selecione novamente o PDF se necessário.';
+ atualizarModo();
  if(!materialAtual||!accountMaterialWriters.has(materialAtual.id))return;
  materialAtual=null;
  document.getElementById('resultado').replaceChildren();
