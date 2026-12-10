@@ -62,7 +62,26 @@ export function mountSessionDialog(trigger){
   refreshMaterialSelect();
   find("library").hidden=!account;find("records").replaceChildren();find("material-preview").textContent="";find("library-status").textContent="";find("copy").disabled=busy;
   if(!account)return;
-  try{const records=account.list("materials");find("library-status").textContent=records.length+" materiais nesta conta.";for(const record of records){const li=document.createElement("li");const title=String(record.dados?.conteudo||record.titulo||record.title||record.nome||record.id);li.textContent=title+' ';const owner=account;const view=document.createElement('button');view.type='button';view.textContent='Consultar';view.onclick=()=>{if(account!==owner)return;const current=owner.list('materials').find(r=>r.id===record.id);if(!current)return;find('material-preview').textContent=JSON.stringify(current,null,2);};const download=document.createElement('button');download.type='button';download.textContent='Baixar JSON';download.onclick=()=>{if(account!==owner)return;const current=owner.list('materials').find(r=>r.id===record.id);if(!current||!confirm('Baixar uma cópia deste material para este dispositivo?'))return;const url=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='material-'+String(current.id).replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,80)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};li.append(view,download);find("records").append(li);}}catch{find("library-status").textContent="Não foi possível ler os materiais locais.";}
+  try{const records=account.list("materials");find("library-status").textContent=records.length+" materiais nesta conta.";for(const record of records){const li=document.createElement("li");const title=String(record.tituloIndividual||record.dados?.conteudo||record.titulo||record.title||record.nome||record.id);li.textContent=title+' ';const owner=account;const view=document.createElement('button');view.type='button';view.textContent='Consultar';view.onclick=()=>{if(account!==owner)return;const current=owner.list('materials').find(r=>r.id===record.id);if(!current)return;find('material-preview').textContent=JSON.stringify(current,null,2);};const download=document.createElement('button');download.type='button';download.textContent='Baixar JSON';download.onclick=()=>{if(account!==owner)return;const current=owner.list('materials').find(r=>r.id===record.id);if(!current||!confirm('Baixar uma cópia deste material para este dispositivo?'))return;const url=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='material-'+String(current.id).replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,80)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};const rename=document.createElement('button');rename.type='button';rename.textContent='Renomear cópia';rename.disabled=busy;rename.onclick=()=>action(async()=>{
+ if(account!==owner||!navigator.locks)throw Error('Sessão indisponível');
+ const current=owner.list('materials').find(r=>r.id===record.id);if(!current)return;
+ const title=prompt('Novo título da cópia individual',String(current.tituloIndividual||current.dados?.conteudo||current.titulo||current.id));if(title===null||!title.trim())return;
+ const snapshot=JSON.stringify(current);
+ await navigator.locks.request('planejaaula-local-import',()=>{
+  if(account!==owner||JSON.stringify(owner.list('materials').find(r=>r.id===record.id))!==snapshot)throw Error('Registro alterado');
+  owner.put('materials',{...current,tituloIndividual:title.trim().slice(0,240)});
+ });
+ if(account===owner)find('status').textContent='Título individual atualizado. Original preservado.';
+});const remove=document.createElement('button');remove.type='button';remove.textContent='Excluir cópia';remove.disabled=busy;remove.onclick=()=>action(async()=>{
+ if(account!==owner||!navigator.locks)throw Error('Sessão indisponível');
+ const current=owner.list('materials').find(r=>r.id===record.id);if(!current||!confirm('Excluir somente esta cópia individual? O material da biblioteca original não será alterado.'))return;
+ const snapshot=JSON.stringify(current);
+ await navigator.locks.request('planejaaula-local-import',()=>{
+  if(account!==owner||JSON.stringify(owner.list('materials').find(r=>r.id===record.id))!==snapshot)throw Error('Registro alterado');
+  owner.remove('materials',record.id);
+ });
+ if(account===owner)find('status').textContent='Cópia individual excluída.';
+});li.append(view,download,rename,remove);find("records").append(li);}}catch{find("library-status").textContent="Não foi possível ler os materiais locais.";}
  }
  function questions(){
   find('questions').hidden=!account;find('question-records').replaceChildren();find('question-preview').textContent='';find('copy-questions').disabled=busy;find('questions-status').textContent='';
