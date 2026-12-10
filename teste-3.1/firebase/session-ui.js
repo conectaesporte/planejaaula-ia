@@ -1,3 +1,6 @@
+import {prepareCloudStorage} from './cloud-storage.js';
+import {createUsageBudget} from './usage-budget.js';
+import {createSyncCoordinator} from './sync-coordinator.js';
 import {createOfflineQueue} from './offline-queue.js';
 import {cloudConfigured} from './config.js';
 import {prepareAuth} from './auth.js';
@@ -8,7 +11,7 @@ export function mountSessionDialog(trigger){
  trigger.dataset.sessionMounted='true';
  const dialog=document.createElement('dialog');
  dialog.style.cssText='width:min(440px,calc(100% - 32px));max-height:85vh;overflow:auto;padding:24px;border:1px solid #94a3b8;border-radius:16px;background:Canvas;color:CanvasText';
- dialog.innerHTML='<h2 id="paSessionTitle">Minha conta Google</h2><p>Identificação experimental. Os materiais do painel continuam locais e não estão isolados por conta.</p><p role="status" aria-live="polite" data-status></p><p data-profile></p><section data-library hidden><h3>Minha biblioteca individual</h3><p>Cópias locais desta conta. Não substituem a biblioteca principal.</p><button type="button" data-copy>Copiar materiais da biblioteca atual</button><label>Associar material salvo <select data-material-select></select></label><button type="button" data-copy-selected>Copiar material selecionado</button><p data-library-status role="status"></p><ul data-records></ul><pre data-material-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre></section><section data-questions hidden><h3>Meu banco de questões</h3><p>Cópias locais experimentais.</p><button type="button" data-copy-questions>Copiar questões existentes</button><p data-questions-status role="status"></p><label>Pesquisar questões <input type="search" data-question-search placeholder="Disciplina ou enunciado"></label><ul data-question-records></ul><pre data-question-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto"></pre></section><section data-planning hidden><h3>Minha agenda e turmas</h3><p data-planning-status role="status"></p><button type="button" data-copy-planning>Copiar agenda e turmas</button><h4>Compromissos</h4><label>Pesquisar <input type="search" data-planning-search></label><ul data-agenda-records></ul><h4>Turmas</h4><ul data-class-records></ul><pre data-planning-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre><button type="button" data-planning-export>Exportar agenda e turmas (JSON)</button></section><section data-preferences hidden><h3>Minhas preferências</h3><p data-preferences-status role="status"></p><button type="button" data-copy-preferences>Copiar preferências atuais</button><ul data-preference-records></ul></section><section data-sync-center hidden><h3>Central de sincronização</h3><p data-sync-connection role="status"></p><p data-sync-state></p><ul data-sync-counts></ul><p data-sync-pending></p><button type="button" data-sync-refresh>Atualizar situação</button><p>Contagens locais. Nenhum envio automático. Cotas globais não consultadas.</p></section><button type="button" data-login disabled>Entrar com Google</button> <button type="button" data-logout hidden>Sair da conta</button> <button type="button" data-close>Fechar</button>';
+ dialog.innerHTML='<h2 id="paSessionTitle">Minha conta Google</h2><p>Identificação experimental. Os materiais do painel continuam locais e não estão isolados por conta.</p><p role="status" aria-live="polite" data-status></p><p data-profile></p><section data-library hidden><h3>Minha biblioteca individual</h3><p>Cópias locais desta conta. Não substituem a biblioteca principal.</p><button type="button" data-copy>Copiar materiais da biblioteca atual</button><label>Associar material salvo <select data-material-select></select></label><button type="button" data-copy-selected>Copiar material selecionado</button><p data-library-status role="status"></p><ul data-records></ul><pre data-material-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre></section><section data-questions hidden><h3>Meu banco de questões</h3><p>Cópias locais experimentais.</p><button type="button" data-copy-questions>Copiar questões existentes</button><p data-questions-status role="status"></p><label>Pesquisar questões <input type="search" data-question-search placeholder="Disciplina ou enunciado"></label><ul data-question-records></ul><pre data-question-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto"></pre></section><section data-planning hidden><h3>Minha agenda e turmas</h3><p data-planning-status role="status"></p><button type="button" data-copy-planning>Copiar agenda e turmas</button><h4>Compromissos</h4><label>Pesquisar <input type="search" data-planning-search></label><ul data-agenda-records></ul><h4>Turmas</h4><ul data-class-records></ul><pre data-planning-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre><button type="button" data-planning-export>Exportar agenda e turmas (JSON)</button></section><section data-preferences hidden><h3>Minhas preferências</h3><p data-preferences-status role="status"></p><button type="button" data-copy-preferences>Copiar preferências atuais</button><ul data-preference-records></ul></section><section data-sync-center hidden><h3>Central de sincronização</h3><p data-sync-connection role="status"></p><p data-sync-state></p><ul data-sync-counts></ul><p data-sync-pending></p><button type="button" data-sync-refresh>Atualizar situação</button><button type="button" data-sync-send disabled>Enviar próxima operação</button><p data-sync-result role="status"></p><p>Contagens locais. Nenhum envio automático. Cotas globais não consultadas.</p></section><button type="button" data-login disabled>Entrar com Google</button> <button type="button" data-logout hidden>Sair da conta</button> <button type="button" data-close>Fechar</button>';
  dialog.setAttribute('aria-labelledby','paSessionTitle');
  dialog.classList.add('pa-account-hub');
  const style=document.createElement('style');
@@ -81,7 +84,15 @@ export function mountSessionDialog(trigger){
   owner.remove('materials',record.id);
  });
  if(account===owner)find('status').textContent='Cópia individual excluída.';
-});li.append(view,download,rename,remove);find("records").append(li);}}catch{find("library-status").textContent="Não foi possível ler os materiais locais.";}
+});const enqueue=document.createElement('button');enqueue.type='button';enqueue.textContent='Preparar envio';enqueue.disabled=busy;enqueue.onclick=()=>action(async()=>{
+ if(account!==owner||!navigator.locks)return;
+ const current=owner.list('materials').find(r=>r.id===record.id);if(!current||!confirm('Preparar cópia para envio futuro? Nenhum dado será enviado agora.'))return;
+ await navigator.locks.request('planejaaula-local-import',()=>{
+  if(account!==owner||JSON.stringify(owner.list('materials').find(r=>r.id===record.id))!==JSON.stringify(current))throw Error('Registro alterado');
+  const q=createOfflineQueue({uid:user.uid});try{if(q.list().some(e=>e.collection==='materials'&&e.record.id===current.id))throw Error('Já na fila');q.enqueue({collection:'materials',record:current,token:crypto.randomUUID()});}finally{q.close();}
+ });
+ if(account===owner)find('status').textContent='Cópia adicionada à fila local.';
+});li.append(view,download,rename,remove,enqueue);find("records").append(li);}}catch{find("library-status").textContent="Não foi possível ler os materiais locais.";}
  }
  function questions(){
   find('questions').hidden=!account;find('question-records').replaceChildren();find('question-preview').textContent='';find('copy-questions').disabled=busy;find('questions-status').textContent='';
@@ -153,9 +164,29 @@ export function mountSessionDialog(trigger){
    find('preferences-status').textContent='Cópias locais. Restauração manual altera as preferências compartilhadas deste navegador; não há troca automática por conta.';
   }catch{find('preferences-status').textContent='Não foi possível ler preferências.';}
  }
- function changeUser(value){find("planning-search").value="";find("planning-preview").textContent="";find("question-search").value="";find("question-preview").textContent="";account?.close();account=null;user=value;find("records").replaceChildren();if(value)account=createAccountStorage({uid:value.uid});}
+ function changeUser(value){find("sync-result").textContent="";find("planning-search").value="";find("planning-preview").textContent="";find("question-search").value="";find("question-preview").textContent="";account?.close();account=null;user=value;find("records").replaceChildren();if(value)account=createAccountStorage({uid:value.uid});}
 
+ const syncBudget=createUsageBudget();
+ find('sync-send').onclick=()=>action(async()=>{
+  const owner=account,uid=user?.uid;
+  if(!owner||!uid||!cloudConfigured()||!navigator.onLine||!navigator.locks)return;
+  const queue=createOfflineQueue({uid});
+  let coordinator,cloud;
+  try{
+   const first=queue.list()[0];if(!first)return;
+   if(!confirm('Enviar uma cópia do registro '+first.record.id+' à nuvem da sua conta? Registros existentes não serão substituídos.'))return;
+   await navigator.locks.request('planejaaula-local-import',async()=>{
+    if(account!==owner||JSON.stringify(queue.list()[0])!==JSON.stringify(first))throw Error('Fila ou sessão alterada');
+    cloud=await prepareCloudStorage({enabled:true});
+    if(account!==owner)throw Error('Sessão alterada');
+    coordinator=createSyncCoordinator({queue,cloud,budget:syncBudget});
+    const result=await coordinator.flushOne({confirmed:true});
+    if(account===owner)find('sync-result').textContent=({delivered:'Envio confirmado.',conflict:'Registro já existe na nuvem; operação preservada.',limited:'Limite preventivo atingido.',empty:'Fila vazia.'})[result.status]||'Entrega não confirmada.';
+   });
+  }finally{if(coordinator)coordinator.close();else{queue.close();cloud?.close();}}
+ });
  function renderSync(){
+  find('sync-send').disabled=true;
   find('sync-center').hidden=!account;
   find('sync-counts').replaceChildren();
   find('sync-pending').textContent='';
@@ -169,7 +200,7 @@ export function mountSessionDialog(trigger){
     const li=document.createElement('li');li.textContent=label+': '+account.list(collection).length;find('sync-counts').append(li);
    }
    const queue=createOfflineQueue({uid:user.uid});
-   try{find('sync-pending').textContent=queue.list().length+' operações pendentes nesta conta e dispositivo.';}finally{queue.close();}
+   try{const count=queue.list().length;find('sync-pending').textContent=count+' operações pendentes nesta conta e dispositivo.';find('sync-send').disabled=busy||!count||!cloudConfigured()||!navigator.onLine||!navigator.locks;}finally{queue.close();}
   }catch{find('sync-counts').replaceChildren();find('sync-pending').textContent='Não foi possível consultar os dados locais.';}
  }
  find('sync-refresh').onclick=renderSync;
