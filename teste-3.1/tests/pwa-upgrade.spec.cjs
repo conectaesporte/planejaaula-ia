@@ -5,6 +5,8 @@ const http = require('node:http');
 const path = require('node:path');
 const { test, expect } = require('playwright/test');
 
+test.use({ channel: 'chrome' });
+
 const folder = path.resolve('teste-3.1');
 const previous = '56ab4fb8f3f0b112b269663c701c6b2aa88c5ffe';
 const legacy = new Map(['index.html', 'sw.js'].map(file => [

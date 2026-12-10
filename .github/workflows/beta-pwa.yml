@@ -23,5 +23,4 @@ jobs:
           node-version: '22'
       - run: node teste-3.1/release.mjs --check
       - run: npm install --no-save --no-package-lock playwright@1.56.1
-      - run: npx playwright install --with-deps chromium
       - run: npx playwright test teste-3.1/tests/pwa-upgrade.spec.cjs --workers=1
