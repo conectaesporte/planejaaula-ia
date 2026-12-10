@@ -1,0 +1,12 @@
+# Histórico da Beta
+
+## 3.4.2
+
+- A versão exibida e a chave do cache PWA passam a usar a mesma versão.
+- A navegação controlada pelo PWA usa a página da versão ativa até a atualização do cache.
+
+## Publicação
+
+1. Em desenvolvimento, incremente a versão em `release.json` e atualize este histórico. Use a ordem `MAJOR.MINOR.PATCH` e incremente o patch para correções, inclusive de arquivos offline.
+2. Em testes, rode `node teste-3.1/release.mjs`, `node teste-3.1/release.mjs --check` e confira a atualização do PWA. Inclua a versão e os arquivos gerados no mesmo commit.
+3. Considere a versão publicada quando o GitHub Pages concluir o deploy e a interface exibir a versão esperada. Se houver uma atualização em espera, salve o trabalho e feche todas as janelas e abas da Beta antes de reabrir.
