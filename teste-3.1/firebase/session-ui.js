@@ -38,6 +38,39 @@ export function mountSessionDialog(trigger){
  document.head.append(style);
  document.body.append(dialog);
  const find=k=>dialog.querySelector('[data-'+k+']');
+ // Isolated local account editor; never uses the shared library autosave.
+ const privateEditor=document.createElement('dialog');
+ privateEditor.style.cssText='width:min(760px,calc(100% - 24px));max-height:90dvh;overflow:auto;padding:20px;border-radius:14px';
+ privateEditor.innerHTML='<h2>Editar material da conta</h2><p>Editor textual experimental. A formatação original será substituída somente se você confirmar o salvamento.</p><textarea aria-label="Conteúdo do material" style="width:100%;min-height:45vh"></textarea><p role="status"></p><button type="button">Salvar alterações</button> <button type="button">Cancelar</button>';
+ document.body.append(privateEditor);
+ const privateText=privateEditor.querySelector('textarea'),privateStatus=privateEditor.querySelector('[role=status]'),[privateSave,privateCancel]=privateEditor.querySelectorAll('button');
+ let privateSession=null;
+ function closePrivate(){privateSession=null;privateText.value='';privateStatus.textContent='';privateSave.disabled=false;if(privateEditor.open)privateEditor.close();}
+ window.addEventListener('pa-close-private-editor',closePrivate);
+ privateEditor.addEventListener('cancel',e=>{e.preventDefault();if(!privateSave.disabled&&confirm('Fechar sem salvar alterações pendentes?'))closePrivate();});
+ privateCancel.onclick=()=>{if(!privateSave.disabled&&confirm('Fechar sem salvar alterações pendentes?'))closePrivate();};
+ window.addEventListener('pa-open-private-editor',e=>{
+  const {record,save,receive}=e.detail||{};
+  if(typeof receive!=='function'||typeof save!=='function'||typeof record?.html!=='string')return;
+  closePrivate();
+  const template=document.createElement('template');template.innerHTML=record.html;
+  template.content.querySelectorAll('script,style,iframe,object,embed,template').forEach(n=>n.remove());
+  template.content.querySelectorAll('br,p,div,h1,h2,h3,h4,li,tr').forEach(n=>n.append(document.createTextNode('\n')));
+  privateText.value=template.content.textContent.trim();privateSession={record,save,initial:privateText.value};
+  privateEditor.showModal();receive(true);
+ });
+ privateSave.onclick=async()=>{
+  const session=privateSession;if(!session||privateSave.disabled)return;
+  if(privateText.value===session.initial){privateStatus.textContent='Nenhuma alteração para salvar.';return;}
+  if(!confirm('Salvar como texto simples nesta conta? A versão anterior será preservada.'))return;
+  const wrapper=document.createElement('div');
+  for(const line of privateText.value.split('\n')){const p=document.createElement('p');p.textContent=line;wrapper.append(p);}
+  const value=privateText.value;privateSave.disabled=true;privateText.disabled=true;
+  try{await session.save({...session.record,html:wrapper.innerHTML,atualizado:new Date().toISOString()});if(privateSession===session){session.initial=value;privateStatus.textContent='Salvo na conta local. Versão anterior preservada.';}}
+  catch{if(privateSession===session)privateStatus.textContent='Não foi possível salvar. Verifique a sessão ou conflito de versões.';}
+  finally{privateText.disabled=false;if(privateSession===session)privateSave.disabled=false;}
+ };
+
  let api,user=null,busy=false,loading=false,account=null;
  function refreshMaterialSelect(){
   const select=find('material-select');select.replaceChildren(new Option('Selecione um material',''));find('copy-selected').disabled=true;
