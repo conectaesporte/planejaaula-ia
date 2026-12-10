@@ -746,3 +746,68 @@ test('The redesigned dashboard keeps its actions usable on desktop and narrow mo
     await new Promise(resolve=>server.close(resolve));
   }
 });
+
+test('A saved plan and its derived activity can each seed a new material', async ({ browser }) => {
+  const auth=`export async function prepareAuth(){return {
+    subscribe(listener){listener(null);},synchronizationEnabled(){return false}
+  }}`;
+  const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
+  const context=await browser.newContext({serviceWorkers:'block'});
+  try{
+    const page=await context.newPage();
+    const prompts=[];
+    const textoAtividade=[
+      '### Questões','1. Explique como organizar um circuito de corridas.',
+      '### Gabarito e critérios','1. Descreve o percurso e as medidas de segurança.',
+      '### Alinhamento curricular','Confira o alinhamento.',
+      '### Orientações ao professor','Revise antes de aplicar.'
+    ].join('\n');
+    await page.route('https://planejaaula-api.helisondesouza13.workers.dev/generate',async route=>{
+      const headers={'access-control-allow-origin':'*','access-control-allow-headers':'content-type,authorization'};
+      if(route.request().method()==='OPTIONS'){await route.fulfill({status:204,headers});return;}
+      prompts.push(route.request().postDataJSON().prompt);
+      await route.fulfill({json:{text:prompts.length===1?textoAtividade:'### Objetivos\nOrganizar a prática a partir da atividade.\n### Metodologia\nCircuito de corridas.'},headers});
+    });
+    await page.goto(base);
+    await page.evaluate(()=>{
+     persistirBiblioteca([{id:'material-base',dados:{modo:'plano',conteudo:'Corridas no atletismo',
+       disciplina:'Educação Física',serie:'2º ano - Ensino Médio',duracao:'50',bncc:'EM13LGG501'},
+       html:'<h3>Objetivos</h3><p>Organizar um circuito de corridas de revezamento.</p>',
+       criado:'2026-12-10T00:00:00Z',atualizado:'2026-12-10T00:00:00Z'}]);
+     abrirMaterial('material-base');
+    });
+    await page.getByRole('button',{name:'Criar atividade a partir do plano',exact:true}).click();
+    await expect(page.locator('#planejamento')).toBeVisible();
+    await expect(page.locator('#modo')).toHaveValue('avaliacao');
+    await expect(page.locator('#formato')).toHaveValue('Atividade de revisão');
+    await expect(page.locator('#disciplina')).toHaveValue('Educação Física');
+    await expect(page.locator('#origemPedagogica')).toHaveValue(/revezamento/);
+    await page.reload();
+    await page.getByRole('button',{name:'Continuar rascunho',exact:true}).click();
+    await expect(page.locator('#origemPedagogica')).toHaveValue(/revezamento/);
+    await page.locator('#objetivas').fill('0');
+    await page.locator('#discursivas').fill('1');
+    await page.locator('#passosUX').getByRole('button',{name:/Revisar/}).click();
+    await page.locator('#tokenIA').fill('senha-ficticia-do-teste-local');
+    await page.locator('#gerarIA').click();
+    await expect(page.getByRole('button',{name:'Criar plano a partir da atividade',exact:true})).toBeVisible();
+    expect(prompts[0]).toContain('revezamento');
+    expect(prompts[0]).toContain('Atividade de revisão');
+    expect(prompts[0].length).toBeLessThanOrEqual(5000);
+
+    await page.getByRole('button',{name:'Criar plano a partir da atividade',exact:true}).click();
+    await expect(page.locator('#modo')).toHaveValue('plano');
+    await expect(page.locator('#origemPedagogica')).toHaveValue(/Explique como organizar um circuito/);
+    await page.locator('#passosUX').getByRole('button',{name:/Revisar/}).click();
+    await page.locator('#tokenIA').fill('senha-ficticia-do-teste-local');
+    await page.locator('#gerarIA').click();
+    await expect(page.getByRole('button',{name:'Criar atividade a partir do plano',exact:true})).toBeVisible();
+    expect(prompts[1]).toContain('Explique como organizar um circuito');
+    assert.deepEqual(await page.evaluate(()=>biblioteca.map(item=>item.dados.modo)),['plano','avaliacao','plano']);
+    assert.equal(await page.evaluate(()=>biblioteca.find(item=>item.id==='material-base').html),
+      '<h3>Objetivos</h3><p>Organizar um circuito de corridas de revezamento.</p>');
+  }finally{
+    await context.close();
+    await new Promise(resolve=>server.close(resolve));
+  }
+});

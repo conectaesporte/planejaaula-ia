@@ -218,7 +218,18 @@ export function mountSessionDialog(trigger){
   }}}));
   if(opened)dialog.close();else find('status').textContent='Editor individual indisponível.';
  };
- li.append(view,direct,download,rename,remove,enqueue);
+ const derivar=document.createElement('button');
+ derivar.type='button';derivar.disabled=busy;
+ derivar.textContent=record.dados?.modo==='avaliacao'?'Criar plano a partir da atividade':'Criar atividade a partir do plano';
+ derivar.onclick=()=>{
+  if(account!==owner||busy)return;
+  const atual=owner.list('materials').find(item=>item.id===record.id);
+  if(!atual)return;
+  window.dispatchEvent(new CustomEvent('pa-derive-account-material',{detail:{registro:atual,receive:aberto=>{
+   if(!aberto)find('status').textContent='Material mantido na biblioteca.';
+  }}}));
+ };
+ li.append(view,direct,derivar,download,rename,remove,enqueue);
  if(typeof record.localRevisionOf==='string'&&record.localRevisionOf!==record.id){
   const label=document.createElement('small');label.textContent=' Histórico local'+(record.localRevisionAt?' — '+String(record.localRevisionAt):'');li.append(label);
   const restore=document.createElement('button');restore.type='button';restore.textContent='Restaurar versão';restore.disabled=busy;

@@ -1,5 +1,10 @@
 # Histórico da Beta
 
+## 3.4.16
+
+- Planos e avaliações salvos podem servir de base para criar um material de outro tipo.
+- O novo rascunho reaproveita tema, turma e BNCC disponíveis e inclui um trecho de origem revisável.
+
 ## 3.4.15
 
 - Vincula os estilos do painel à publicação, evitando que o navegador combine a tela nova com estilos antigos.
