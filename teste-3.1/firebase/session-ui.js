@@ -38,6 +38,23 @@ export function mountSessionDialog(trigger){
  document.head.append(style);
  document.body.append(dialog);
  const find=k=>dialog.querySelector('[data-'+k+']');
+ const probe=document.createElement('button');probe.type='button';probe.textContent='Testar conexão Firebase (documento fictício)';
+ const probeStatus=document.createElement('p');probeStatus.setAttribute('role','status');
+ find('sync-center').append(probe,probeStatus);
+ probe.onclick=()=>action(async()=>{
+  const owner=account,uid=user?.uid;
+  if(!owner||!uid||!navigator.onLine)return;
+  if(!confirm('Criar ou verificar um único documento fictício na sua conta Firebase? Nenhum material real será enviado.'))return;
+  probe.disabled=true;let cloud;
+  try{
+   cloud=await prepareCloudStorage({enabled:true,probeOnly:true});
+   if(account!==owner)throw Error('Sessão alterada');
+   const result=await cloud.createIfAbsent('materials',{id:'beta-connectivity-probe-v1',html:'<p>Teste fictício de conexão</p>',dados:{modo:'plano',conteudo:'Teste fictício'}},{confirmed:true});
+   if(account===owner)probeStatus.textContent=result.created?'Documento fictício criado.':result.identical?'Documento fictício já existe e é idêntico.':'Conflito: nenhum dado sobrescrito.';
+  }catch{if(account===owner)probeStatus.textContent='Falha no teste de conexão. Nenhum envio de material real foi solicitado.';}
+  finally{cloud?.close();probe.disabled=false;}
+ });
+
  // Isolated formatted editor. Allowlisted markup only; no shared autosave.
  const privateEditor=document.createElement('dialog');
  privateEditor.style.cssText='width:min(760px,calc(100% - 24px));max-height:90dvh;overflow:auto;padding:20px;border-radius:14px';
