@@ -1,5 +1,10 @@
 # Histórico da Beta
 
+## 3.4.15
+
+- Vincula os estilos do painel à publicação, evitando que o navegador combine a tela nova com estilos antigos.
+- Mantém o foco inicial disponível para a navegação por teclado.
+
 ## 3.4.14
 
 - Nova identidade visual da interface padrão e painel inicial reorganizado para computador e celular.
