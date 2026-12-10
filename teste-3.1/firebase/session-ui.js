@@ -155,11 +155,11 @@ export function mountSessionDialog(trigger){
   const q=createOfflineQueue({uid:user.uid});try{if(q.list().some(e=>e.collection==='materials'&&e.record.id===current.id))throw Error('Já na fila');q.enqueue({collection:'materials',record:current,token:crypto.randomUUID()});}finally{q.close();}
  });
  if(account===owner)find('status').textContent='Cópia adicionada à fila local.';
-});const direct=document.createElement('button');direct.type='button';direct.textContent='Editar na conta';direct.disabled=busy||!navigator.locks;
+});const direct=document.createElement('button');direct.type='button';direct.textContent='Editar na conta';direct.disabled=busy||!navigator.locks||!!record.localRevisionOf;
  direct.onclick=()=>{
   if(account!==owner||busy||!navigator.locks)return;
   const current=owner.list('materials').find(r=>r.id===record.id);
-  if(!current||!confirm('Editar diretamente nesta conta? Use Concluir edição para salvar.'))return;
+  if(!current||current.localRevisionOf||!confirm('Editar diretamente nesta conta? Use Salvar alterações para salvar.'))return;
   let expected=JSON.stringify(current),opened=false;
   window.dispatchEvent(new CustomEvent('pa-open-private-editor',{detail:{record:current,receive:v=>{opened=v===true;},save:async item=>{
    if(account!==owner)throw Error('Sessão encerrada');
