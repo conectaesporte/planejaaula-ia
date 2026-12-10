@@ -204,8 +204,8 @@ export function mountSessionDialog(trigger){
   }catch{find('sync-counts').replaceChildren();find('sync-pending').textContent='Não foi possível consultar os dados locais.';}
  }
  find('sync-refresh').onclick=renderSync;
- window.addEventListener('online',renderSync);
- window.addEventListener('offline',renderSync);
+ window.addEventListener('online',()=>{if(dialog.open)renderSync();});
+ window.addEventListener('offline',()=>{if(dialog.open)renderSync();});
  function render(){
   find('profile').textContent=user?[user.displayName,user.email].filter(Boolean).join(' · '):'';
   find('login').hidden=!!user;find('login').disabled=!api||busy;
@@ -213,8 +213,8 @@ export function mountSessionDialog(trigger){
  }
  async function open(){
   if(!dialog.open)dialog.showModal();
-  refreshMaterialSelect();
-  if(api||loading)return;
+  if(api){render();return;}
+  if(loading)return;
   loading=true;find('status').textContent='Preparando autenticação…';
   try{
    api=await prepareAuth({enabled:true});
@@ -227,9 +227,13 @@ export function mountSessionDialog(trigger){
   try{await fn();}catch{if(account===initialAccount)find('status').textContent='Não foi possível concluir. Verifique a conexão, o armazenamento e as permissões do navegador.';}
   finally{busy=false;render();}
  }
- find('planning-search').oninput=planning;
+ function deferredSearch(renderSection){
+  let timer;
+  return ()=>{clearTimeout(timer);const owner=account;timer=setTimeout(()=>{if(dialog.open&&account===owner)renderSection();},180);};
+ }
+ find('planning-search').oninput=deferredSearch(planning);
  find('planning-export').onclick=()=>{const owner=account;if(!owner)return;try{if(!confirm('Exportar cópia local da agenda e turmas desta conta?')||account!==owner)return;const saved=owner.list('settings').find(r=>r.id==='turmas');const data={agenda:owner.list('agenda'),turmas:saved?JSON.parse(saved.value):[]};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='agenda-turmas.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch{find('planning-status').textContent='Não foi possível exportar.';}};
- find('question-search').oninput=questions;
+ find('question-search').oninput=deferredSearch(questions);
  trigger.onclick=open;
  find('login').onclick=()=>action(()=>api.signIn());
  find('logout').onclick=()=>action(()=>api.signOut());
