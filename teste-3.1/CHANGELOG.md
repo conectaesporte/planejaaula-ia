@@ -1,5 +1,10 @@
 # Histórico da Beta
 
+## 3.4.7
+
+- As ações de salvar e cancelar acompanham o editor de questões no celular, acima da navegação inferior.
+- A barra se ajusta à área visível quando o teclado abre e volta ao fim do formulário se a área ficar muito pequena.
+
 ## 3.4.6
 
 - Voltar de um material restaura a busca, os filtros, a ordenação, a rolagem e o foco na biblioteca do dispositivo.

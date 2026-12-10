@@ -287,3 +287,48 @@ test('Returning from a material or question restores the working list', async ({
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('Question editor actions stay within reach on a short mobile viewport', async ({ browser }) => {
+  const { server, base } = await serveBeta();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  try {
+    const page = await context.newPage();
+    await page.goto(base);
+    await page.evaluate(async () => {
+      const { abrirBanco, salvar } = await import('./modules/questoes-db.js');
+      const db = await abrirBanco(document.documentElement.dataset.bqDb || undefined);
+      try {
+        await salvar(db,{ id:'qa-editor', enunciado:'Questão para editar no celular',
+          disciplina:'Educação Física', serie:'2º ano', conteudo:'Atletismo',
+          dificuldade:'media', tipo:'discursiva', respostaEsperada:'Resposta fictícia',
+          atualizado:'2026-12-10T00:00:00Z' });
+      } finally { db.close(); }
+    });
+    await page.locator('[data-mobile-menu]').click();
+    await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Banco de questões', exact: true }).click();
+    const edit = page.locator('[data-editar-questao="qa-editor"]');
+    await edit.click();
+    await page.setViewportSize({ width: 390, height: 500 });
+    const question = page.locator('#bq-enunciado');
+    await question.fill('Questão editada no celular');
+    const actions = page.locator('#bqEditorActions');
+    const footer = page.locator('#paMobileNav');
+    const rect = await actions.boundingBox();
+    const nav = await footer.boundingBox();
+    expect(rect.y).toBeGreaterThanOrEqual(0);
+    expect(rect.y + rect.height).toBeLessThanOrEqual(nav.y);
+    expect(await actions.evaluate(el => getComputedStyle(el).position)).toBe('sticky');
+    const field = await question.boundingBox();
+    expect(field.y + field.height).toBeLessThanOrEqual(rect.y);
+    await actions.getByRole('button', { name: 'Salvar questão', exact: true }).click();
+    await expect(page.locator('#bqForm')).toBeHidden();
+    await expect(page.getByRole('heading',{ name:'Questão editada no celular' })).toBeVisible();
+    await edit.click();
+    await actions.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await expect(page.locator('#bqForm')).toBeHidden();
+    await expect(edit).toBeFocused();
+  } finally {
+    await context.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});

@@ -121,3 +121,24 @@
   };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
+
+
+// Keep the question editor actions above the visible edge when a mobile keyboard opens.
+(()=>{
+  const viewport=window.visualViewport;
+  if(!viewport)return;
+  const root=document.documentElement;
+  const mobile=matchMedia('(max-width:700px)');
+  function sync(){
+    const compact=mobile.matches&&(viewport.height<250||viewport.scale>1.05);
+    root.toggleAttribute('data-bq-compact-viewport',compact);
+    const inset=mobile.matches&&!compact
+      ? Math.max(0,Math.round(root.clientHeight-viewport.height-viewport.offsetTop))
+      : 0;
+    root.style.setProperty('--bq-keyboard-inset',inset+'px');
+  }
+  viewport.addEventListener('resize',sync);
+  viewport.addEventListener('scroll',sync);
+  mobile.addEventListener('change',sync);
+  sync();
+})();
