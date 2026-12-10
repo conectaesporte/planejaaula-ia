@@ -146,7 +146,7 @@ test('Question copies appear only in the selected local account', async ({ brows
 
     await page.locator('#bqMontar').click();
     await page.locator('#bqProvaAcervo').getByRole('checkbox', { name: /Questão fictícia/ }).check();
-    await page.getByLabel('Acervo', { exact: true }).selectOption('conta');
+    await page.locator('#bqMontador').getByLabel('Acervo', { exact: true }).selectOption('conta');
     await page.locator('#bqProvaAcervo').getByRole('checkbox', { name: /Questão fictícia/ }).check();
     await expect(page.locator('#bqProvaOrdem').getByRole('button', { name: 'Remover' })).toHaveCount(1);
     await page.getByLabel('Quantidade de cadernos').selectOption('2');
@@ -657,6 +657,61 @@ test('Backup restores materials, questions, saved exams and draft without overwr
     assert.equal(existing.library.find(item=>item.id!=='backup-plano').html,'<p>Plano fictício</p>');
     assert.equal(existing.draft.passo,1);
     assert.equal(existing.exam.cadernos[0][0].respostaEsperada,'Gabarito da prova');
+  }finally{
+    await source.close();await target.close();
+    await new Promise(resolve=>server.close(resolve));
+  }
+});
+
+test('An account backup restores only into the matching local account', async ({ browser }) => {
+  const auth=`export async function prepareAuth(){
+    return {subscribe(listener){listener(null);window.addEventListener('qa-auth',e=>listener(e.detail));},
+    synchronizationEnabled(){return false}};
+  }`;
+  const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
+  const source=await browser.newContext({serviceWorkers:'block',acceptDownloads:true});
+  const target=await browser.newContext({serviceWorkers:'block'});
+  const login=(page,uid)=>page.evaluate(value=>window.dispatchEvent(new CustomEvent('qa-auth',
+    {detail:{uid:value,displayName:value}})),uid);
+  const open=async page=>{
+    await page.locator('#paSidebar').getByRole('button',{name:'Preferências de documentos',exact:true}).click();
+    await page.getByRole('button',{name:'Backup e restauração',exact:true}).click();
+    const dialog=page.getByRole('dialog',{name:'Backup e restauração'});
+    await dialog.getByLabel('Acervo',{exact:true}).selectOption('conta');
+    return dialog;
+  };
+  try{
+    const page=await source.newPage();
+    await page.goto(base);
+    await login(page,'qa-backup-a');
+    await page.evaluate(async()=>{
+      const {createAccountStorage}=await import('./firebase/account-storage.js');
+      const account=createAccountStorage({uid:'qa-backup-a'});
+      account.put('materials',{id:'privado',dados:{modo:'plano',conteudo:'Plano individual'},html:'<p>Plano fictício</p>'});
+      account.put('questions',{id:'questao',tipo:'discursiva',enunciado:'Questão individual'});
+    });
+    const origin=await open(page);
+    const downloading=page.waitForEvent('download');
+    await origin.getByRole('button',{name:'Baixar backup'}).click();
+    const payload=fs.readFileSync(await (await downloading).path());
+    const restorePage=await target.newPage();
+    await restorePage.goto(base);
+    await login(restorePage,'qa-backup-b');
+    let dialog=await open(restorePage);
+    const upload=()=>dialog.locator('input[type=file]').setInputFiles({name:'conta.json',mimeType:'application/json',buffer:payload});
+    await upload();
+    await expect(dialog.locator('#paBackupStatus')).toContainText('conta que criou o backup');
+    await expect(dialog.getByRole('button',{name:'Restaurar backup'})).toBeHidden();
+    await login(restorePage,'qa-backup-a');
+    await upload();
+    await expect(dialog.locator('#paBackupContagem')).toContainText('Materiais: 1 novo(s)');
+    await dialog.getByRole('button',{name:'Restaurar backup'}).click();
+    await expect(dialog.locator('#paBackupStatus')).toContainText('1 material(is), 1 questão(ões)');
+    assert.deepEqual(await restorePage.evaluate(async()=>{
+      const {createAccountStorage}=await import('./firebase/account-storage.js');
+      const a=createAccountStorage({uid:'qa-backup-a'}),b=createAccountStorage({uid:'qa-backup-b'});
+      return [a.list('materials')[0].id,a.list('questions')[0].id,b.list('materials').length,biblioteca.length];
+    }),['privado','questao',0,0]);
   }finally{
     await source.close();await target.close();
     await new Promise(resolve=>server.close(resolve));
