@@ -119,7 +119,22 @@ export function mountSessionDialog(trigger){
   const q=createOfflineQueue({uid:user.uid});try{if(q.list().some(e=>e.collection==='materials'&&e.record.id===current.id))throw Error('Já na fila');q.enqueue({collection:'materials',record:current,token:crypto.randomUUID()});}finally{q.close();}
  });
  if(account===owner)find('status').textContent='Cópia adicionada à fila local.';
-});const edit=document.createElement('button');edit.type='button';edit.textContent='Editar cópia no editor';edit.disabled=busy;
+});const direct=document.createElement('button');direct.type='button';direct.textContent='Editar na conta (experimental)';direct.disabled=busy||!navigator.locks;
+ direct.onclick=()=>{
+  if(account!==owner||busy||!navigator.locks)return;
+  const current=owner.list('materials').find(r=>r.id===record.id);
+  if(!current||!confirm('Editar diretamente nesta conta? Use Concluir edição para salvar.'))return;
+  let expected=JSON.stringify(current),opened=false;
+  window.dispatchEvent(new CustomEvent('pa-open-private-editor',{detail:{record:current,receive:v=>{opened=v===true;},save:async item=>{
+   if(account!==owner)throw Error('Sessão encerrada');
+   await navigator.locks.request('planejaaula-local-import',()=>{
+    if(account!==owner||item.id!==current.id)throw Error('Sessão alterada');
+    owner.replaceMaterialWithBackup(item,expected);expected=JSON.stringify(item);
+   });
+  }}}));
+  if(opened)dialog.close();else find('status').textContent='Editor individual indisponível.';
+ };
+ const edit=document.createElement('button');edit.type='button';edit.textContent='Editar cópia no editor';edit.disabled=busy;
  edit.onclick=()=>{
   if(account!==owner||busy)return;
   const current=owner.list('materials').find(r=>r.id===record.id);
@@ -128,7 +143,7 @@ export function mountSessionDialog(trigger){
   window.dispatchEvent(new CustomEvent('pa-open-account-copy',{detail:{record:current,receive:value=>{opened=value===true;}}}));
   if(opened)dialog.close();else find('status').textContent='Não foi possível confirmar a abertura da cópia. Confira a biblioteca principal.';
  };
- li.append(view,edit,download,rename,remove,enqueue);
+ li.append(view,direct,edit,download,rename,remove,enqueue);
  if(typeof record.localRevisionOf==='string'&&record.localRevisionOf!==record.id){
   const label=document.createElement('small');label.textContent=' Histórico local'+(record.localRevisionAt?' — '+String(record.localRevisionAt):'');li.append(label);
   const restore=document.createElement('button');restore.type='button';restore.textContent='Restaurar versão';restore.disabled=busy;
@@ -218,7 +233,7 @@ export function mountSessionDialog(trigger){
    find('preferences-status').textContent='Cópias locais. Restauração manual altera as preferências compartilhadas deste navegador; não há troca automática por conta.';
   }catch{find('preferences-status').textContent='Não foi possível ler preferências.';}
  }
- function changeUser(value){recoveryCursor=null;recoveryDone=false;find("sync-conflicts").replaceChildren();find("sync-comparison").textContent="";find("sync-result").textContent="";find("planning-search").value="";find("planning-preview").textContent="";find("question-search").value="";find("question-preview").textContent="";account?.close();account=null;user=value;find("records").replaceChildren();if(value)account=createAccountStorage({uid:value.uid});}
+ function changeUser(value){window.dispatchEvent(new Event('pa-close-private-editor'));recoveryCursor=null;recoveryDone=false;find("sync-conflicts").replaceChildren();find("sync-comparison").textContent="";find("sync-result").textContent="";find("planning-search").value="";find("planning-preview").textContent="";find("question-search").value="";find("question-preview").textContent="";account?.close();account=null;user=value;find("records").replaceChildren();if(value)account=createAccountStorage({uid:value.uid});}
 
  const syncBudget=createUsageBudget();
  let recoveryCursor=null,recoveryDone=false;
