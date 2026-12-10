@@ -11,20 +11,30 @@ export function mountSessionDialog(trigger){
  if(!trigger||trigger.dataset.sessionMounted)return;
  trigger.dataset.sessionMounted='true';
  const dialog=document.createElement('dialog');
- dialog.style.cssText='width:min(440px,calc(100% - 32px));max-height:85vh;overflow:auto;padding:24px;border:1px solid #94a3b8;border-radius:16px;background:Canvas;color:CanvasText';
- dialog.innerHTML='<h2 id="paSessionTitle">Minha conta Google</h2><p>Identificação experimental. Os materiais do painel continuam locais e não estão isolados por conta.</p><p role="status" aria-live="polite" data-status></p><p data-profile></p><section data-library hidden><h3>Minha biblioteca individual</h3><p>Materiais desta conta neste dispositivo. A biblioteca antiga permanece disponível para migração; nada será excluído automaticamente.</p><button type="button" data-save-editor>Salvar material aberto nesta conta</button><button type="button" data-copy>Copiar materiais da biblioteca atual</button><label>Migrar material ainda não associado <select data-material-select></select></label><button type="button" data-copy-selected>Copiar material selecionado</button><p data-library-status role="status"></p><ul data-records></ul><pre data-material-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre></section><section data-questions hidden><h3>Meu banco de questões</h3><p>Cópias locais experimentais.</p><button type="button" data-copy-questions>Copiar questões existentes</button><p data-questions-status role="status"></p><label>Pesquisar questões <input type="search" data-question-search placeholder="Disciplina ou enunciado"></label><label>Origem <select data-question-origin><option value="">Todas</option><option value="manual">Criadas manualmente</option><option value="importacao">Importadas</option><option value="ia">Geradas por IA</option><option value="desconhecida">Sem origem registrada</option></select></label><ul data-question-records></ul><pre data-question-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto"></pre></section><section data-planning hidden><h3>Minha agenda e turmas</h3><p data-planning-status role="status"></p><button type="button" data-copy-planning>Copiar agenda e turmas</button><h4>Compromissos</h4><label>Pesquisar <input type="search" data-planning-search></label><ul data-agenda-records></ul><h4>Turmas</h4><ul data-class-records></ul><pre data-planning-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre><button type="button" data-planning-export>Exportar agenda e turmas (JSON)</button></section><section data-preferences hidden><h3>Minhas preferências</h3><p data-preferences-status role="status"></p><button type="button" data-copy-preferences>Copiar preferências atuais</button><ul data-preference-records></ul></section><section data-sync-center hidden><h3>Central de sincronização</h3><p data-sync-connection role="status"></p><p data-sync-state></p><ul data-sync-counts></ul><p data-sync-pending></p><button type="button" data-sync-refresh>Atualizar situação</button><button type="button" data-sync-send disabled>Enviar próxima operação</button><button type="button" data-sync-recover disabled>Recuperar materiais da nuvem</button><button type="button" data-sync-restart disabled>Reiniciar consulta</button><p data-sync-result role="status"></p><ul data-sync-conflicts></ul><pre data-sync-comparison style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre><p>Contagens locais. Nenhum envio automático. Cotas globais não consultadas.</p></section><button type="button" data-login disabled>Entrar com Google</button> <button type="button" data-logout hidden>Sair da conta</button> <button type="button" data-close>Fechar</button>';
+ dialog.innerHTML='<header class="pa-account-heading"><div><span class="pa-account-beta">Beta</span><h2 id="paSessionTitle">Conta Google</h2></div><button type="button" data-close autofocus aria-label="Fechar janela da conta">×</button></header><div class="pa-account-summary"><p role="status" aria-live="polite" data-status></p><p data-profile></p><div class="pa-account-actions"><button type="button" class="primary" data-login aria-describedby="paAccountAccessHelp" disabled>Entrar com Google</button><button type="button" class="secondary" data-retry hidden>Tentar novamente</button><button type="button" class="secondary" data-logout hidden>Sair da conta</button></div><p id="paAccountAccessHelp" data-access-help></p><p class="pa-account-local">Os materiais da biblioteca geral ficam neste dispositivo e podem ser acessados neste navegador, mesmo sem entrar.</p></div><section data-library hidden><h3>Minha biblioteca individual</h3><p>Materiais desta conta neste dispositivo. A biblioteca antiga permanece disponível para migração; nada será excluído automaticamente.</p><button type="button" data-save-editor>Salvar material aberto nesta conta</button><button type="button" data-copy>Copiar materiais da biblioteca atual</button><label>Migrar material ainda não associado <select data-material-select></select></label><button type="button" data-copy-selected>Copiar material selecionado</button><p data-library-status role="status"></p><ul data-records></ul><pre data-material-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre></section><section data-questions hidden><h3>Meu banco de questões</h3><p>Cópias locais experimentais.</p><button type="button" data-copy-questions>Copiar questões existentes</button><p data-questions-status role="status"></p><label>Pesquisar questões <input type="search" data-question-search placeholder="Disciplina ou enunciado"></label><label>Origem <select data-question-origin><option value="">Todas</option><option value="manual">Criadas manualmente</option><option value="importacao">Importadas</option><option value="ia">Geradas por IA</option><option value="desconhecida">Sem origem registrada</option></select></label><ul data-question-records></ul><pre data-question-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto"></pre></section><section data-planning hidden><h3>Minha agenda e turmas</h3><p data-planning-status role="status"></p><button type="button" data-copy-planning>Copiar agenda e turmas</button><h4>Compromissos</h4><label>Pesquisar <input type="search" data-planning-search></label><ul data-agenda-records></ul><h4>Turmas</h4><ul data-class-records></ul><pre data-planning-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre><button type="button" data-planning-export>Exportar agenda e turmas (JSON)</button></section><section data-preferences hidden><h3>Minhas preferências</h3><p data-preferences-status role="status"></p><button type="button" data-copy-preferences>Copiar preferências atuais</button><ul data-preference-records></ul></section><section data-sync-center hidden><h3>Central de sincronização</h3><p data-sync-connection role="status"></p><p data-sync-state></p><ul data-sync-counts></ul><p data-sync-pending></p><button type="button" data-sync-refresh>Atualizar situação</button><button type="button" data-sync-send disabled>Enviar próxima operação</button><button type="button" data-sync-recover disabled>Recuperar materiais da nuvem</button><button type="button" data-sync-restart disabled>Reiniciar consulta</button><p data-sync-result role="status"></p><ul data-sync-conflicts></ul><pre data-sync-comparison style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre><p>Contagens locais. Nenhum envio automático. Cotas globais não consultadas.</p></section>';
  dialog.setAttribute('aria-labelledby','paSessionTitle');
  dialog.classList.add('pa-account-hub');
  const style=document.createElement('style');
  style.textContent=`
- .pa-account-hub{box-sizing:border-box;width:min(760px,calc(100% - 24px))!important;max-height:90dvh!important;padding:clamp(16px,3vw,30px)!important;box-shadow:0 24px 80px #0004}
- .pa-account-hub::backdrop{background:#10182799}
- .pa-account-hub h2{font-size:1.6rem;margin:0 0 12px;letter-spacing:-.035em}
+ .pa-account-hub{box-sizing:border-box;width:min(460px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;padding:0;border:1px solid var(--border);border-radius:22px;background:var(--surface);color:var(--dark);box-shadow:0 24px 80px #0004}
+ .pa-account-hub:has([data-library]:not([hidden])){width:min(760px,calc(100% - 24px))}
+ .pa-account-hub::backdrop{background:#0b231f99}
+ .pa-account-hub .pa-account-heading{position:sticky;top:0;z-index:1;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 18px;background:var(--soft);border-bottom:1px solid var(--border)}
+ .pa-account-hub h2{font-size:1.65rem;margin:4px 0 0;letter-spacing:-.03em}
+ .pa-account-beta{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--surface);color:var(--link);font-size:.78rem;font-weight:700}
+ .pa-account-hub [data-close]{min-width:44px;font-size:1.4rem;background:var(--surface);color:var(--dark);border:1px solid var(--border)}
+ .pa-account-summary{display:grid;gap:10px;padding:16px 18px 18px}
+ .pa-account-summary [data-status]{font-weight:700}
+ .pa-account-summary [data-profile]:empty,.pa-account-summary [data-access-help]:empty{display:none}
+ .pa-account-actions{display:grid;gap:8px}
+ .pa-account-hub [hidden]{display:none!important}
+ .pa-account-hub .pa-account-local,.pa-account-hub [data-access-help]{color:var(--muted);font-size:.875rem}
+ .pa-account-local{border-top:1px solid var(--border);padding-top:10px}
  .pa-account-hub h3{font-size:1.05rem;margin:0 0 12px}
- .pa-account-hub section:not([hidden]){display:grid;gap:10px;border:1px solid color-mix(in srgb,CanvasText 18%,Canvas);border-radius:14px;padding:16px;margin:14px 0;background:color-mix(in srgb,CanvasText 3%,Canvas)}
+ .pa-account-hub section:not([hidden]){display:grid;gap:10px;border:1px solid var(--border);border-radius:14px;padding:16px;margin:14px 18px;background:var(--soft)}
  .pa-account-hub p{margin:4px 0;line-height:1.5}
  .pa-account-hub button{min-height:44px;border-radius:9px;padding:8px 14px;white-space:normal;max-width:100%}
- .pa-account-hub button:focus-visible,.pa-account-hub input:focus-visible,.pa-account-hub select:focus-visible{outline:3px solid #818cf8;outline-offset:2px}
+ .pa-account-hub button:focus-visible,.pa-account-hub input:focus-visible,.pa-account-hub select:focus-visible{outline:3px solid var(--link);outline-offset:2px}
  .pa-account-hub input,.pa-account-hub select{box-sizing:border-box;max-width:100%;width:100%;min-height:44px}
  .pa-account-hub ul{padding-inline-start:20px;margin:0}
  .pa-account-hub li{padding:8px 0;overflow-wrap:anywhere}
@@ -32,7 +42,7 @@ export function mountSessionDialog(trigger){
  .pa-account-hub pre:empty{display:none}
  .pa-account-hub [data-profile]{font-weight:600;overflow-wrap:anywhere}
  .pa-account-hub [data-sync-counts]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;list-style:none;padding:0}
- .pa-account-hub [data-sync-counts] li{border:1px solid color-mix(in srgb,CanvasText 18%,Canvas);border-radius:10px;padding:12px}
+ .pa-account-hub [data-sync-counts] li{border:1px solid var(--border);border-radius:10px;padding:12px}
  @media(max-width:480px){.pa-account-hub section:not([hidden]){padding:12px}.pa-account-hub li button{display:block;width:100%;margin:6px 0}.pa-account-hub [data-sync-counts]{grid-template-columns:1fr}}
  `;
  document.head.append(style);
@@ -111,7 +121,7 @@ export function mountSessionDialog(trigger){
   catch{if(privateSession===session)privateStatus.textContent='Não foi possível salvar. Verifique a sessão ou conflito de versões.';}
   finally{if(privateSession===session){privateText.contentEditable='true';privateSave.disabled=false;}}
  };
- let api,user=null,busy=false,loading=false,account=null,sessionReady=false;
+ let api,user=null,busy=false,loading=false,account=null,sessionReady=false,authFailed=false;
  function refreshMaterialSelect(){
   const select=find('material-select');select.replaceChildren(new Option('Selecione um material',''));find('copy-selected').disabled=true;
   if(!account)return;
@@ -442,22 +452,26 @@ export function mountSessionDialog(trigger){
   }catch{find('sync-counts').replaceChildren();find('sync-pending').textContent='Não foi possível consultar os dados locais.';}
  }
  find('sync-refresh').onclick=renderSync;
- window.addEventListener('online',()=>{if(dialog.open)renderSync();});
- window.addEventListener('offline',()=>{if(dialog.open)renderSync();});
+ for (const event of ['online', 'offline']) window.addEventListener(event, () => { if(dialog.open) render(); });
  function render(){
   find('profile').textContent=user?[user.displayName,user.email].filter(Boolean).join(' · '):'';
-  find('login').hidden=!!user;find('login').disabled=!api||busy;
+  const offline = !navigator.onLine;
+  find('login').hidden=!!user;
+  find('login').disabled=!api||!sessionReady||busy||offline;
+  find('retry').hidden=!!user||!authFailed||loading;
+  find('retry').disabled=offline;
+  find('access-help').textContent=user?'':offline?'Você está offline. Conecte-se à internet para entrar com Google.':loading?'Aguarde enquanto a conexão com o Google é preparada.':authFailed?'Verifique a conexão e toque em Tentar novamente.':'';
   find('logout').hidden=!user;find('logout').disabled=busy;library();questions();planning();renderPreferences();renderSync();
  }
  async function open(show=true){
   if(show&&!dialog.open)dialog.showModal();
   if(api){render();return;}
   if(loading)return;
-  loading=true;find('status').textContent='Preparando autenticação…';
+  loading=true;authFailed=false;find('status').textContent='Preparando autenticação…';render();
   try{
    api=await prepareAuth({enabled:true});
    api.subscribe(value=>{sessionReady=true;changeUser(value);find('status').textContent=user?'Conta conectada. Sincronização desativada.':'Nenhuma conta conectada.';render();},()=>{sessionReady=false;changeUser(null);find('status').textContent='Não foi possível verificar a sessão. Acesso individual encerrado.';render();});
-  }catch{find('status').textContent='Autenticação indisponível. Feche e tente novamente.';}
+  }catch{authFailed=true;find('status').textContent='A conexão com o Google está indisponível.';}
   finally{loading=false;render();}
  }
  async function action(fn){
@@ -550,6 +564,7 @@ export function mountSessionDialog(trigger){
   if(!dialog.open)dialog.showModal();render();find('library').scrollIntoView({block:'start'});e.detail.receive(true);
  });
 
+ find('retry').onclick=()=>open();
  find('login').onclick=()=>action(()=>api.signIn());
  find('logout').onclick=()=>action(()=>api.signOut());
  find('copy').onclick=()=>action(async()=>{
