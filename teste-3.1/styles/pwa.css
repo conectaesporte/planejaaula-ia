@@ -1,1 +1,20 @@
 @media screen{#paInstall[hidden],#paInstallHelp[hidden]{display:none!important}#paInstall{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:30;max-width:min(320px,calc(100vw - 32px));padding:8px;background:var(--surface,#fff);color:var(--dark,#172554);border:1px solid var(--border,#e2e8f0);border-radius:12px;box-shadow:0 4px 18px #0002}#paInstallButton{background:#4f46e5;color:white;border:0;border-radius:8px;padding:12px;font-weight:700;min-height:44px}#paInstallHelp{font-size:13px;margin:8px;line-height:1.5}}@media print{#paInstall{display:none!important}}@media(display-mode:standalone){#paInstall{display:none!important}}
+
+/* Beta 3.2 — mobile touch and safe-area refinements */
+@media screen and (max-width: 760px) {
+  body #paMobileNav { padding: 6px max(6px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px)); }
+  body #paMobileNav button { min-height: 52px; border-radius: 10px; touch-action: manipulation; }
+  body #paMobileNav button:active { background: #64748b22; }
+  body #paInstall { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
+  body { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  html { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  body input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), body select, body textarea { font-size: 16px; min-height: 44px; max-width: 100%; }
+  body .form-grid > *, body .field { min-width: 0; }
+  body .actions > button { min-height: 44px; white-space: normal; }
+}
+@media screen {
+  #paMobileNav button:focus-visible, #paInstallButton:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #paMobileNav button, #paInstallButton { transition: none !important; }
+}
