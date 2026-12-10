@@ -169,6 +169,7 @@ test('Question copies appear only in the selected local account', async ({ brows
     await expect(studentAlternative).toBeVisible();
     const letter = (await studentAlternative.textContent())[0];
     await expect(student.getByText(/^Resposta:/)).toHaveCount(0);
+    const originalPages = await student.locator('article').allTextContents();
     await student.close();
 
     const teacherPopup = page.waitForEvent('popup');
@@ -176,10 +177,45 @@ test('Question copies appear only in the selected local account', async ({ brows
     const teacher = await teacherPopup;
     await expect(teacher.getByText('Resposta: '+letter, { exact: true })).toBeVisible();
     await teacher.close();
+    await page.getByRole('button', { name: 'Salvar prova montada', exact: true }).click();
+    await expect(page.locator('#bqProvasStatus')).toContainText('Prova salva neste dispositivo');
 
     await switchAccount('qa-account-b');
     await expect(page.locator('#bqProvaOrdem').getByRole('button', { name: 'Remover' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Imprimir gabarito' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Provas salvas', exact: true }).click();
+    const archive = page.getByRole('dialog', { name: 'Provas salvas neste dispositivo' });
+    await expect(archive.getByRole('status')).toContainText('Nenhuma prova salva');
+    await page.reload();
+    await switchAccount('qa-account-a');
+    await page.evaluate(async item => {
+      const {createAccountStorage}=await import('./firebase/account-storage.js');
+      const account=createAccountStorage({uid:'qa-account-a'});
+      account.put('questions',{...item,enunciado:'Questão alterada depois de salvar'});
+    },question);
+    await page.getByRole('button', { name: 'Banco de questões', exact: true }).click();
+    await page.locator('#bqMontar').click();
+    await page.getByRole('button', { name: 'Provas salvas', exact: true }).click();
+    await archive.getByLabel('Caderno salvo').selectOption('1');
+    await page.evaluate(() => {
+      const open=window.open;
+      window.open=(...args)=>{
+        const popup=open(...args);
+        if(popup)popup.print=()=>{};
+        return popup;
+      };
+    });
+    const savedStudentPopup=page.waitForEvent('popup');
+    await archive.getByRole('button',{name:'Imprimir prova salva',exact:true}).click();
+    const savedStudent=await savedStudentPopup;
+    await expect(savedStudent.getByRole('heading')).toContainText('Caderno B');
+    assert.deepEqual(await savedStudent.locator('article').allTextContents(),originalPages);
+    await savedStudent.close();
+    const savedTeacherPopup=page.waitForEvent('popup');
+    await archive.getByRole('button',{name:'Imprimir gabarito salvo',exact:true}).click();
+    const savedTeacher=await savedTeacherPopup;
+    await expect(savedTeacher.getByText('Resposta: '+letter,{exact:true})).toBeVisible();
+    await savedTeacher.close();
   } finally {
     await context.close();
     await new Promise(resolve => server.close(resolve));

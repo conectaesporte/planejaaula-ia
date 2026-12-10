@@ -1,5 +1,10 @@
 # Histórico da Beta
 
+## 3.4.10
+
+- O montador salva cópias locais de provas e cadernos para impressão posterior.
+- Questões, alternativas e respostas dos cadernos salvos permanecem como estavam quando a prova foi salva.
+
 ## 3.4.9
 
 - Planos e avaliações têm rascunho automático no dispositivo, separado por conta ou uso sem login.

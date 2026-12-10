@@ -150,11 +150,95 @@ window.addEventListener('pa-session-generation-change',()=>{
 });
 $('bqProvaBusca').oninput=renderMontador;
 $('bqProvaFechar').onclick=()=>{$('bqMontador').hidden=true};
-function imprimirMontagem(professor){if(Number($('bqVersoesQtd').value)>1&&!versoesProva.length){status('Prepare os cadernos antes de imprimir.');return;}const qs=versoesProva.length?versoesProva[Number($('bqVersaoAtiva').value)]:questoesDaProva();if(!qs.length)return;const w=window.open('','_blank');if(!w){status('Permita a abertura de janelas para imprimir.');return;}w.opener=null;const d=w.document;d.title=(versoesProva.length?tituloVersoes:($('bqProvaTitulo').value||'Avaliação'))+(versoesProva.length?' — Caderno '+'ABCD'[Number($('bqVersaoAtiva').value)]:'');const style=d.createElement('style');style.textContent='body{font:12pt Arial;margin:18mm;color:#111} article{break-inside:avoid;margin-bottom:18px} p{margin:6px 0} @page{size:A4;margin:15mm}';d.head.append(style);const add=(parent,tag,text)=>{const el=d.createElement(tag);el.textContent=text;parent.append(el);return el};add(d.body,'h1',d.title+(professor?' — Gabarito':''));if(!professor)add(d.body,'p','Nome: __________________________________ Turma: ______ Data: ___/___/_____');for(const [i,q] of qs.entries()){const art=add(d.body,'article','');add(art,'p',(i+1)+'. '+q.enunciado);for(const [j,a] of (q.alternativas||[]).entries())add(art,'p','ABCDE'[j]+') '+a.texto);if(q.tipo==='vf')add(art,'p','( ) Verdadeiro    ( ) Falso');if(professor){const resposta=q.tipo==='objetiva'?'ABCDE'[(q.alternativas||[]).findIndex(a=>a.id===q.respostaCorreta)]:q.tipo==='vf'?q.respostaCorreta:q.respostaEsperada;add(art,'p','Resposta: '+(resposta||'Revisar'));if(q.justificativa)add(art,'p',q.justificativa);}else if(['discursiva','curta'].includes(q.tipo))for(let j=0;j<(q.tipo==='curta'?2:4);j++)add(art,'p','________________________________________________________________');}w.focus();w.print();}
+function imprimirMontagem(professor){if(Number($('bqVersoesQtd').value)>1&&!versoesProva.length){status('Prepare os cadernos antes de imprimir.');return;}const qs=versoesProva.length?versoesProva[Number($('bqVersaoAtiva').value)]:questoesDaProva();if(!qs.length)return;
+ const indice=Number($('bqVersaoAtiva').value);
+ const titulo=versoesProva.length?tituloVersoes+' — Caderno '+'ABCD'[indice]:$('bqProvaTitulo').value||'Avaliação';
+ imprimirCaderno(qs,titulo,professor);
+}
+function imprimirCaderno(qs,titulo,professor){const w=window.open('','_blank');if(!w){status('Permita a abertura de janelas para imprimir.');return;}w.opener=null;const d=w.document;d.title=titulo;const style=d.createElement('style');style.textContent='body{font:12pt Arial;margin:18mm;color:#111} article{break-inside:avoid;margin-bottom:18px} p{margin:6px 0} @page{size:A4;margin:15mm}';d.head.append(style);const add=(parent,tag,text)=>{const el=d.createElement(tag);el.textContent=text;parent.append(el);return el};add(d.body,'h1',d.title+(professor?' — Gabarito':''));if(!professor)add(d.body,'p','Nome: __________________________________ Turma: ______ Data: ___/___/_____');for(const [i,q] of qs.entries()){const art=add(d.body,'article','');add(art,'p',(i+1)+'. '+q.enunciado);for(const [j,a] of (q.alternativas||[]).entries())add(art,'p','ABCDE'[j]+') '+a.texto);if(q.tipo==='vf')add(art,'p','( ) Verdadeiro    ( ) Falso');if(professor){const resposta=q.tipo==='objetiva'?'ABCDE'[(q.alternativas||[]).findIndex(a=>a.id===q.respostaCorreta)]:q.tipo==='vf'?q.respostaCorreta:q.respostaEsperada;add(art,'p','Resposta: '+(resposta||'Revisar'));if(q.justificativa)add(art,'p',q.justificativa);}else if(['discursiva','curta'].includes(q.tipo))for(let j=0;j<(q.tipo==='curta'?2:4);j++)add(art,'p','________________________________________________________________');}w.focus();w.print();}
 $('bqProvaAluno').onclick=()=>imprimirMontagem(false);$('bqProvaProfessor').onclick=()=>imprimirMontagem(true);
 
 let versoesProva=[],tituloVersoes='';
-function invalidarVersoes(){versoesProva=[];$('bqVersaoAtiva').replaceChildren(new Option('A','0'));$('bqVersoesStatus').textContent='Prepare novamente os cadernos após alterar a seleção.';}
+function invalidarVersoes(){versoesProva=[];$('bqSalvarProva').disabled=true;$('bqVersaoAtiva').replaceChildren(new Option('A','0'));$('bqVersoesStatus').textContent='Prepare novamente os cadernos após alterar a seleção.';}
 function embaralhar(xs){const a=[...xs];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 for(const id of ['bqVersoesQtd','bqMisturarQuestoes','bqMisturarAlternativas','bqProvaTitulo'])$(id).addEventListener('change',invalidarVersoes);
-$('bqCriarVersoes').onclick=()=>{const qs=questoesDaProva();if(!qs.length){status('Selecione questões.');return;}const n=Number($('bqVersoesQtd').value);if(!Number.isInteger(n)||n<1||n>4)return;const mq=$('bqMisturarQuestoes').checked,ma=$('bqMisturarAlternativas').checked;if(ma&&!confirm('Confirme que as alternativas não dependem de letras, posição ou sequência.'))return;const base=JSON.parse(JSON.stringify(qs));versoesProva=Array.from({length:n},(_,i)=>(i&&mq?embaralhar(base):[...base]).map(q=>({...q,alternativas:i&&ma&&q.tipo==='objetiva'?embaralhar(q.alternativas):[...(q.alternativas||[])]})));tituloVersoes=$('bqProvaTitulo').value||'Avaliação';$('bqVersaoAtiva').replaceChildren(...versoesProva.map((_,i)=>new Option('Caderno '+'ABCD'[i],String(i))));const distintos=new Set(versoesProva.map(v=>JSON.stringify(v.map(q=>[q.id,q.alternativas.map(a=>a.id)])))).size;$('bqVersoesStatus').textContent=n+' cadernos preparados; '+distintos+' combinações distintas. Imprima prova e gabarito do mesmo caderno sem regenerar.';};
+$('bqCriarVersoes').onclick=()=>{const qs=questoesDaProva();if(!qs.length){status('Selecione questões.');return;}const n=Number($('bqVersoesQtd').value);if(!Number.isInteger(n)||n<1||n>4)return;const mq=$('bqMisturarQuestoes').checked,ma=$('bqMisturarAlternativas').checked;if(ma&&!confirm('Confirme que as alternativas não dependem de letras, posição ou sequência.'))return;const base=JSON.parse(JSON.stringify(qs));versoesProva=Array.from({length:n},(_,i)=>(i&&mq?embaralhar(base):[...base]).map(q=>({...q,alternativas:i&&ma&&q.tipo==='objetiva'?embaralhar(q.alternativas):[...(q.alternativas||[])]})));tituloVersoes=$('bqProvaTitulo').value.trim()||'Avaliação';$('bqSalvarProva').disabled=false;$('bqVersaoAtiva').replaceChildren(...versoesProva.map((_,i)=>new Option('Caderno '+'ABCD'[i],String(i))));const distintos=new Set(versoesProva.map(v=>JSON.stringify(v.map(q=>[q.id,q.alternativas.map(a=>a.id)])))).size;$('bqVersoesStatus').textContent=n+' cadernos preparados; '+distintos+' combinações distintas. Imprima prova e gabarito do mesmo caderno sem regenerar.';};
+
+const prefixoProvas='planejaaula-provas-montadas-v1:';
+let escopoProvas=prefixoProvas+'visitante:';
+const dialogProvas=$('bqProvasSalvas');
+function copiarQuestaoDaProva(questao){
+ const texto=valor=>typeof valor==='string'?valor:'';
+ return {
+  enunciado:texto(questao.enunciado),tipo:texto(questao.tipo),
+  alternativas:(questao.alternativas||[]).map(a=>({id:String(a.id??''),texto:texto(a.texto)})),
+  respostaCorreta:String(questao.respostaCorreta??''),respostaEsperada:texto(questao.respostaEsperada),
+  justificativa:texto(questao.justificativa),
+ };
+}
+function lerProvaSalva(chave){
+ if(!chave.startsWith(escopoProvas))return null;
+ try{
+  const prova=JSON.parse(localStorage.getItem(chave));
+  if(!prova||typeof prova.titulo!=='string'||!Number.isFinite(Date.parse(prova.salvaEm))||
+     !Array.isArray(prova.cadernos)||prova.cadernos.length<1||prova.cadernos.length>4||
+     prova.cadernos.some(c=>!Array.isArray(c)||!c.length||c.some(q=>!q||
+      typeof q.enunciado!=='string'||!Array.isArray(q.alternativas)||
+      q.alternativas.some(a=>!a||typeof a.texto!=='string'))))return null;
+  return prova;
+ }catch{return null;}
+}
+function atualizarCadernosSalvos(){
+ const prova=lerProvaSalva($('bqArquivoProva').value);
+ $('bqArquivoVersao').replaceChildren(...(prova?.cadernos||[]).map((_,i)=>new Option('Caderno '+'ABCD'[i],String(i))));
+ $('bqArquivoAcoes').hidden=!prova;
+ $('bqArquivoStatus').textContent=prova?'':'Nenhuma prova salva neste dispositivo para esta sessão.';
+}
+function abrirProvasSalvas(){
+ try{
+  const provas=Object.keys(localStorage).filter(chave=>chave.startsWith(escopoProvas))
+   .map(chave=>({chave,prova:lerProvaSalva(chave)}))
+   .filter(item=>item.prova).sort((a,b)=>b.prova.salvaEm.localeCompare(a.prova.salvaEm));
+  $('bqArquivoProva').replaceChildren(...provas.map(({chave,prova})=>new Option(
+   prova.titulo+' · '+new Date(prova.salvaEm).toLocaleString('pt-BR'),chave)));
+  atualizarCadernosSalvos();
+ }catch{
+  $('bqArquivoProva').replaceChildren();$('bqArquivoAcoes').hidden=true;
+  $('bqArquivoStatus').textContent='Não foi possível acessar as provas salvas.';
+ }
+ if(!dialogProvas.open)dialogProvas.showModal();
+}
+$('bqSalvarProva').onclick=()=>{
+ if(!versoesProva.length)return;
+ if(($('bqProvaTitulo').value.trim()||'Avaliação')!==tituloVersoes){
+  invalidarVersoes();return;
+ }
+ try{
+  const prova={titulo:tituloVersoes,salvaEm:new Date().toISOString(),
+   cadernos:versoesProva.map(caderno=>caderno.map(copiarQuestaoDaProva))};
+  localStorage.setItem(escopoProvas+uid(),JSON.stringify(prova));
+  $('bqProvasStatus').textContent='Prova salva neste dispositivo. Abra Provas salvas para imprimir depois.';
+ }catch{
+  $('bqProvasStatus').textContent='Não foi possível salvar a prova. Confira o espaço disponível neste navegador.';
+ }
+};
+$('bqAbrirProvas').onclick=abrirProvasSalvas;
+$('bqArquivoProva').onchange=atualizarCadernosSalvos;
+function imprimirProvaSalva(professor){
+ const prova=lerProvaSalva($('bqArquivoProva').value);
+ const indice=Number($('bqArquivoVersao').value);
+ const caderno=prova?.cadernos[indice];
+ if(!caderno){abrirProvasSalvas();return;}
+ imprimirCaderno(caderno,prova.titulo+' — Caderno '+'ABCD'[indice],professor);
+}
+$('bqArquivoAluno').onclick=()=>imprimirProvaSalva(false);
+$('bqArquivoProfessor').onclick=()=>imprimirProvaSalva(true);
+window.addEventListener('pa-local-account-change',e=>{
+ const uid=e.detail?.uid;
+ const escopo=prefixoProvas+(typeof uid==='string'&&uid?'conta:'+encodeURIComponent(uid)+':':'visitante:');
+ if(escopo===escopoProvas)return;
+ escopoProvas=escopo;
+ if(dialogProvas.open)dialogProvas.close();
+ $('bqArquivoProva').replaceChildren();$('bqArquivoVersao').replaceChildren();
+ $('bqArquivoAcoes').hidden=true;$('bqProvasStatus').textContent='';
+});
