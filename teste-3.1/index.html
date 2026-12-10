@@ -737,7 +737,10 @@ async function copiarPlano() {
     alert('Selecione o texto do plano e copie manualmente.');
   }
 }
+let generationSessionEpoch=0;
+window.addEventListener('pa-session-generation-change',()=>{generationSessionEpoch++;});
 document.getElementById('gerarIA').addEventListener('click', async function(){
+ const epoch=generationSessionEpoch;
  const form=document.getElementById('formPlano');if(!form.reportValidity())return;
  const field=document.getElementById('tokenIA');const token=field.value;field.value='';
  const status=document.getElementById('statusIA');status.hidden=false;
@@ -745,6 +748,7 @@ document.getElementById('gerarIA').addEventListener('click', async function(){
  this.disabled=true;
  try{await cargaBNCC;}catch{status.textContent='Não foi possível carregar as referências curriculares.';this.disabled=false;return;}
  this.disabled=false;
+ if(epoch!==generationSessionEpoch){status.textContent='Sessão alterada. Inicie uma nova geração.';return;}
  const referenciaCurricular=valor('bncc');
  if(!form.reportValidity())return;
  const dadosGeracao=capturarDados(), fonteTexto=valor('referencia').trim(), fonteId=pdfFonte&&fonteTexto?pdfFonte:'';
@@ -766,7 +770,7 @@ document.getElementById('gerarIA').addEventListener('click', async function(){
  this.disabled=true;document.getElementById('painelResultado').hidden=true;status.textContent='Gerando '+(av?'avaliação':'plano')+' com Gemini. Aguarde até 110 segundos...';
  try{
  const res=await fetch('https://planejaaula-api.helisondesouza13.workers.dev/generate',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({prompt}),signal:AbortSignal.timeout(110000)});
- const data=await res.json();if(!res.ok||typeof data.text!=='string')throw new Error(data.error||'Falha na geração');
+ const data=await res.json();if(epoch!==generationSessionEpoch){status.textContent='Sessão alterada. Resultado descartado para proteger a conta anterior.';return;}if(!res.ok||typeof data.text!=='string')throw new Error(data.error||'Falha na geração');
  if(av){data.text=equilibrarProva(data.text,dadosGeracao);const teste=validarProvaTexto(data.text,dadosGeracao);if(!teste.ok)throw new Error('Formato de avaliação inválido: '+teste.erro+'. Gere novamente.');}renderPlano(conferirBNCC(data.text,referenciaCurricular)+(fonteId?'\n\n### Material didático informado\n'+fonteId+' (trecho extraído e revisável pelo professor).':'')+revisaoPedagogica(data.text,dadosGeracao),dadosGeracao);registrarMaterial(dadosGeracao);const panel=document.getElementById('painelResultado');panel.hidden=false;irResultado();status.textContent='Material gerado. Revise antes de utilizar. '+(av&&!validarProvaTexto(data.text,dadosGeracao).equilibrado?'Atenção: distribuição desigual das letras; gabarito original preservado. ':'')+'Para gerar novamente, informe a senha e clique no botão de geração.';panel.scrollIntoView({behavior:'smooth'});
  }catch(e){status.textContent=e.name==='TimeoutError'||e.name==='AbortError'?'Tempo de espera excedido. Tente novamente mais tarde.':'Não foi possível gerar: '+e.message;}finally{this.disabled=false;}
 });
