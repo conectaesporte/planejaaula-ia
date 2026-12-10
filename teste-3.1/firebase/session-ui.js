@@ -12,7 +12,7 @@ export function mountSessionDialog(trigger){
  const find=k=>dialog.querySelector('[data-'+k+']');
  let api,user=null,busy=false,loading=false,account=null;
  function library(){
-  find("library").hidden=!account;find("records").replaceChildren();find("copy").disabled=busy;
+  find("library").hidden=!account;find("records").replaceChildren();find("library-status").textContent="";find("copy").disabled=busy;
   if(!account)return;
   try{const records=account.list("materials");find("library-status").textContent=records.length+" materiais nesta conta.";for(const record of records){const li=document.createElement("li");li.textContent=String(record.titulo||record.title||record.nome||record.id);find("records").append(li);}}catch{find("library-status").textContent="Não foi possível ler os materiais locais.";}
  }
@@ -65,13 +65,13 @@ export function mountSessionDialog(trigger){
   loading=true;find('status').textContent='Preparando autenticação…';
   try{
    api=await prepareAuth({enabled:true});
-   api.subscribe(value=>{changeUser(value);find('status').textContent=user?'Conta conectada. Sincronização desativada.':'Nenhuma conta conectada.';render();},()=>{find('status').textContent='Não foi possível verificar a sessão.';});
+   api.subscribe(value=>{changeUser(value);find('status').textContent=user?'Conta conectada. Sincronização desativada.':'Nenhuma conta conectada.';render();},()=>{changeUser(null);find('status').textContent='Não foi possível verificar a sessão. Acesso individual encerrado.';render();});
   }catch{find('status').textContent='Autenticação indisponível. Feche e tente novamente.';}
   finally{loading=false;render();}
  }
  async function action(fn){
-  if(!api||busy)return;busy=true;render();
-  try{await fn();}catch{find('status').textContent='Não foi possível concluir. Verifique a conexão e a permissão de pop-ups.';}
+  if(!api||busy)return;const initialAccount=account;busy=true;render();
+  try{await fn();}catch{if(account===initialAccount)find('status').textContent='Não foi possível concluir. Verifique a conexão, o armazenamento e as permissões do navegador.';}
   finally{busy=false;render();}
  }
  trigger.onclick=open;
@@ -93,7 +93,7 @@ export function mountSessionDialog(trigger){
     target.put('materials',{...record,id});ids.add(id);
    }
   });
-  find('status').textContent='Cópias locais atualizadas. Originais preservados.';
+  if(account===target)find('status').textContent='Cópias locais atualizadas. Originais preservados.';
  });
  find('copy-questions').onclick=()=>action(async()=>{
   const target=account;if(!target)return;
