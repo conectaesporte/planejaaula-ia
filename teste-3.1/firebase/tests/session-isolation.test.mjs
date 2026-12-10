@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createAccountStorage} from '../account-storage.js';
+import {prepareLegacyImport} from '../legacy-import.js';
+const fixture=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};};
+test('switching accounts revokes every operation on old adapter',()=>{const storage=fixture(),a=createAccountStorage({uid:'A',storage});a.put('materials',{id:'1'});a.close();const b=createAccountStorage({uid:'B',storage});for(const c of ['materials','questions','agenda','settings']){assert.throws(()=>a.list(c));assert.throws(()=>a.put(c,{id:'2'}));assert.throws(()=>a.remove(c,'1'));assert.deepEqual(b.list(c),[]);}assert.deepEqual(createAccountStorage({uid:'A',storage}).list('materials'),[{id:'1'}]);});
+test('prepared import cannot write after logout',()=>{const storage=fixture();storage.setItem('planejaaula-teste212-biblioteca-v1',JSON.stringify([{id:'1'}]));const a=createAccountStorage({uid:'A',storage});const plan=prepareLegacyImport({account:a,storage});a.close();assert.equal(plan.commit({confirmed:true}).complete,false);assert.deepEqual(createAccountStorage({uid:'A',storage}).list('materials'),[]);assert.deepEqual(createAccountStorage({uid:'B',storage}).list('materials'),[]);});
+test('same identifiers remain separate across accounts and collections',()=>{const storage=fixture();for(const uid of ['A','B']){const a=createAccountStorage({uid,storage});for(const c of ['materials','questions','agenda','settings'])a.put(c,{id:'1',uid,c});}for(const uid of ['A','B'])for(const c of ['materials','questions','agenda','settings'])assert.deepEqual(createAccountStorage({uid,storage}).list(c),[{id:'1',uid,c}]);});
