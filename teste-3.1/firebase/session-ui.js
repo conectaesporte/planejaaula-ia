@@ -6,7 +6,7 @@ export function mountSessionDialog(trigger){
  trigger.dataset.sessionMounted='true';
  const dialog=document.createElement('dialog');
  dialog.style.cssText='width:min(440px,calc(100% - 32px));max-height:85vh;overflow:auto;padding:24px;border:1px solid #94a3b8;border-radius:16px;background:Canvas;color:CanvasText';
- dialog.innerHTML='<h2 id="paSessionTitle">Minha conta Google</h2><p>Identificação experimental. Os materiais do painel continuam locais e não estão isolados por conta.</p><p role="status" aria-live="polite" data-status></p><p data-profile></p><section data-library hidden><h3>Minha biblioteca individual</h3><p>Cópias locais desta conta. Não substituem a biblioteca principal.</p><button type="button" data-copy>Copiar materiais da biblioteca atual</button><p data-library-status role="status"></p><ul data-records></ul><pre data-material-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre></section><section data-questions hidden><h3>Meu banco de questões</h3><p>Cópias locais experimentais.</p><button type="button" data-copy-questions>Copiar questões existentes</button><p data-questions-status role="status"></p><label>Pesquisar questões <input type="search" data-question-search placeholder="Disciplina ou enunciado"></label><ul data-question-records></ul><pre data-question-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto"></pre></section><section data-planning hidden><h3>Minha agenda e turmas</h3><p data-planning-status role="status"></p><button type="button" data-copy-planning>Copiar agenda e turmas</button><ul data-agenda-records></ul><ul data-class-records></ul></section><section data-preferences hidden><h3>Minhas preferências</h3><p data-preferences-status role="status"></p><button type="button" data-copy-preferences>Copiar preferências atuais</button><ul data-preference-records></ul></section><button type="button" data-login disabled>Entrar com Google</button> <button type="button" data-logout hidden>Sair da conta</button> <button type="button" data-close>Fechar</button>';
+ dialog.innerHTML='<h2 id="paSessionTitle">Minha conta Google</h2><p>Identificação experimental. Os materiais do painel continuam locais e não estão isolados por conta.</p><p role="status" aria-live="polite" data-status></p><p data-profile></p><section data-library hidden><h3>Minha biblioteca individual</h3><p>Cópias locais desta conta. Não substituem a biblioteca principal.</p><button type="button" data-copy>Copiar materiais da biblioteca atual</button><p data-library-status role="status"></p><ul data-records></ul><pre data-material-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre></section><section data-questions hidden><h3>Meu banco de questões</h3><p>Cópias locais experimentais.</p><button type="button" data-copy-questions>Copiar questões existentes</button><p data-questions-status role="status"></p><label>Pesquisar questões <input type="search" data-question-search placeholder="Disciplina ou enunciado"></label><ul data-question-records></ul><pre data-question-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto"></pre></section><section data-planning hidden><h3>Minha agenda e turmas</h3><p data-planning-status role="status"></p><button type="button" data-copy-planning>Copiar agenda e turmas</button><h4>Compromissos</h4><label>Pesquisar <input type="search" data-planning-search></label><ul data-agenda-records></ul><h4>Turmas</h4><ul data-class-records></ul><pre data-planning-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre><button type="button" data-planning-export>Exportar agenda e turmas (JSON)</button></section><section data-preferences hidden><h3>Minhas preferências</h3><p data-preferences-status role="status"></p><button type="button" data-copy-preferences>Copiar preferências atuais</button><ul data-preference-records></ul></section><button type="button" data-login disabled>Entrar com Google</button> <button type="button" data-logout hidden>Sair da conta</button> <button type="button" data-close>Fechar</button>';
  dialog.setAttribute('aria-labelledby','paSessionTitle');
  document.body.append(dialog);
  const find=k=>dialog.querySelector('[data-'+k+']');
@@ -36,15 +36,15 @@ export function mountSessionDialog(trigger){
   }catch{find('questions-status').textContent='Não foi possível ler as questões locais.';}
  }
  function planning(){
-  find('planning').hidden=!account;find('agenda-records').replaceChildren();find('class-records').replaceChildren();find('copy-planning').disabled=busy;find('planning-status').textContent='';
+  find('planning-preview').textContent='';find('planning').hidden=!account;find('agenda-records').replaceChildren();find('class-records').replaceChildren();find('copy-planning').disabled=busy;find('planning-status').textContent='';
   if(!account)return;
   try{
    const agenda=account.list('agenda'),saved=account.list('settings').find(r=>r.id==='turmas');
    const classes=saved?JSON.parse(saved.value):[];
    if(!Array.isArray(classes))throw Error('Turmas inválidas');
    find('planning-status').textContent=agenda.length+' registros na agenda · '+classes.length+' turmas. Exibindo até 50 de cada.';
-   for(const [records,element] of [[agenda,'agenda-records'],[classes,'class-records']])for(const r of records.slice(0,50)){
-    const li=document.createElement('li');li.textContent=String(r?.titulo||r?.nome||r?.turma||r?.id||(typeof r==='string'?r:'Registro')).slice(0,240);find(element).append(li);
+   for(const [records,element] of [[agenda,'agenda-records'],[classes,'class-records']])for(const r of records.filter(r=>JSON.stringify(r).toLocaleLowerCase('pt-BR').includes(find('planning-search').value.toLocaleLowerCase('pt-BR'))).slice(0,50)){
+    const li=document.createElement('li');li.textContent=String(r?.titulo||r?.nome||r?.turma||r?.id||(typeof r==='string'?r:'Registro')).slice(0,240);const owner=account;const b=document.createElement('button');b.type='button';b.textContent='Consultar';b.onclick=()=>{if(account===owner)find('planning-preview').textContent=JSON.stringify(r,null,2);};li.append(' ',b);find(element).append(li);
    }
   }catch{find('planning-status').textContent='Não foi possível ler agenda ou turmas.';}
  }
@@ -66,7 +66,7 @@ export function mountSessionDialog(trigger){
    find('preferences-status').textContent='Cópias locais; ainda não aplicadas ao painel.';
   }catch{find('preferences-status').textContent='Não foi possível ler preferências.';}
  }
- function changeUser(value){find("question-search").value="";find("question-preview").textContent="";account?.close();account=null;user=value;find("records").replaceChildren();if(value)account=createAccountStorage({uid:value.uid});}
+ function changeUser(value){find("planning-search").value="";find("planning-preview").textContent="";find("question-search").value="";find("question-preview").textContent="";account?.close();account=null;user=value;find("records").replaceChildren();if(value)account=createAccountStorage({uid:value.uid});}
 
  function render(){
   find('profile').textContent=user?[user.displayName,user.email].filter(Boolean).join(' · '):'';
@@ -88,6 +88,8 @@ export function mountSessionDialog(trigger){
   try{await fn();}catch{if(account===initialAccount)find('status').textContent='Não foi possível concluir. Verifique a conexão, o armazenamento e as permissões do navegador.';}
   finally{busy=false;render();}
  }
+ find('planning-search').oninput=planning;
+ find('planning-export').onclick=()=>{const owner=account;if(!owner)return;try{if(!confirm('Exportar cópia local da agenda e turmas desta conta?')||account!==owner)return;const saved=owner.list('settings').find(r=>r.id==='turmas');const data={agenda:owner.list('agenda'),turmas:saved?JSON.parse(saved.value):[]};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='agenda-turmas.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch{find('planning-status').textContent='Não foi possível exportar.';}};
  find('question-search').oninput=questions;
  trigger.onclick=open;
  find('login').onclick=()=>action(()=>api.signIn());
