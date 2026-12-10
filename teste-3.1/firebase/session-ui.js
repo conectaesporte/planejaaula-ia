@@ -1,3 +1,4 @@
+import {classify} from './conflicts.js';
 import {prepareCloudStorage} from './cloud-storage.js';
 import {createUsageBudget} from './usage-budget.js';
 import {createSyncCoordinator} from './sync-coordinator.js';
@@ -11,7 +12,7 @@ export function mountSessionDialog(trigger){
  trigger.dataset.sessionMounted='true';
  const dialog=document.createElement('dialog');
  dialog.style.cssText='width:min(440px,calc(100% - 32px));max-height:85vh;overflow:auto;padding:24px;border:1px solid #94a3b8;border-radius:16px;background:Canvas;color:CanvasText';
- dialog.innerHTML='<h2 id="paSessionTitle">Minha conta Google</h2><p>Identificação experimental. Os materiais do painel continuam locais e não estão isolados por conta.</p><p role="status" aria-live="polite" data-status></p><p data-profile></p><section data-library hidden><h3>Minha biblioteca individual</h3><p>Cópias locais desta conta. Não substituem a biblioteca principal.</p><button type="button" data-save-editor>Salvar material aberto nesta conta</button><button type="button" data-copy>Copiar materiais da biblioteca atual</button><label>Associar material salvo <select data-material-select></select></label><button type="button" data-copy-selected>Copiar material selecionado</button><p data-library-status role="status"></p><ul data-records></ul><pre data-material-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre></section><section data-questions hidden><h3>Meu banco de questões</h3><p>Cópias locais experimentais.</p><button type="button" data-copy-questions>Copiar questões existentes</button><p data-questions-status role="status"></p><label>Pesquisar questões <input type="search" data-question-search placeholder="Disciplina ou enunciado"></label><ul data-question-records></ul><pre data-question-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto"></pre></section><section data-planning hidden><h3>Minha agenda e turmas</h3><p data-planning-status role="status"></p><button type="button" data-copy-planning>Copiar agenda e turmas</button><h4>Compromissos</h4><label>Pesquisar <input type="search" data-planning-search></label><ul data-agenda-records></ul><h4>Turmas</h4><ul data-class-records></ul><pre data-planning-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre><button type="button" data-planning-export>Exportar agenda e turmas (JSON)</button></section><section data-preferences hidden><h3>Minhas preferências</h3><p data-preferences-status role="status"></p><button type="button" data-copy-preferences>Copiar preferências atuais</button><ul data-preference-records></ul></section><section data-sync-center hidden><h3>Central de sincronização</h3><p data-sync-connection role="status"></p><p data-sync-state></p><ul data-sync-counts></ul><p data-sync-pending></p><button type="button" data-sync-refresh>Atualizar situação</button><button type="button" data-sync-send disabled>Enviar próxima operação</button><button type="button" data-sync-recover disabled>Recuperar materiais da nuvem</button><button type="button" data-sync-restart disabled>Reiniciar consulta</button><p data-sync-result role="status"></p><p>Contagens locais. Nenhum envio automático. Cotas globais não consultadas.</p></section><button type="button" data-login disabled>Entrar com Google</button> <button type="button" data-logout hidden>Sair da conta</button> <button type="button" data-close>Fechar</button>';
+ dialog.innerHTML='<h2 id="paSessionTitle">Minha conta Google</h2><p>Identificação experimental. Os materiais do painel continuam locais e não estão isolados por conta.</p><p role="status" aria-live="polite" data-status></p><p data-profile></p><section data-library hidden><h3>Minha biblioteca individual</h3><p>Cópias locais desta conta. Não substituem a biblioteca principal.</p><button type="button" data-save-editor>Salvar material aberto nesta conta</button><button type="button" data-copy>Copiar materiais da biblioteca atual</button><label>Associar material salvo <select data-material-select></select></label><button type="button" data-copy-selected>Copiar material selecionado</button><p data-library-status role="status"></p><ul data-records></ul><pre data-material-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre></section><section data-questions hidden><h3>Meu banco de questões</h3><p>Cópias locais experimentais.</p><button type="button" data-copy-questions>Copiar questões existentes</button><p data-questions-status role="status"></p><label>Pesquisar questões <input type="search" data-question-search placeholder="Disciplina ou enunciado"></label><ul data-question-records></ul><pre data-question-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto"></pre></section><section data-planning hidden><h3>Minha agenda e turmas</h3><p data-planning-status role="status"></p><button type="button" data-copy-planning>Copiar agenda e turmas</button><h4>Compromissos</h4><label>Pesquisar <input type="search" data-planning-search></label><ul data-agenda-records></ul><h4>Turmas</h4><ul data-class-records></ul><pre data-planning-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre><button type="button" data-planning-export>Exportar agenda e turmas (JSON)</button></section><section data-preferences hidden><h3>Minhas preferências</h3><p data-preferences-status role="status"></p><button type="button" data-copy-preferences>Copiar preferências atuais</button><ul data-preference-records></ul></section><section data-sync-center hidden><h3>Central de sincronização</h3><p data-sync-connection role="status"></p><p data-sync-state></p><ul data-sync-counts></ul><p data-sync-pending></p><button type="button" data-sync-refresh>Atualizar situação</button><button type="button" data-sync-send disabled>Enviar próxima operação</button><button type="button" data-sync-recover disabled>Recuperar materiais da nuvem</button><button type="button" data-sync-restart disabled>Reiniciar consulta</button><p data-sync-result role="status"></p><ul data-sync-conflicts></ul><pre data-sync-comparison style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre><p>Contagens locais. Nenhum envio automático. Cotas globais não consultadas.</p></section><button type="button" data-login disabled>Entrar com Google</button> <button type="button" data-logout hidden>Sair da conta</button> <button type="button" data-close>Fechar</button>';
  dialog.setAttribute('aria-labelledby','paSessionTitle');
  dialog.classList.add('pa-account-hub');
  const style=document.createElement('style');
@@ -202,11 +203,11 @@ export function mountSessionDialog(trigger){
    find('preferences-status').textContent='Cópias locais. Restauração manual altera as preferências compartilhadas deste navegador; não há troca automática por conta.';
   }catch{find('preferences-status').textContent='Não foi possível ler preferências.';}
  }
- function changeUser(value){recoveryCursor=null;recoveryDone=false;find("sync-result").textContent="";find("planning-search").value="";find("planning-preview").textContent="";find("question-search").value="";find("question-preview").textContent="";account?.close();account=null;user=value;find("records").replaceChildren();if(value)account=createAccountStorage({uid:value.uid});}
+ function changeUser(value){recoveryCursor=null;recoveryDone=false;find("sync-conflicts").replaceChildren();find("sync-comparison").textContent="";find("sync-result").textContent="";find("planning-search").value="";find("planning-preview").textContent="";find("question-search").value="";find("question-preview").textContent="";account?.close();account=null;user=value;find("records").replaceChildren();if(value)account=createAccountStorage({uid:value.uid});}
 
  const syncBudget=createUsageBudget();
  let recoveryCursor=null,recoveryDone=false;
- find('sync-restart').onclick=()=>{recoveryCursor=null;recoveryDone=false;renderSync();};
+ find('sync-restart').onclick=()=>{recoveryCursor=null;recoveryDone=false;find('sync-conflicts').replaceChildren();find('sync-comparison').textContent='';renderSync();};
  find('sync-recover').onclick=()=>action(async()=>{
   const owner=account,uid=user?.uid;
   if(!owner||!uid||!cloudConfigured()||!navigator.onLine||!navigator.locks||recoveryDone)return;
@@ -221,9 +222,23 @@ export function mountSessionDialog(trigger){
    const valid=page.records.filter(r=>r.data?.schemaVersion===1&&r.data?.data?.id===r.id&&typeof r.data.data.html==='string').map(r=>r.data.data);
    await navigator.locks.request('planejaaula-local-import',()=>{
     if(account!==owner||user?.uid!==uid)throw Error('Sessão alterada');
+    const locals=new Map(owner.list('materials').map(r=>[r.id,r]));
+    const conflicts=valid.filter(remote=>locals.has(remote.id)&&classify(locals.get(remote.id),remote)==='conflict');
     const result=owner.importMissingMaterials(valid);
+    find('sync-conflicts').replaceChildren();
+    find('sync-comparison').textContent='';
+    for(const remote of conflicts){
+     const local=locals.get(remote.id),li=document.createElement('li'),button=document.createElement('button');
+     li.textContent=String(local.tituloIndividual||local.dados?.conteudo||local.id)+' — versões diferentes. ';
+     button.type='button';button.textContent='Comparar versões';
+     button.onclick=()=>{
+      if(account!==owner)return;
+      find('sync-comparison').textContent='LOCAL (no momento da consulta)\n'+JSON.stringify(local,null,2)+'\n\nNUVEM (no momento da consulta)\n'+JSON.stringify(remote,null,2);
+     };
+     li.append(button);find('sync-conflicts').append(li);
+    }
     recoveryCursor=page.next;recoveryDone=page.next===null;
-    find('sync-result').textContent=result.added+' recuperados; '+result.skipped+' existentes preservados; '+(page.records.length-valid.length)+' incompatíveis ignorados. '+(recoveryDone?'Consulta concluída.':'Há possibilidade de mais materiais; consulte a próxima página.');
+    find('sync-result').textContent=result.added+' recuperados; '+result.skipped+' existentes preservados ('+conflicts.length+' divergentes); '+(page.records.length-valid.length)+' incompatíveis ignorados. '+(recoveryDone?'Consulta concluída.':'Há possibilidade de mais materiais; consulte a próxima página.');
    });
   }finally{cloud?.close();}
  });
