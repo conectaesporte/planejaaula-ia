@@ -6,7 +6,7 @@ export function mountSessionDialog(trigger){
  trigger.dataset.sessionMounted='true';
  const dialog=document.createElement('dialog');
  dialog.style.cssText='width:min(440px,calc(100% - 32px));max-height:85vh;overflow:auto;padding:24px;border:1px solid #94a3b8;border-radius:16px;background:Canvas;color:CanvasText';
- dialog.innerHTML='<h2 id="paSessionTitle">Minha conta Google</h2><p>Identificação experimental. Os materiais do painel continuam locais e não estão isolados por conta.</p><p role="status" aria-live="polite" data-status></p><p data-profile></p><section data-library hidden><h3>Minha biblioteca individual</h3><p>Cópias locais desta conta. Não substituem a biblioteca principal.</p><button type="button" data-copy>Copiar materiais da biblioteca atual</button><p data-library-status role="status"></p><ul data-records></ul></section><section data-questions hidden><h3>Meu banco de questões</h3><p>Cópias locais experimentais.</p><button type="button" data-copy-questions>Copiar questões existentes</button><p data-questions-status role="status"></p><ul data-question-records></ul></section><button type="button" data-login disabled>Entrar com Google</button> <button type="button" data-logout hidden>Sair da conta</button> <button type="button" data-close>Fechar</button>';
+ dialog.innerHTML='<h2 id="paSessionTitle">Minha conta Google</h2><p>Identificação experimental. Os materiais do painel continuam locais e não estão isolados por conta.</p><p role="status" aria-live="polite" data-status></p><p data-profile></p><section data-library hidden><h3>Minha biblioteca individual</h3><p>Cópias locais desta conta. Não substituem a biblioteca principal.</p><button type="button" data-copy>Copiar materiais da biblioteca atual</button><p data-library-status role="status"></p><ul data-records></ul></section><section data-questions hidden><h3>Meu banco de questões</h3><p>Cópias locais experimentais.</p><button type="button" data-copy-questions>Copiar questões existentes</button><p data-questions-status role="status"></p><ul data-question-records></ul></section><section data-planning hidden><h3>Minha agenda e turmas</h3><p data-planning-status role="status"></p><button type="button" data-copy-planning>Copiar agenda e turmas</button><ul data-agenda-records></ul><ul data-class-records></ul></section><button type="button" data-login disabled>Entrar com Google</button> <button type="button" data-logout hidden>Sair da conta</button> <button type="button" data-close>Fechar</button>';
  dialog.setAttribute('aria-labelledby','paSessionTitle');
  document.body.append(dialog);
  const find=k=>dialog.querySelector('[data-'+k+']');
@@ -21,12 +21,25 @@ export function mountSessionDialog(trigger){
   if(!account)return;
   try{const records=account.list('questions');find('questions-status').textContent=records.length+' questões nesta conta. Exibindo até 50.';for(const q of records.slice(0,50)){const li=document.createElement('li');li.textContent=String(q.enunciado||q.id).slice(0,240);find('question-records').append(li);}}catch{find('questions-status').textContent='Não foi possível ler as questões locais.';}
  }
+ function planning(){
+  find('planning').hidden=!account;find('agenda-records').replaceChildren();find('class-records').replaceChildren();find('copy-planning').disabled=busy;find('planning-status').textContent='';
+  if(!account)return;
+  try{
+   const agenda=account.list('agenda'),saved=account.list('settings').find(r=>r.id==='turmas');
+   const classes=saved?JSON.parse(saved.value):[];
+   if(!Array.isArray(classes))throw Error('Turmas inválidas');
+   find('planning-status').textContent=agenda.length+' registros na agenda · '+classes.length+' turmas. Exibindo até 50 de cada.';
+   for(const [records,element] of [[agenda,'agenda-records'],[classes,'class-records']])for(const r of records.slice(0,50)){
+    const li=document.createElement('li');li.textContent=String(r?.titulo||r?.nome||r?.turma||r?.id||(typeof r==='string'?r:'Registro')).slice(0,240);find(element).append(li);
+   }
+  }catch{find('planning-status').textContent='Não foi possível ler agenda ou turmas.';}
+ }
  function changeUser(value){account?.close();account=null;user=value;find("records").replaceChildren();if(value)account=createAccountStorage({uid:value.uid});}
 
  function render(){
   find('profile').textContent=user?[user.displayName,user.email].filter(Boolean).join(' · '):'';
   find('login').hidden=!!user;find('login').disabled=!api||busy;
-  find('logout').hidden=!user;find('logout').disabled=busy;library();questions();
+  find('logout').hidden=!user;find('logout').disabled=busy;library();questions();planning();
  }
  async function open(){
   if(!dialog.open)dialog.showModal();
@@ -82,6 +95,25 @@ export function mountSessionDialog(trigger){
    }
   });if(account===target)find('status').textContent=copied+' questões copiadas. Originais preservados.';}
   catch{if(account===target)find('status').textContent='Importação interrompida após '+copied+' cópias. Originais preservados. Tente novamente.';}
+ });
+ find('copy-planning').onclick=()=>action(async()=>{
+  const target=account;if(!target)return;
+  const ak='planejaaula-teste212-agenda-v1',tk='planejaaula-teste212-turmas-v1';
+  const ar=localStorage.getItem(ak),tr=localStorage.getItem(tk);
+  const agenda=JSON.parse(ar??'[]'),classes=JSON.parse(tr??'[]');
+  if(!Array.isArray(agenda)||!Array.isArray(classes))throw Error('Origem inválida');
+  if(!navigator.locks){find('status').textContent='Navegador sem bloqueio de importação compatível.';return;}
+  if(!confirm('Copiar '+agenda.length+' registros de agenda e '+classes.length+' turmas? Confirme que pertencem a você. Turmas já copiadas não serão substituídas.'))return;
+  let copied=0, classCopied=false;
+  try{
+   await navigator.locks.request('planejaaula-local-import',()=>{
+    if(account!==target||localStorage.getItem(ak)!==ar||localStorage.getItem(tk)!==tr)throw Error('Origem ou sessão alterada');
+    const ids=new Set(target.list('agenda').map(r=>r.id));
+    for(const r of agenda){if(!r||!['string','number'].includes(typeof r.id)||!String(r.id).trim())continue;const id=String(r.id);if(ids.has(id))continue;target.put('agenda',{...r,id});ids.add(id);copied++;}
+    if(tr!==null&&!target.list('settings').some(r=>r.id==='turmas')){target.put('settings',{id:'turmas',value:tr});classCopied=true;}
+   });
+   if(account===target)find('status').textContent=copied+' registros de agenda copiados. '+(classCopied?'Turmas copiadas.':'Turmas existentes preservadas ou origem vazia.');
+  }catch{if(account===target)find('status').textContent='Importação interrompida após '+copied+' registros de agenda. Originais preservados.';}
  });
  find('close').onclick=()=>dialog.close();
  render();
