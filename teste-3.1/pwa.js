@@ -23,3 +23,36 @@
   };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
+
+
+/* Beta 3.2.2 — user-controlled update notice */
+(()=>{
+  if(!('serviceWorker' in navigator))return;
+  const start=async()=>{
+    try{
+      const reg=await navigator.serviceWorker.ready;
+      let notice;
+      const show=()=>{
+        if(!navigator.serviceWorker.controller||notice)return;
+        notice=document.createElement('aside');
+        notice.setAttribute('role','status');
+        notice.style.cssText='position:fixed;right:12px;top:70px;z-index:1001;max-width:min(320px,calc(100vw - 24px));padding:14px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:#172554;box-shadow:0 4px 18px #0002;font:14px system-ui';
+        const msg=document.createElement('p');
+        msg.textContent='Nova versão disponível. Salve seu trabalho e feche todas as abas e janelas do PlanejaAula antes de abrir novamente.';
+        const dismiss=document.createElement('button');
+        dismiss.type='button';dismiss.textContent='Entendi';dismiss.style.cssText='min-height:44px;padding:8px 16px;border:0;border-radius:8px;background:#4338ca;color:white';
+        dismiss.onclick=()=>{notice.remove()};
+        notice.append(msg,dismiss);document.body.append(notice);
+      };
+      const watch=worker=>{if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed')show()});if(worker.state==='installed')show()};
+      if(reg.waiting)show();
+      watch(reg.installing);
+      reg.addEventListener('updatefound',()=>watch(reg.installing));
+      const check=()=>{if(navigator.onLine)reg.update().catch(()=>{})};
+      window.addEventListener('online',check);
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});
+      check();
+    }catch(e){console.warn('Verificação de atualização indisponível',e)}
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
