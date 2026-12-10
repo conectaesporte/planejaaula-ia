@@ -35,3 +35,30 @@
   body #paMain, body footer { margin-left:auto!important; }
 }
 @media print { .pa-skip, #paMobileMenu { display:none!important; } }
+
+@media screen {
+  #passosUX { scroll-margin-top: 16px; }
+  #uxWizardNav { flex-wrap: wrap; }
+  #uxWizardNav [hidden] { display: none !important; }
+  #uxWizardGenerate { display: flex; flex: 1 1 240px; flex-wrap: wrap; gap: 8px; }
+  #uxWizardGenerate button { flex: 1 1 auto; }
+}
+
+@media screen and (max-width: 700px) {
+  :root:not([data-pa-compact-viewport]):has(#planejamento:not([hidden])) {
+    scroll-padding-bottom: calc(max(70px + env(safe-area-inset-bottom, 0px), var(--pa-keyboard-inset, 0px)) + 144px);
+  }
+  :root:not([data-pa-compact-viewport]) #uxWizardNav {
+    position: sticky;
+    bottom: max(70px + env(safe-area-inset-bottom, 0px), var(--pa-keyboard-inset, 0px));
+    z-index: 5;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px;
+    box-shadow: 0 2px 10px #0002;
+  }
+  #uxWizardNav button { min-height: 44px; white-space: normal; }
+  #uxWizardGenerate { flex-basis: 200px; }
+  body:has(#planejamento:not([hidden])) #paInstall { display: none; }
+}

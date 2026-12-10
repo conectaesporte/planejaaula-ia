@@ -332,3 +332,47 @@ test('Question editor actions stay within reach on a short mobile viewport', asy
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('Mobile planner keeps step and generation actions above the bottom menu', async ({ browser }) => {
+  const { server, base } = await serveBeta();
+  const context = await browser.newContext({ viewport: { width: 390, height: 580 }, serviceWorkers: 'block' });
+  try {
+    const page = await context.newPage();
+    await page.goto(base);
+    const quick = page.getByRole('navigation', { name: 'Navegação rápida' });
+    const create = () => quick.getByRole('button', { name: 'Criar', exact: true }).click();
+    await create();
+    await page.getByRole('dialog', { name: /criar material/i }).getByRole('button', { name: 'Plano de aula', exact: true }).click();
+    const nav = page.locator('#uxWizardNav');
+    const steps = page.locator('#passosUX');
+    const next = nav.getByRole('button', { name: /Continuar/ });
+    await next.click();
+    await expect(steps.getByRole('button', { name: /Informações/ })).toHaveAttribute('aria-current','step');
+    await page.locator('#disciplina').selectOption('Educação Física');
+    await page.locator('#serie').selectOption({ index: 1 });
+    await page.locator('#conteudo').fill('Atletismo fictício');
+    await next.click();
+    await expect(steps.getByRole('button', { name: /Pedagogia/ })).toBeFocused();
+    await page.locator('#observacoes').fill('Observação para o teste');
+    const actions = await nav.boundingBox(), bottom = await quick.boundingBox();
+    expect(actions.y).toBeGreaterThanOrEqual(0);
+    expect(actions.y+actions.height).toBeLessThanOrEqual(bottom.y);
+    await nav.getByRole('button', { name: 'Voltar' }).click();
+    await expect(page.locator('#conteudo')).toHaveValue('Atletismo fictício');
+    await next.click();
+    await expect(page.locator('#observacoes')).toHaveValue('Observação para o teste');
+    await next.click();
+    await expect(steps.getByRole('button', { name: /Revisar/ })).toHaveAttribute('aria-current','step');
+    await expect(nav.getByRole('button', { name: /Gerar plano com Gemini/ })).toBeVisible();
+    await nav.getByRole('button', { name: /Gerar plano demonstrativo/ }).click();
+    await expect(page.locator('#painelResultado')).toBeVisible();
+    await create();
+    await page.getByRole('dialog', { name: /criar material/i }).getByRole('button', { name: 'Prova ou atividade', exact: true }).click();
+    await steps.getByRole('button', { name: /Revisar/ }).click();
+    await expect(nav.getByRole('button', { name: /Gerar avaliação com Gemini/ })).toBeVisible();
+    await expect(nav.getByRole('button', { name: /Gerar plano demonstrativo/ })).toBeHidden();
+  } finally {
+    await context.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});

@@ -1,5 +1,10 @@
 # Histórico da Beta
 
+## 3.4.8
+
+- As ações de voltar, continuar e gerar acompanham o editor de planos e avaliações no celular.
+- A etapa atual recebe foco ao avançar ou voltar, mantendo os campos preenchidos.
+
 ## 3.4.7
 
 - As ações de salvar e cancelar acompanham o editor de questões no celular, acima da navegação inferior.
