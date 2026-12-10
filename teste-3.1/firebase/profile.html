@@ -1,14 +1,51 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Minha conta | PlanejaAula IA</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#172554;font:16px system-ui}main{max-width:480px;margin:8vh auto;padding:24px;background:white;border-radius:20px;box-shadow:0 8px 32px #17255412}h1{font-size:26px}button,a{min-height:44px;padding:12px;border-radius:10px}button{width:100%;background:#4338ca;color:white;border:0;font:inherit;cursor:pointer}button:disabled{opacity:.55}a{display:inline-block;color:#4338ca}p{overflow-wrap:anywhere}small{color:#475569}@media(max-width:520px){main{margin:16px}}[hidden]{display:none!important}
-</style></head><body><main><a href="../">Voltar ao PlanejaAula</a><h1>Minha conta</h1><p>PlanejaAula IA · Beta experimental</p><p>Teste de identidade Google. Seus materiais locais não serão enviados nem vinculados à conta nesta etapa.</p><p id="status" role="status" aria-live="polite">Preparando autenticação…</p><section id="profile" hidden><h2 id="name"></h2><p id="email"></p></section><button id="login" disabled>Entrar com Google</button><button id="logout" hidden>Sair da conta</button><p><small>Esta sessão é temporária e termina ao recarregar ou sair da página. Sincronização desativada.</small></p></main>
+</style></head><body><main><a href="../">Voltar ao PlanejaAula</a><h1>Minha conta</h1><p>PlanejaAula IA · Beta experimental</p><p>Teste de identidade Google. Seus materiais locais não serão enviados nem vinculados à conta nesta etapa.</p><p id="status" role="status" aria-live="polite">Preparando autenticação…</p><section id="profile" hidden><h2 id="name"></h2><p id="email"></p></section><button id="login" disabled>Entrar com Google</button><button id="logout" hidden>Sair da conta</button><section id="migration" hidden><h2>Importar dados deste dispositivo</h2><p>Copie apenas dados que pertencem a você. Os originais permanecem no dispositivo. Nenhum dado será enviado à nuvem.</p><button id="preview">Ver dados disponíveis</button><p id="summary" role="status"></p><label id="consentLabel" hidden><input id="consent" type="checkbox"> Confirmo que estes dados são meus e desejo copiá-los para esta conta.</label><button id="import" hidden disabled>Importar cópias</button></section><p><small>Esta sessão é temporária e termina ao recarregar ou sair da página. Sincronização desativada.</small></p></main>
 <script type="module">
 import {prepareAuth} from './auth.js';
+import {createAccountStorage} from './account-storage.js';
+import {prepareLegacyImport} from './legacy-import.js';
+import {prepareExtraImport} from './legacy-import-extra.js';
 const el=id=>document.getElementById(id);
 const login=el('login'),logout=el('logout'),status=el('status');
-let api,user=null,busy=false;
-function render(){el('profile').hidden=!user;el('name').textContent=user?.displayName||'Professor(a)';el('email').textContent=user?.email||'';login.hidden=!!user;logout.hidden=!user;login.disabled=!api||busy;logout.disabled=busy;}
-async function action(fn){if(busy||!api)return;busy=true;render();try{await fn();}catch(e){status.textContent='Não foi possível concluir. '+(e.code==='auth/popup-blocked'?'Permita pop-ups e tente novamente.':e.code==='auth/popup-closed-by-user'?'Janela de login fechada.':'Verifique a conexão e tente novamente.');}finally{busy=false;render();}}
+let api,user=null,busy=false,account=null,plans=null,migrating=false;
+function resetMigration(){plans=null;el('consent').checked=false;el('consentLabel').hidden=true;el('import').hidden=true;el('import').disabled=true;el('summary').textContent='';}
+function switchAccount(value){if(user?.uid!==value?.uid){account?.close();account=null;resetMigration();if(value)account=createAccountStorage({uid:value.uid});}user=value;el('migration').hidden=!account;}
+
+function render(){el('profile').hidden=!user;el('name').textContent=user?.displayName||'Professor(a)';el('email').textContent=user?.email||'';login.hidden=!!user;logout.hidden=!user;login.disabled=!api||busy;logout.disabled=busy||migrating;el('preview').disabled=migrating;}
+async function action(fn){if(busy||migrating||!api)return;busy=true;render();try{await fn();}catch(e){status.textContent='Não foi possível concluir. '+(e.code==='auth/popup-blocked'?'Permita pop-ups e tente novamente.':e.code==='auth/popup-closed-by-user'?'Janela de login fechada.':'Verifique a conexão e tente novamente.');}finally{busy=false;render();}}
 login.onclick=()=>action(()=>api.signIn());logout.onclick=()=>action(()=>api.signOut());
-try{api=await prepareAuth({enabled:true});api.subscribe(value=>{user=value;status.textContent=user?'Conta autenticada. Sincronização desativada.':'Nenhuma conta conectada.';render();},()=>{status.textContent='Não foi possível verificar a sessão.';});render();}catch(e){status.textContent='Autenticação indisponível. Verifique a conexão e recarregue.';}
+el('consent').onchange=()=>{el('import').disabled=!el('consent').checked||migrating||!plans;};
+el('preview').onclick=async()=>{
+ if(!account||migrating||busy)return;
+ const target=account;resetMigration();migrating=true;render();
+ try{
+  const next=[prepareLegacyImport({account:target}),await prepareExtraImport({account:target})];
+  if(account!==target)return;
+  plans=next;
+  const names={materials:'Biblioteca',agenda:'Agenda',questions:'Questões',settings:'Preferências e turmas'};
+  el('summary').textContent=plans.flatMap(p=>p.preview).map(p=>names[p.collection]+': '+p.eligible+' disponíveis, '+p.duplicate+' duplicados, '+p.invalid+' inválidos').join(' | ');
+  el('consentLabel').hidden=false;el('import').hidden=false;
+ }catch(e){if(account===target)el('summary').textContent='Não foi possível preparar a importação.';}
+ finally{migrating=false;render();}
+};
+el('import').onclick=async()=>{
+ if(!account||!plans||!el('consent').checked||migrating||busy)return;
+ const target=account, selected=plans;resetMigration();migrating=true;render();
+ let count=0;
+ try{
+  if(!navigator.locks)throw Error('Bloqueio indisponível');
+  await navigator.locks.request('planejaaula-local-import',async()=>{
+   for(const plan of selected){
+    if(account!==target)throw Error('Sessão alterada');
+    const result=await plan.commit({confirmed:true});count+=result.imported;
+    if(!result.complete)throw Error('Importação parcial');
+   }
+  });
+  if(account===target)el('summary').textContent=count+' registros copiados. Originais preservados.';
+ }catch(e){if(account===target)el('summary').textContent='Importação não concluída. '+count+' registros copiados nesta tentativa. Originais preservados. Prepare novamente em um navegador compatível.';}
+ finally{migrating=false;render();}
+};
+try{api=await prepareAuth({enabled:true});api.subscribe(value=>{switchAccount(value);status.textContent=user?'Conta autenticada. Sincronização desativada.':'Nenhuma conta conectada.';render();},()=>{status.textContent='Não foi possível verificar a sessão.';});render();}catch(e){status.textContent='Autenticação indisponível. Verifique a conexão e recarregue.';}
 </script></body></html>
