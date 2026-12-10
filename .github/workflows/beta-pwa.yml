@@ -1,0 +1,27 @@
+name: Beta PWA update
+on:
+  push:
+    paths:
+      - 'teste-3.1/**'
+      - '.github/workflows/beta-pwa.yml'
+  pull_request:
+    paths:
+      - 'teste-3.1/**'
+      - '.github/workflows/beta-pwa.yml'
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node teste-3.1/release.mjs --check
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test teste-3.1/tests/pwa-upgrade.spec.cjs --workers=1
