@@ -318,7 +318,7 @@ export function mountSessionDialog(trigger){
    find('preferences-status').textContent='Cópias locais. Restauração manual altera as preferências compartilhadas deste navegador; não há troca automática por conta.';
   }catch{find('preferences-status').textContent='Não foi possível ler preferências.';}
  }
- function changeUser(value){window.dispatchEvent(new Event('pa-close-private-editor'));recoveryCursor=null;recoveryDone=false;find("sync-conflicts").replaceChildren();find("sync-comparison").textContent="";find("sync-result").textContent="";find("planning-search").value="";find("planning-preview").textContent="";find("question-search").value="";find("question-preview").textContent="";account?.close();account=null;user=value;find("records").replaceChildren();if(value)account=createAccountStorage({uid:value.uid});}
+ function changeUser(value){if(account)window.dispatchEvent(new Event('pa-account-session-ending'));window.dispatchEvent(new Event('pa-close-private-editor'));recoveryCursor=null;recoveryDone=false;find("sync-conflicts").replaceChildren();find("sync-comparison").textContent="";find("sync-result").textContent="";find("planning-search").value="";find("planning-preview").textContent="";find("question-search").value="";find("question-preview").textContent="";account?.close();account=null;user=value;find("records").replaceChildren();if(value)account=createAccountStorage({uid:value.uid});}
 
  const syncBudget=createUsageBudget();
  let recoveryCursor=null,recoveryDone=false;
