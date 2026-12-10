@@ -213,13 +213,16 @@ export function mountSessionDialog(trigger){
   if(!owner||!uid||!cloudConfigured()||!navigator.onLine||!navigator.locks||recoveryDone)return;
   if(!confirm('Consultar até 20 materiais da sua conta na nuvem? Materiais locais existentes não serão substituídos.'))return;
   const reservation=syncBudget.reserve({key:'recover-materials',reads:20});
-  if(!reservation.allowed){find('sync-result').textContent='Limite preventivo local atingido. Aguarde ou tente em outra sessão.';return;}
+  if(!reservation.allowed){find('sync-result').textContent=reservation.reason==='cooldown'?'Aguarde 15 segundos entre consultas.':'Limite preventivo desta sessão atingido. Não serão feitas novas leituras.';return;}
   let cloud;
   try{
    cloud=await prepareCloudStorage({enabled:true});
    const page=await cloud.readPage('materials',{after:recoveryCursor,limit:20});
    if(account!==owner||user?.uid!==uid)throw Error('Sessão alterada');
-   const valid=page.records.filter(r=>r.data?.schemaVersion===1&&r.data?.data?.id===r.id&&typeof r.data.data.html==='string').map(r=>r.data.data);
+   const valid=page.records.filter(r=>{
+    const p=r.data?.data;
+    return r.data?.schemaVersion===1&&p?.id===r.id&&typeof p.html==='string'&&p.dados&&typeof p.dados==='object'&&!Array.isArray(p.dados)&&Object.values(p.dados).every(v=>typeof v==='string');
+   }).map(r=>r.data.data);
    await navigator.locks.request('planejaaula-local-import',()=>{
     if(account!==owner||user?.uid!==uid)throw Error('Sessão alterada');
     const locals=new Map(owner.list('materials').map(r=>[r.id,r]));
