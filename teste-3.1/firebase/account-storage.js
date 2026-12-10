@@ -29,6 +29,18 @@ export function createAccountStorage({uid, storage = globalThis.localStorage} = 
       if (index < 0) records.push(record); else records[index] = record;
       write(collection, records);
     },
+    importMissingMaterials(incoming) {
+      if (!Array.isArray(incoming) || incoming.length > 20) throw new Error('Página inválida.');
+      const records = read('materials'), ids = new Set(records.map(r => r.id));
+      let added=0, skipped=0;
+      for (const record of incoming) {
+        if (!record || typeof record.id !== 'string' || !record.id) throw new Error('Registro inválido.');
+        if (ids.has(record.id)) { skipped++; continue; }
+        records.push(record); ids.add(record.id); added++;
+      }
+      if (added) write('materials', records);
+      return {added, skipped};
+    },
     replaceMaterialWithBackup(record, expected) {
       if (!record || typeof record.id !== 'string' || !record.id) throw new Error('Registro inválido.');
       const records = read('materials');
