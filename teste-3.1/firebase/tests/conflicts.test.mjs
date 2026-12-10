@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {classify,planResolution,stillCurrent} from '../conflicts.js';
+import {prepareCloudStorage} from '../cloud-storage.js';
+import {createAccountStorage} from '../account-storage.js';
+import {prepareLegacyImport} from '../legacy-import.js';
+const local={id:'1',title:'Local',details:{a:1,b:2}};
+const remote={id:'1',title:'Remote'};
+test('canonical equality ignores property order',()=>assert.equal(classify(local,{details:{b:2,a:1},title:'Local',id:'1'}),'identical'));
+test('classifies missing and conflicting records',()=>{assert.equal(classify(null,null),'empty');assert.equal(classify(local,null),'local-only');assert.equal(classify(null,remote),'remote-only');assert.equal(classify(local,remote),'conflict');});
+test('rejects mismatched identifiers',()=>assert.throws(()=>classify(local,{...remote,id:'2'})));
+test('requires explicit confirmation',()=>assert.throws(()=>planResolution({local,remote,choice:'local'})));
+test('both choices preserve independent copies',()=>{const p=planResolution({local,remote,choice:'both',confirmed:true,newId:'2'});assert.deepEqual(p.local,remote);assert.deepEqual(p.additional,{...local,id:'2'});p.additional.details.a=9;assert.equal(local.details.a,1);});
+test('local and remote choices are explicit',()=>{for(const choice of ['local','remote']){const p=planResolution({local,remote,choice,confirmed:true});assert.deepEqual(p.local,choice==='local'?local:remote);assert.deepEqual(p.remote,p.local);}});
+test('stale plans detected',()=>{const p=planResolution({local,remote,choice:'local',confirmed:true});assert.equal(stillCurrent(p,local,remote),true);assert.equal(stillCurrent(p,{...local,title:'Changed'},remote),false);});
+test('cloud disabled even with explicit request',async()=>{await assert.rejects(prepareCloudStorage({enabled:true}),/desativada/);});
+test('import and conflict planning do not mutate originals or another account',()=>{const map=new Map();const storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};const a=createAccountStorage({uid:'A',storage}),b=createAccountStorage({uid:'B',storage});const key='planejaaula-teste212-biblioteca-v1';storage.setItem(key,JSON.stringify([local]));prepareLegacyImport({account:a,storage}).commit({confirmed:true});const p=planResolution({local:a.list('materials')[0],remote,choice:'both',confirmed:true,newId:'2'});assert.equal(p.additional.id,'2');assert.deepEqual(a.list('materials'),[local]);assert.deepEqual(b.list('materials'),[]);assert.equal(storage.getItem(key),JSON.stringify([local]));});
