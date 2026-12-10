@@ -10,6 +10,28 @@ export function mountSessionDialog(trigger){
  dialog.style.cssText='width:min(440px,calc(100% - 32px));max-height:85vh;overflow:auto;padding:24px;border:1px solid #94a3b8;border-radius:16px;background:Canvas;color:CanvasText';
  dialog.innerHTML='<h2 id="paSessionTitle">Minha conta Google</h2><p>Identificação experimental. Os materiais do painel continuam locais e não estão isolados por conta.</p><p role="status" aria-live="polite" data-status></p><p data-profile></p><section data-library hidden><h3>Minha biblioteca individual</h3><p>Cópias locais desta conta. Não substituem a biblioteca principal.</p><button type="button" data-copy>Copiar materiais da biblioteca atual</button><label>Associar material salvo <select data-material-select></select></label><button type="button" data-copy-selected>Copiar material selecionado</button><p data-library-status role="status"></p><ul data-records></ul><pre data-material-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre></section><section data-questions hidden><h3>Meu banco de questões</h3><p>Cópias locais experimentais.</p><button type="button" data-copy-questions>Copiar questões existentes</button><p data-questions-status role="status"></p><label>Pesquisar questões <input type="search" data-question-search placeholder="Disciplina ou enunciado"></label><ul data-question-records></ul><pre data-question-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto"></pre></section><section data-planning hidden><h3>Minha agenda e turmas</h3><p data-planning-status role="status"></p><button type="button" data-copy-planning>Copiar agenda e turmas</button><h4>Compromissos</h4><label>Pesquisar <input type="search" data-planning-search></label><ul data-agenda-records></ul><h4>Turmas</h4><ul data-class-records></ul><pre data-planning-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre><button type="button" data-planning-export>Exportar agenda e turmas (JSON)</button></section><section data-preferences hidden><h3>Minhas preferências</h3><p data-preferences-status role="status"></p><button type="button" data-copy-preferences>Copiar preferências atuais</button><ul data-preference-records></ul></section><section data-sync-center hidden><h3>Central de sincronização</h3><p data-sync-connection role="status"></p><p data-sync-state></p><ul data-sync-counts></ul><p data-sync-pending></p><button type="button" data-sync-refresh>Atualizar situação</button><p>Contagens locais. Nenhum envio automático. Cotas globais não consultadas.</p></section><button type="button" data-login disabled>Entrar com Google</button> <button type="button" data-logout hidden>Sair da conta</button> <button type="button" data-close>Fechar</button>';
  dialog.setAttribute('aria-labelledby','paSessionTitle');
+ dialog.classList.add('pa-account-hub');
+ const style=document.createElement('style');
+ style.textContent=`
+ .pa-account-hub{box-sizing:border-box;width:min(760px,calc(100% - 24px))!important;max-height:90dvh!important;padding:clamp(16px,3vw,30px)!important;box-shadow:0 24px 80px #0004}
+ .pa-account-hub::backdrop{background:#10182799}
+ .pa-account-hub h2{font-size:1.6rem;margin:0 0 12px;letter-spacing:-.035em}
+ .pa-account-hub h3{font-size:1.05rem;margin:0 0 12px}
+ .pa-account-hub section:not([hidden]){display:grid;gap:10px;border:1px solid color-mix(in srgb,CanvasText 18%,Canvas);border-radius:14px;padding:16px;margin:14px 0;background:color-mix(in srgb,CanvasText 3%,Canvas)}
+ .pa-account-hub p{margin:4px 0;line-height:1.5}
+ .pa-account-hub button{min-height:44px;border-radius:9px;padding:8px 14px;white-space:normal;max-width:100%}
+ .pa-account-hub button:focus-visible,.pa-account-hub input:focus-visible,.pa-account-hub select:focus-visible{outline:3px solid #818cf8;outline-offset:2px}
+ .pa-account-hub input,.pa-account-hub select{box-sizing:border-box;max-width:100%;width:100%;min-height:44px}
+ .pa-account-hub ul{padding-inline-start:20px;margin:0}
+ .pa-account-hub li{padding:8px 0;overflow-wrap:anywhere}
+ .pa-account-hub li button{margin:4px}
+ .pa-account-hub pre:empty{display:none}
+ .pa-account-hub [data-profile]{font-weight:600;overflow-wrap:anywhere}
+ .pa-account-hub [data-sync-counts]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;list-style:none;padding:0}
+ .pa-account-hub [data-sync-counts] li{border:1px solid color-mix(in srgb,CanvasText 18%,Canvas);border-radius:10px;padding:12px}
+ @media(max-width:480px){.pa-account-hub section:not([hidden]){padding:12px}.pa-account-hub li button{display:block;width:100%;margin:6px 0}.pa-account-hub [data-sync-counts]{grid-template-columns:1fr}}
+ `;
+ document.head.append(style);
  document.body.append(dialog);
  const find=k=>dialog.querySelector('[data-'+k+']');
  let api,user=null,busy=false,loading=false,account=null;
