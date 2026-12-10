@@ -781,6 +781,13 @@ function persistirBiblioteca(proxima){if(erroBiblioteca)return false;try{localSt
 function htmlSeguro(html){const t=document.createElement('template');t.innerHTML=html;const out=document.createElement('div');const permitidos=new Set(['DIV','P','H1','H2','H3','H4','H5','H6','UL','OL','LI','STRONG','B','EM','I','U','BR','SPAN','BLOCKQUOTE','TABLE','THEAD','TBODY','TR','TH','TD']);function copiar(n,p){if(n.nodeType===3){p.append(document.createTextNode(n.textContent));return;}if(n.nodeType!==1||['SCRIPT','STYLE','IFRAME','OBJECT','SVG','MATH'].includes(n.tagName))return;let alvo=p;if(permitidos.has(n.tagName)){alvo=document.createElement(n.tagName.toLowerCase());if(n.classList.contains('doc-meta'))alvo.className='doc-meta';p.append(alvo);}for(const c of n.childNodes)copiar(c,alvo);}for(const n of t.content.childNodes)copiar(n,out);return out.innerHTML;}
 function avisoSalvo(msg){document.getElementById('statusSalvo').textContent=msg;}
 const accountMaterialWriters=new Map();
+window.addEventListener('pa-account-session-ending',()=>{
+ if(!materialAtual||!accountMaterialWriters.has(materialAtual.id))return;
+ materialAtual=null;
+ document.getElementById('resultado').replaceChildren();
+ document.getElementById('painelResultado').hidden=true;
+ avisoSalvo('Sessão encerrada. Reabra o material na conta de origem.');
+});
 function registrarMaterial(dados){materialAtual={id:crypto.randomUUID(),dados,criado:new Date().toISOString()};const id=materialAtual.id;window.dispatchEvent(new CustomEvent('pa-bind-new-material',{detail:{receive:write=>{if(typeof write==='function')accountMaterialWriters.set(id,{write,queue:Promise.resolve()});}}}));salvarAtual();atualizarExportacoes();}
 function salvarAtual(){if(!materialAtual)return;const item={...materialAtual,html:htmlSeguro(document.getElementById('resultado').innerHTML),atualizado:new Date().toISOString()};const binding=accountMaterialWriters.get(item.id);if(binding){materialAtual=item;avisoSalvo('Salvando na conta individual…');binding.queue=binding.queue.catch(()=>{}).then(()=>binding.write(item)).then(()=>{if(materialAtual===item)avisoSalvo('Salvo na conta individual neste dispositivo.');},()=>{if(materialAtual===item)avisoSalvo('Não foi possível salvar na conta. Copie ou exporte o conteúdo para evitar perdas.');});return;}const ok=persistirBiblioteca([item,...biblioteca.filter(p=>p.id!==item.id)]);avisoSalvo(ok?'Salvo neste navegador.':'Não foi possível salvar. Copie ou exporte o material para evitar perdas.');if(ok)materialAtual=item;if(!document.getElementById('biblioteca').hidden)renderBiblioteca();}
 document.getElementById('resultado').addEventListener('input',salvarAtual);
