@@ -68,13 +68,18 @@ export function mountSessionDialog(trigger){
   window.dispatchEvent(new CustomEvent('pa-request-editor-material',{detail:{receive:value=>{snapshot=value;}}}));
   if(!snapshot||snapshot.id==null){find('status').textContent='Abra ou gere um material no editor primeiro.';return;}
   const record={...snapshot,id:String(snapshot.id)};
-  if(!confirm('Salvar o material aberto na sua conta? Confirme que este conteúdo pertence a você. A biblioteca original será preservada.'))return;
+  const existing=owner.list('materials').find(r=>r.id===record.id);
+  const expected=existing?JSON.stringify(existing):null;
+  if(!confirm(existing?'Atualizar a cópia local desta conta? A versão anterior será preservada como outro material. O envio à nuvem continua manual.':'Salvar o material aberto na sua conta? Confirme que este conteúdo pertence a você. A biblioteca original será preservada.'))return;
   const saved=await navigator.locks.request('planejaaula-local-import',()=>{
    if(account!==owner)throw Error('Sessão alterada');
-   if(owner.list('materials').some(r=>r.id===record.id)){find('status').textContent='Material já existe nesta conta. Nenhuma versão foi substituída.';return false;}
-   owner.put('materials',record);return true;
+   const current=owner.list('materials').find(r=>r.id===record.id);
+   if((current?JSON.stringify(current):null)!==expected){find('status').textContent='O material mudou durante a operação. Revise e tente novamente.';return false;}
+   if(existing)owner.replaceMaterialWithBackup({...record,...(existing.tituloIndividual?{tituloIndividual:existing.tituloIndividual}:{})},expected);
+   else owner.put('materials',record);
+   return true;
   });
-  if(saved&&account===owner)find('status').textContent='Material do editor salvo na biblioteca individual.';
+  if(saved&&account===owner)find('status').textContent=existing?'Material atualizado localmente. Versão anterior preservada.':'Material do editor salvo na biblioteca individual.';
  });
  function library(){
   refreshMaterialSelect();
