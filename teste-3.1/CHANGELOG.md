@@ -1,5 +1,10 @@
 # Histórico da Beta
 
+## 3.4.17
+
+- Novo visual para Biblioteca, editor de planos e avaliações e visualização do material pronto.
+- Etapas, filtros, tipo de material e ações de revisão e exportação ganham hierarquia visual.
+
 ## 3.4.16
 
 - Planos e avaliações salvos podem servir de base para criar um material de outro tipo.

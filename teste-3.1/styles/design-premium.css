@@ -246,3 +246,96 @@ dialog { max-width:calc(100vw - 24px); max-height:85dvh; }
    #dashboard .pa-quick-num { width:30px; height:30px; }
  }
 }
+
+
+/* The studio surfaces share the dashboard's visual language. Printed documents keep their templates. */
+@media screen {
+ #paMain>.pa-studio {
+  background:transparent; padding:0; border:0; box-shadow:none; max-width:1120px;
+ }
+ .pa-studio-top {
+  display:flex; align-items:flex-end; justify-content:space-between; gap:16px;
+  background:linear-gradient(105deg,var(--surface),var(--soft));
+  padding:clamp(19px,3vw,32px); margin-bottom:16px;
+  border:1px solid var(--border); border-inline-start:4px solid var(--accent); border-radius:17px;
+ }
+ #paMain .pa-studio-top h2 {
+  color:var(--dark); margin:0; font-size:clamp(27px,3.4vw,42px);
+  font-weight:760; letter-spacing:-.055em; line-height:1.1;
+ }
+ .pa-studio-top .subtitle { margin:8px 0 0; color:var(--muted); }
+ .pa-studio-top >button { flex:none; min-height:44px; }
+ #biblioteca>.form-grid {
+  grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));
+  align-items:end; background:var(--surface); padding:16px;
+ }
+ #biblioteca>.form-grid>.field:first-child { grid-column:span 2; }
+ .pa-library-toolbar {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;
+  margin:14px 0 10px;
+ }
+ .pa-library-toolbar #contagemPlanos { margin:0; }
+ .pa-library-view { display:flex; gap:2px; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:3px; }
+ .pa-library-view button { min-height:37px; border-color:transparent; background:transparent; padding:6px 13px; }
+ .pa-library-view button[aria-pressed="true"] { background:var(--soft); color:var(--link); font-weight:720; }
+ #listaPlanos .plano-card { background:var(--surface); color:var(--dark); border-radius:15px; }
+ #listaPlanos .plano-card h3 { margin:6px 0; color:var(--dark); font-size:19px; }
+ #listaPlanos .pa-material-identidade { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+ #listaPlanos .pa-material-identidade time { color:var(--muted); font-size:12px; }
+ #listaPlanos .pa-material-tipo {
+  display:inline-block; padding:4px 8px; border-radius:7px; color:var(--link); background:var(--soft);
+  font-size:12px; font-weight:680;
+ }
+ #listaPlanos .pa-material-tipo[data-tipo="avaliacao"] { background:color-mix(in srgb,var(--accent) 12%,var(--surface)); }
+ #listaPlanos .plano-card .actions { display:flex; flex-wrap:wrap; align-items:center; gap:7px; }
+ #listaPlanos .plano-card .actions >button { font-size:13px; min-height:40px; padding:8px 12px; }
+ #listaPlanos .plano-card .actions summary { color:var(--link); min-height:40px; }
+ #planejamento #passosUX {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); background:var(--surface);
+  border-radius:16px; padding:8px; margin-bottom:14px;
+ }
+ #planejamento #passosUX button {
+  display:flex; align-items:center; justify-content:flex-start; text-align:left; gap:8px; min-height:44px;
+  padding:7px 10px; font-size:13px; white-space:normal; border-color:transparent;
+  background:var(--surface); color:var(--muted);
+ }
+ #planejamento #passosUX button[aria-current="step"] { background:var(--soft); color:var(--link); font-weight:750; }
+ #planejamento .pa-step-numero { display:grid; place-items:center; flex:0 0 24px; height:24px; border-radius:7px; background:var(--soft); color:var(--link); }
+ #planejamento #passosUX [aria-current="step"] .pa-step-numero { background:var(--primary); color:#fff; }
+ #planejamento #formPlano {
+  background:var(--surface); padding:clamp(15px,3vw,28px); border:1px solid var(--border); border-radius:17px;
+ }
+ #planejamento #formPlano :is(input:not([type="checkbox"]),select,textarea) { background:var(--surface); color:var(--dark); }
+ #planejamento #origemPedagogicaCampo:not([hidden]) { border-inline-start:4px solid var(--accent); background:var(--soft); }
+ #planejamento #rascunhoEditorStatus:not([hidden]) { margin:0 0 12px; color:var(--link); font-size:13px; }
+ #painelResultado .pa-back-library { margin:0 0 9px; padding:5px 0; background:transparent; border:0; color:var(--link); box-shadow:none; min-height:36px; }
+ #painelResultado #barraUX {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;
+  background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:10px;
+ }
+ .pa-document-tools { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+ #painelResultado #barraUX button { min-height:42px; border-radius:9px; font-size:13px; }
+ #painelResultado #derivarMaterial { background:var(--soft); color:var(--link); border-color:var(--border); }
+ #painelResultado #resultado {
+  max-width:820px; margin:14px auto 10px; padding:clamp(18px,5vw,54px);
+  border:1px solid #d8e2dd; border-radius:6px; background:#fff; color:#16302d;
+  box-shadow:0 8px 24px #11292718; line-height:1.7;
+ }
+ #painelResultado #resultado h3,#painelResultado #resultado h4 { color:#135a51; }
+ #painelResultado #resultado .doc-meta { border-color:#398479; }
+ #painelResultado #resultado[contenteditable="true"] { outline:2px solid var(--focus); outline-offset:3px; }
+ @media(max-width:700px) {
+  .pa-studio-top { align-items:flex-start; flex-wrap:wrap; gap:12px; padding:16px; }
+  .pa-studio-top >button { padding:8px 12px; }
+  #biblioteca>.form-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:11px; }
+  #biblioteca>.form-grid>.field:first-child { grid-column:1/-1; }
+  #planejamento #passosUX { gap:5px; padding:5px; }
+  #planejamento #passosUX button { justify-content:center; flex-direction:column; text-align:center; padding:6px 4px; gap:4px; font-size:12px; }
+  #painelResultado #barraUX { position:static; }
+  #painelResultado .pa-document-tools { width:100%; }
+  #painelResultado #derivarMaterial { white-space:normal; }
+ }
+}
+@media print {
+ #painelResultado .pa-studio-top,#painelResultado #barraUX { display:none!important; }
+}

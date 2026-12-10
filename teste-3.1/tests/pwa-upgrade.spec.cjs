@@ -811,3 +811,45 @@ test('A saved plan and its derived activity can each seed a new material', async
     await new Promise(resolve=>server.close(resolve));
   }
 });
+
+test('Studio shows clear library, editor and document controls on a narrow screen', async ({ browser }) => {
+ const {server,base}=await serveBeta();
+ const context=await browser.newContext({viewport:{width:360,height:780},serviceWorkers:'block'});
+ try{
+  const page=await context.newPage();
+  await page.goto(base);
+  await page.evaluate(()=>{
+   const data={disciplina:'Educação Física',serie:'2º ano',conteudo:'Atletismo'};
+   const atualizado='2026-12-10T00:00:00Z';
+   persistirBiblioteca([{id:'qa-studio',dados:{...data,modo:'plano'},html:'<h3>Objetivos</h3><p>Plano fictício</p>',atualizado},
+     {id:'qa-studio-2',dados:{...data,modo:'avaliacao'},html:'<p>Avaliação fictícia</p>',atualizado}]);
+   abrirBibliotecaTipo('');
+  });
+  const library=page.locator('#biblioteca');
+  await expect(library.getByText('Plano de aula',{exact:true})).toBeVisible();
+  await expect(library.getByText('Prova / atividade',{exact:true})).toBeVisible();
+  await library.getByRole('button',{name:'Cartões',exact:true}).click();
+  await expect(library.getByRole('button',{name:'Cartões',exact:true})).toHaveAttribute('aria-pressed','true');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await library.locator('[data-material-biblioteca="qa-studio"]').getByRole('button',{name:'Abrir',exact:true}).click();
+  const result=page.locator('#painelResultado');
+  await expect(result.getByRole('heading',{name:'Atletismo',exact:true})).toBeVisible();
+  await result.locator('#paExportarPrincipal').click();
+  await expect(page.locator('#exportUX')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await result.getByRole('button',{name:'Editar texto',exact:true}).click();
+  await expect(result.locator('#resultado')).toHaveAttribute('contenteditable','true');
+  await page.emulateMedia({media:'print'});
+  await expect(result.locator('#paExportarPrincipal')).toBeHidden();
+  await expect(result.locator('#resultado')).toBeVisible();
+  await page.emulateMedia({media:'screen'});
+  await page.evaluate(()=>novoPlano());
+  const steps=page.locator('#passosUX');
+  await expect(steps.getByRole('button',{name:'Informações',exact:true})).toHaveAttribute('aria-current','step');
+  await expect(steps.locator('.pa-step-numero')).toHaveCount(3);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+ }finally{
+  await context.close();
+  await new Promise(resolve=>server.close(resolve));
+ }
+});
