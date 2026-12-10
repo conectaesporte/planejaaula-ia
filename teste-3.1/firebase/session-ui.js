@@ -45,6 +45,22 @@ export function mountSessionDialog(trigger){
  document.body.append(privateEditor);
  const privateText=privateEditor.querySelector('[contenteditable]'),privateStatus=privateEditor.querySelector('[role=status]'),[privateSave,privateCancel]=privateEditor.querySelectorAll('button');
  let privateSession=null;
+ const exportBar=document.createElement('div');
+ const exportTarget=document.createElement('select');exportTarget.setAttribute('aria-label','Versão da avaliação');
+ exportTarget.append(new Option('Selecione a versão',''),new Option('Estudante','estudante'),new Option('Professor — gabarito','professor'));
+ exportBar.append(exportTarget);
+ for(const [label,word] of [['Exportar Word',true],['Imprimir / Salvar PDF',false]]){
+  const button=document.createElement('button');button.type='button';button.textContent=label;exportBar.append(button);
+  button.onclick=()=>{
+   const session=privateSession;if(!session||privateSave.disabled)return;
+   const assessment=session.record.dados?.modo==='avaliacao',destino=assessment?exportTarget.value:undefined;
+   if(assessment&&!destino){privateStatus.textContent='Selecione a versão da avaliação.';return;}
+   if(!confirm('Exportar o conteúdo atual do editor, inclusive alterações ainda não salvas?'))return;
+   window.dispatchEvent(new CustomEvent('pa-export-account-material',{detail:{record:{...session.record,html:safeMarkup(privateText.innerHTML)},destino,word}}));
+  };
+ }
+ privateEditor.append(exportBar);
+
  function safeMarkup(html){
   const template=document.createElement('template');template.innerHTML=html;
   const out=document.createElement('div'),allowed=new Set('DIV P H1 H2 H3 H4 H5 H6 UL OL LI STRONG B EM I U BR SPAN BLOCKQUOTE TABLE THEAD TBODY TR TH TD'.split(' '));
@@ -61,7 +77,7 @@ export function mountSessionDialog(trigger){
   const {record,save,receive}=e.detail||{};
   if(typeof receive!=='function'||typeof save!=='function'||typeof record?.html!=='string')return;
   closePrivate();privateText.innerHTML=safeMarkup(record.html);
-  privateSession={record,save,initial:safeMarkup(privateText.innerHTML)};
+  privateSession={record,save,initial:safeMarkup(privateText.innerHTML)};exportTarget.hidden=record.dados?.modo!=='avaliacao';exportTarget.value='';
   privateEditor.showModal();receive(true);
  });
  privateSave.onclick=async()=>{
