@@ -29,6 +29,18 @@ export function createAccountStorage({uid, storage = globalThis.localStorage} = 
       if (index < 0) records.push(record); else records[index] = record;
       write(collection, records);
     },
+    replaceMaterialWithBackup(record, expected) {
+      if (!record || typeof record.id !== 'string' || !record.id) throw new Error('Registro inválido.');
+      const records = read('materials');
+      const index = records.findIndex(r => r.id === record.id);
+      if (index < 0 || JSON.stringify(records[index]) !== expected) throw new Error('Material alterado; tente novamente.');
+      const previous = records[index];
+      const backupId = globalThis.crypto.randomUUID();
+      if (records.some(r => r.id === backupId)) throw new Error('Identificador duplicado.');
+      records.push({...previous, id: backupId, tituloIndividual: String(previous.tituloIndividual || previous.dados?.conteudo || previous.id) + ' (versão anterior)'});
+      records[index] = record;
+      write('materials', records);
+    },
     remove(collection, id) { write(collection, read(collection).filter(r => r.id !== id)); },
     close() { active = false; }
   });
