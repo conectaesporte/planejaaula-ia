@@ -227,3 +227,63 @@ test('Mobile menu exposes sections and moves focus to the destination', async ({
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('Returning from a material or question restores the working list', async ({ browser }) => {
+  const { server, base } = await serveBeta();
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  try {
+    const page = await context.newPage();
+    await page.goto(base);
+    const stamp = '2026-12-10T00:00:00Z';
+    await page.evaluate(async date => {
+      const { abrirBanco, salvarLote } = await import('./modules/questoes-db.js');
+      const title = i => 'Atletismo ' + String(i).padStart(2, '0');
+      const dados = i => ({ conteudo: title(i), modo: 'plano', disciplina: 'Educação Física', serie: '2º ano' });
+      const set = Array.from({ length: 24 }, (_, i) => i);
+      persistirBiblioteca(set.map(i => ({
+        id: 'plan-'+i, dados: dados(i), atualizado: date, html: '<p>Plano fictício</p>'
+      })));
+      const db = await abrirBanco(document.documentElement.dataset.bqDb || undefined);
+      try {
+        await salvarLote(db,set.map(i=>({
+          ...dados(i), id: 'question-'+i, tipo: 'discursiva', dificuldade: 'media',
+          enunciado: title(i), respostaEsperada: 'Resposta fictícia', atualizado: date
+        })));
+      } finally { db.close(); }
+    }, stamp);
+    await page.locator('#paSidebar').getByRole('button', { name: 'Planos de aula', exact: true }).click();
+    await page.locator('#buscaPlanos').fill('Atletismo');
+    await page.locator('#filtroDisciplina').selectOption('Educação Física');
+    await page.locator('#ordemUX').selectOption('titulo');
+    const open = page.locator('[data-material-biblioteca="plan-15"]').getByRole('button', { name: 'Abrir', exact: true });
+    await open.scrollIntoViewIfNeeded();
+    const libraryScroll = await page.evaluate(() => scrollY);
+    expect(libraryScroll).toBeGreaterThan(0);
+    await open.click();
+    await expect(page.locator('#painelResultado')).toBeVisible();
+    await page.locator('#painelResultado').getByRole('button', { name: /Biblioteca/ }).click();
+    await expect(page.locator('#buscaPlanos')).toHaveValue('Atletismo');
+    await expect(page.locator('#filtroDisciplina')).toHaveValue('Educação Física');
+    await expect(page.locator('#ordemUX')).toHaveValue('titulo');
+    await expect(open).toBeFocused();
+    expect(Math.abs((await page.evaluate(() => scrollY))-libraryScroll)).toBeLessThan(8);
+
+    await page.locator('#paSidebar').getByRole('button', { name: 'Banco de questões', exact: true }).click();
+    await page.locator('#bqBusca').fill('Atletismo');
+    await page.locator('#bqFiltroTipo').selectOption('discursiva');
+    await page.locator('#bqMais').click();
+    const edit = page.locator('[data-editar-questao="question-22"]');
+    await edit.scrollIntoViewIfNeeded();
+    const questionScroll = await page.evaluate(() => scrollY);
+    await edit.click();
+    await expect(page.locator('#bqForm')).toBeVisible();
+    await page.locator('#bqCancelar').click();
+    await expect(page.locator('#bqBusca')).toHaveValue('Atletismo');
+    await expect(page.locator('#bqFiltroTipo')).toHaveValue('discursiva');
+    await expect(edit).toBeFocused();
+    expect(Math.abs((await page.evaluate(() => scrollY))-questionScroll)).toBeLessThan(8);
+  } finally {
+    await context.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});

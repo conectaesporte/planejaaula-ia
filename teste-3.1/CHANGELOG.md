@@ -1,5 +1,10 @@
 # Histórico da Beta
 
+## 3.4.6
+
+- Voltar de um material restaura a busca, os filtros, a ordenação, a rolagem e o foco na biblioteca do dispositivo.
+- Salvar ou cancelar uma edição no banco de questões devolve o foco e a rolagem à lista.
+
 ## 3.4.5
 
 - Menu móvel acessível a partir da barra inferior, com indicação da seção ativa.
