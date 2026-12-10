@@ -1,3 +1,4 @@
+import {classify} from './conflicts.js';
 import {cloudConfigured,firebaseSdkVersion} from './config.js';
 const allowed=new Set(['materials','questions','agenda','settings']);
 export async function prepareCloudStorage({enabled=false}={}){
@@ -41,7 +42,11 @@ export async function prepareCloudStorage({enabled=false}={}){
     scope(collection);
     const existing=await tx.get(target);
     scope(collection);
-    if(existing.exists())return {created:false,conflict:true};
+    if(existing.exists()){
+     const stored=existing.data();
+     if(stored.schemaVersion===1&&stored.data?.id===payload.id&&classify(payload,stored.data)==='identical')return {created:false,identical:true,conflict:false};
+     return {created:false,conflict:true};
+    }
     tx.set(target,{schemaVersion:1,data:payload,updatedAt:fs.serverTimestamp()});
     return {created:true,conflict:false};
    });
