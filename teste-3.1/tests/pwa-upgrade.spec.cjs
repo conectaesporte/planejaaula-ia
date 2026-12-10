@@ -138,7 +138,12 @@ test('Question copies appear only in the selected local account', async ({ brows
     await expect(page.locator('#bqStatus')).toContainText('Esta questão já está na biblioteca');
 
     await page.locator('#paGoogleSession').click();
-    const bank = page.locator('[data-questions]');
+    const accountDialog = page.getByRole('dialog', { name: 'Conta Google' });
+    await expect(accountDialog.locator('[data-questions]')).toHaveCount(0);
+    await accountDialog.getByRole('button', { name: 'Backup e sincronização' }).click();
+    const backupDialog = page.getByRole('dialog', { name: 'Backup e sincronização' });
+    await backupDialog.getByLabel('Seção', { exact: true }).selectOption('questions');
+    const bank = backupDialog.locator('[data-questions]');
     const copied = bank.getByText(question.enunciado, { exact: false });
     await expect(copied).toHaveCount(1);
     await bank.getByLabel('Origem').selectOption('ia');
@@ -149,7 +154,8 @@ test('Question copies appear only in the selected local account', async ({ brows
     await expect(copied).toHaveCount(0);
     await switchAccount('qa-account-a');
     await expect(copied).toHaveCount(1);
-    await page.getByRole('button', { name: 'Fechar', exact: true }).click();
+    await backupDialog.getByRole('button', { name: 'Fechar backup e sincronização' }).click();
+    await accountDialog.getByRole('button', { name: 'Fechar janela da conta' }).click();
     await expect(page.getByRole('heading', { name: question.enunciado })).toBeVisible();
 
     await page.locator('#bqMontar').click();
