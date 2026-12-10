@@ -13,7 +13,7 @@ export function createSyncCoordinator({queue,cloud,budget}={}){
    const result=await cloud.createIfAbsent(entry.collection,entry.record,{confirmed:true});
    if(closed)return {status:'session-ended'};
    if(result.conflict)return {status:'conflict',token:entry.token};
-   if(result.created!==true)return {status:'unconfirmed'};
+   if(result.created!==true&&result.identical!==true)return {status:'unconfirmed'};
    queue.acknowledge(entry.token,{confirmed:true});
    return {status:'delivered',token:entry.token};
   }finally{busy=false;}
