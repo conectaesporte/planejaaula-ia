@@ -1,5 +1,11 @@
 # Histórico da Beta
 
+## 3.4.5
+
+- Menu móvel acessível a partir da barra inferior, com indicação da seção ativa.
+- Atalho de teclado para o conteúdo e foco no título da tela ao navegar.
+- A indicação da seção permanece correta quando a biblioteca individual abre em uma janela.
+
 ## 3.4.4
 
 - O montador de avaliações aceita questões salvas na conta e questões do banco local.

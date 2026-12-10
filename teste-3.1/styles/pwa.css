@@ -18,3 +18,20 @@
 @media (prefers-reduced-motion: reduce) {
   #paMobileNav button, #paInstallButton { transition: none !important; }
 }
+
+@media screen {
+  .pa-skip { position:fixed; top:8px; left:8px; z-index:1000; padding:10px 14px; background:var(--surface); color:var(--link); border:1px solid var(--border); border-radius:8px; transform:translateY(-150%); }
+  .pa-skip:focus { transform:none; }
+  #paMobileNav button[aria-current="page"], #paMobileNav button[aria-pressed="true"], #paMobileMenu button[aria-current="page"] { background:var(--soft); color:var(--link); font-weight:700; }
+  #paMobileMenu { background:var(--surface); color:var(--dark); border-color:var(--border); }
+  #paMobileMenu .pa-menu-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+  #paMobileMenu .pa-menu-header h2 { margin:0; }
+  #paMobileMenu [data-menu-links] { display:grid; gap:6px; }
+  #paMobileMenu button { min-height:44px; }
+  #paMobileMenu [data-menu-links] button { text-align:left; }
+}
+@media screen and (max-width:700px) {
+  body #paSidebar { display:none!important; }
+  body #paMain, body footer { margin-left:auto!important; }
+}
+@media print { .pa-skip, #paMobileMenu { display:none!important; } }

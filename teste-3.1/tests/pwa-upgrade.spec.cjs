@@ -185,3 +185,45 @@ test('Question copies appear only in the selected local account', async ({ brows
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('Mobile menu exposes sections and moves focus to the destination', async ({ browser }) => {
+  const { server, base } = await serveBeta();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  try {
+    const page = await context.newPage();
+    await page.goto(base);
+    const quick = page.getByRole('navigation', { name: 'Navegação rápida' });
+    const menuButton = quick.getByRole('button', { name: 'Menu', exact: true });
+    const menu = page.getByRole('dialog', { name: 'Menu', exact: true });
+    await expect(quick.getByRole('button', { name: 'Início' })).toHaveAttribute('aria-current', 'page');
+    await menuButton.click();
+    await expect(menu).toBeVisible();
+    await expect(menuButton).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(menuButton).toBeFocused();
+    await menuButton.click();
+    await menu.getByRole('button', { name: 'Banco de questões', exact: true }).click();
+    await expect(menu).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Banco de questões', exact: true })).toBeFocused();
+    await menuButton.click();
+    await expect(menu.getByRole('button', { name: 'Banco de questões', exact: true })).toHaveAttribute('aria-current', 'page');
+    await menu.getByRole('button', { name: 'Fechar', exact: true }).click();
+    await quick.getByRole('button', { name: 'Agenda', exact: true }).click();
+    await expect(quick.getByRole('button', { name: 'Agenda', exact: true })).toHaveAttribute('aria-current', 'page');
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(quick).toBeHidden();
+    const headerMenu = page.getByRole('button', { name: 'Alternar menu' });
+    await headerMenu.click();
+    await expect(headerMenu).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#paSidebar').getByRole('button', { name: 'Banco de questões' })).toBeVisible();
+    const skip = page.getByRole('link', { name: 'Ir para o conteúdo' });
+    await skip.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('main')).toBeFocused();
+  } finally {
+    await context.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});

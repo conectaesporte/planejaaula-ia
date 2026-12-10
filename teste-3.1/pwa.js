@@ -13,13 +13,7 @@
     window.addEventListener('online',refresh);
     window.addEventListener('offline',refresh);
     refresh();
-    const menu=document.getElementById('menuUX');
-    const quick=document.querySelector('#paMobileNav button:last-child');
-    if(menu){
-      const sync=()=>{const expanded=String(!document.body.classList.contains('menu-recolhido'));menu.setAttribute('aria-expanded',expanded);quick?.setAttribute('aria-expanded',expanded)};
-      new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});
-      sync();
-    }
+
   };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
@@ -58,29 +52,71 @@
 })();
 
 
-/* Beta 3.2.3 — synchronize quick navigation with existing panels */
+// Navigation shared by the desktop sidebar and the mobile menu.
 (()=>{
   const init=()=>{
-    const nav=document.getElementById('paMobileNav');
-    if(!nav)return;
-    const buttons=Array.from(nav.querySelectorAll('button'));
-    if(buttons.length!==5)return;
-    const style=document.createElement('style');
-    style.textContent='#paMobileNav button[aria-current="page"],#paMobileNav button[aria-pressed="true"]{background:#6366f122;color:var(--primary,#4f46e5);font-weight:700}';
-    document.head.append(style);
-    const dialog=document.getElementById('criarUX');
-    buttons[2].setAttribute('aria-haspopup','dialog');
-    const sync=()=>{
-      const current=document.querySelector('.sidebar [data-nav][aria-current="page"]')?.dataset.nav;
-      const library=document.getElementById('biblioteca');
-      const index=current==='inicio'?0:current==='calendario'?3:current==='biblioteca'||(library&&!library.hidden&&['plano','avaliacao'].includes(current))?1:-1;
-      buttons.forEach((b,i)=>{if(i===index)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-      buttons[2].setAttribute('aria-pressed',String(!!dialog?.open));
-    };
+    const sidebar=document.getElementById('paSidebar');
+    const menu=document.getElementById('paMobileMenu');
+    const header=document.getElementById('menuUX');
+    const quick=document.getElementById('paMobileNav');
+    const mobile=matchMedia('(max-width:700px)');
+    const links=menu.querySelector('[data-menu-links]');
+    const menuButton=quick.querySelector('[data-mobile-menu]');
+    const [home,library,create,calendar]=quick.querySelectorAll('button');
+    const createDialog=document.getElementById('criarUX');
+    const copies=[];
+    for(const source of sidebar.querySelectorAll('button')){
+      const label=source.getAttribute('aria-label')||source.textContent.trim();
+      source.setAttribute('aria-label',label);
+      const button=document.createElement('button');
+      button.type='button';
+      button.textContent=label;
+      button.className='secondary';
+      if(source.hasAttribute('aria-haspopup'))button.setAttribute('aria-haspopup',source.getAttribute('aria-haspopup'));
+      button.addEventListener('click',()=>{menu.close();source.click();});
+      links.append(button);
+      copies.push({source,button});
+    }
+    function sync(){
+      const route=document.documentElement.dataset.currentPage;
+      const inLibrary=!document.getElementById('biblioteca').hidden;
+      const quickActive=route==='inicio'?home:route==='calendario'?calendar:
+        route==='biblioteca'||(inLibrary&&['plano','avaliacao'].includes(route))?library:null;
+      for(const button of [home,library,calendar]){
+        if(button===quickActive)button.setAttribute('aria-current','page');
+        else button.removeAttribute('aria-current');
+      }
+      for(const {source,button} of copies){
+        if(source.dataset.nav&&source.dataset.nav===route)button.setAttribute('aria-current','page');
+        else button.removeAttribute('aria-current');
+      }
+      create.setAttribute('aria-pressed',String(createDialog.open));
+      header.setAttribute('aria-controls',mobile.matches?menu.id:sidebar.id);
+      if(mobile.matches)header.setAttribute('aria-haspopup','dialog');
+      else header.removeAttribute('aria-haspopup');
+      header.setAttribute('aria-expanded',String(mobile.matches?menu.open:!document.body.classList.contains('menu-recolhido')));
+      menuButton.setAttribute('aria-expanded',String(menu.open));
+    }
+    function openMenu(){
+      if(!menu.open)menu.showModal();
+      sync();
+    }
+    header.addEventListener('click',()=>{
+      if(mobile.matches)openMenu();
+      else{document.body.classList.toggle('menu-recolhido');sync();}
+    });
+    menuButton.addEventListener('click',openMenu);
+    menu.querySelector('[data-menu-close]').addEventListener('click',()=>menu.close());
+    menu.addEventListener('close',sync);
+    mobile.addEventListener('change',()=>{if(!mobile.matches&&menu.open)menu.close();sync();});
+    create.setAttribute('aria-haspopup','dialog');
     const observer=new MutationObserver(sync);
-    const sidebar=document.querySelector('.sidebar');
-    if(sidebar)observer.observe(sidebar,{subtree:true,attributes:true,attributeFilter:['aria-current']});
-    for(const id of ['biblioteca','criarUX']){const el=document.getElementById(id);if(el)observer.observe(el,{attributes:true,attributeFilter:['hidden','open']})}
+    observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-current-page']});
+    observer.observe(document.getElementById('biblioteca'),{attributes:true,attributeFilter:['hidden']});
+    observer.observe(createDialog,{attributes:true,attributeFilter:['open']});
+    document.querySelector('.pa-skip').addEventListener('click',event=>{
+      event.preventDefault();document.getElementById('paMain').focus();
+    });
     sync();
   };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
