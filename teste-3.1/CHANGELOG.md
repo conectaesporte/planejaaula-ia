@@ -1,5 +1,10 @@
 # Histórico da Beta
 
+## 3.4.11
+
+- Os botões Voltar e Avançar do navegador percorrem as telas visitadas na sessão.
+- Ao retornar à Biblioteca ou ao Banco de Questões, a navegação restaura os filtros e a posição da lista.
+
 ## 3.4.10
 
 - O montador salva cópias locais de provas e cadernos para impressão posterior.

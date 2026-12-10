@@ -480,3 +480,57 @@ test('Local planner drafts resume their fields and step without storing input se
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('Browser back and forward restore the previous workspace screen and list context', async ({ browser }) => {
+  const { server, base } = await serveBeta();
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  try {
+    const page = await context.newPage();
+    await page.goto(base);
+    const nav=page.locator('#paSidebar');
+    const open=name=>nav.getByRole('button',{name,exact:true}).click();
+    await page.evaluate(async()=>{
+      const {abrirBanco,salvarLote}=await import('./modules/questoes-db.js');
+      const db=await abrirBanco(document.documentElement.dataset.bqDb||undefined);
+      try{
+        await salvarLote(db,Array.from({length:24},(_,i)=>({
+          id:'history-'+i,enunciado:'Atletismo '+i,disciplina:'Educação Física',
+          tipo:'discursiva',atualizado:'2026-12-10T00:00:00Z'
+        })));
+      }finally{db.close();}
+      persistirBiblioteca([{id:'history-material',dados:{modo:'plano',conteudo:'Atletismo no ensino médio'},
+        html:'<p>Plano fictício</p>',atualizado:'2026-12-10T00:00:00Z'}]);
+    });
+    await open('Banco de questões');
+    await page.locator('#bqBusca').fill('Atletismo');
+    await page.locator('#bqFiltroTipo').selectOption('discursiva');
+    await page.locator('#bqMais').click();
+    await page.locator('[data-editar-questao="history-22"]').scrollIntoViewIfNeeded();
+    const top=await page.evaluate(()=>scrollY);
+    expect(top).toBeGreaterThan(0);
+    await open('Calendário pedagógico');
+    await expect(page.locator('#calendario')).toBeVisible();
+    await page.goBack();
+    await expect(page.locator('#bancoQuestoes')).toBeVisible();
+    await expect(page.locator('#bqBusca')).toHaveValue('Atletismo');
+    await expect(page.locator('#bqFiltroTipo')).toHaveValue('discursiva');
+    await expect(page.locator('[data-editar-questao="history-22"]')).toBeVisible();
+    expect(Math.abs((await page.evaluate(()=>scrollY))-top)).toBeLessThan(8);
+    await expect(nav.getByRole('button',{name:'Banco de questões'})).toHaveAttribute('aria-current','page');
+    await page.goForward();
+    await expect(page.locator('#calendario')).toBeVisible();
+    await open('Planos de aula');
+    await page.locator('#buscaPlanos').fill('Atletismo');
+    await page.locator('#listaPlanos').getByRole('button',{name:'Abrir',exact:true}).click();
+    await expect(page.locator('#painelResultado')).toBeVisible();
+    await page.goBack();
+    await expect(page.locator('#biblioteca')).toBeVisible();
+    await expect(page.locator('#buscaPlanos')).toHaveValue('Atletismo');
+    await page.goForward();
+    await expect(page.locator('#tituloMaterialUX')).toHaveText('Atletismo no ensino médio');
+    await expect(page.locator('#painelResultado')).toBeVisible();
+  }finally{
+    await context.close();
+    await new Promise(resolve=>server.close(resolve));
+  }
+});

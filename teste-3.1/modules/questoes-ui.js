@@ -242,3 +242,19 @@ window.addEventListener('pa-local-account-change',e=>{
  $('bqArquivoProva').replaceChildren();$('bqArquivoVersao').replaceChildren();
  $('bqArquivoAcoes').hidden=true;$('bqProvasStatus').textContent='';
 });
+
+const filtrosHistoricoBanco=['bqBusca','bqFiltroDisc','bqFiltroSerie','bqFiltroTipo','bqFiltroNivel'];
+window.addEventListener('pa-capture-question-list',e=>{
+ if(typeof e.detail?.receive!=='function')return;
+ e.detail.receive({filtros:filtrosHistoricoBanco.map(id=>$(id).value),favoritas:$('bqFavoritas').checked,limite});
+});
+window.addEventListener('pa-restore-question-list',e=>{
+ const salvo=e.detail;
+ if(!salvo||!Array.isArray(salvo.filtros))return;
+ filtrosHistoricoBanco.forEach((id,i)=>{
+  const el=$(id);el.value=salvo.filtros[i];
+  if(el instanceof HTMLSelectElement&&el.selectedIndex<0)el.selectedIndex=0;
+ });
+ $('bqFavoritas').checked=!!salvo.favoritas;
+ limite=salvo.limite;render();
+});
