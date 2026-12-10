@@ -265,12 +265,30 @@ export function mountSessionDialog(trigger){
     const input=document.createElement(options[key]?'select':'input');if(options[key])for(const value of options[key])input.append(new Option(value,value));else input.maxLength=300;
     if(typeof prefs[key]==='string'&&(!options[key]||options[key].includes(prefs[key])))input.value=prefs[key];input.disabled=busy;fields[key]=input;row.append(input);form.append(row);
    }
+   let logo=typeof prefs.logo==='string'&&/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(prefs.logo)?prefs.logo:'';
+   const preview=document.createElement('img');preview.alt='Logotipo individual';preview.style.cssText='max-width:120px;max-height:90px;object-fit:contain';
+   const showLogo=()=>{preview.hidden=!logo;if(logo)preview.src=logo;else preview.removeAttribute('src');};showLogo();
+   const upload=document.createElement('input');upload.type='file';upload.accept='image/png,image/jpeg';upload.setAttribute('aria-label','Logotipo individual');upload.disabled=busy;
+   const remove=document.createElement('button');remove.type='button';remove.textContent='Remover logotipo';remove.disabled=busy;
+   const logoStatus=document.createElement('p');logoStatus.setAttribute('role','status');let generation=0;
+   upload.onchange=async()=>{const ticket=++generation,f=upload.files[0];if(!f)return;
+    if(!['image/png','image/jpeg'].includes(f.type)||f.size>512*1024){logoStatus.textContent='Selecione PNG ou JPEG de até 512 KB.';upload.value='';return;}
+    save.disabled=true;
+    try{const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(f);});
+     const img=new Image();img.src=data;await img.decode();
+     if(ticket!==generation||account!==owner)return;
+     logo=data;showLogo();logoStatus.textContent='Logotipo preparado. Salve as preferências para confirmar.';
+    }catch{if(ticket===generation)logoStatus.textContent='Imagem inválida.';}
+    finally{if(ticket===generation)save.disabled=busy||!navigator.locks;}
+   };
+   remove.onclick=()=>{generation++;logo='';upload.value='';showLogo();save.disabled=busy||!navigator.locks;logoStatus.textContent='Remoção preparada. Salve as preferências para confirmar.';};
+   form.append(preview,upload,remove,logoStatus);
    const save=document.createElement('button');save.type='button';save.textContent='Salvar preferências individuais';save.disabled=busy||!navigator.locks;form.append(save);
    save.onclick=()=>{const values=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value]));action(async()=>{
     if(account!==owner||!navigator.locks)return;
     await navigator.locks.request('planejaaula-local-import',()=>{
      if(account!==owner||owner.list('settings').find(r=>r.id==='documento')?.value!==before?.value)throw Error('Preferências alteradas');
-     owner.put('settings',{id:'documento',value:JSON.stringify({...values,logo:typeof prefs.logo==='string'?prefs.logo:''})});
+     owner.put('settings',{id:'documento',value:JSON.stringify({...values,logo})});
     });
     if(account===owner)find('status').textContent='Preferências individuais salvas neste dispositivo.';
    });};
