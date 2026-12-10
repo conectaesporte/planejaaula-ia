@@ -1,18 +1,30 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{uid}/materials/{id} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid;
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid;
     }
-    match /users/{uid}/questions/{id} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+    function validRecord(id) {
+      let r = request.resource.data;
+      return r.keys().hasAll(['schemaVersion', 'data', 'updatedAt'])
+        && r.keys().hasOnly(['schemaVersion', 'data', 'updatedAt'])
+        && r.schemaVersion == 1
+        && r.data is map
+        && r.data.id is string
+        && r.data.id == id
+        && r.updatedAt == request.time;
     }
-    match /users/{uid}/agenda/{id} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
-    }
-    match /users/{uid}/settings/{id} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+    match /users/{uid}/{collection}/{id} {
+      allow get: if owner(uid) && collection in ['materials','questions','agenda','settings'];
+      allow list: if owner(uid) && collection in ['materials','questions','agenda','settings']
+        && request.query.limit <= 100;
+      allow create: if owner(uid) && collection in ['materials','questions','agenda','settings']
+        && validRecord(id)
+        && (collection != 'materials' || (request.resource.data.data.html is string
+          && request.resource.data.data.dados is map));
+      // The current cloud adapter only creates records. Updates and deletes
+      // remain denied until conflict resolution and deletion are validated.
+      allow update, delete: if false;
     }
   }
 }
