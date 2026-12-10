@@ -17,6 +17,10 @@ test('Beta update keeps a saved plan and replaces only its old cache', async ({ 
   let updated = false;
   const server = http.createServer((req, res) => {
     const pathname = new URL(req.url, 'http://localhost').pathname;
+    if (pathname === '/qa-status') {
+      res.writeHead(200, { 'Content-Type': 'text/html' }).end('<title>Beta update test</title>');
+      return;
+    }
     const file = pathname.slice('/teste-3.1/'.length) || 'index.html';
     const target = path.resolve(folder, file);
     if (!pathname.startsWith('/teste-3.1/') || !target.startsWith(folder + path.sep) ||
@@ -48,6 +52,12 @@ test('Beta update keeps a saved plan and replaces only its old cache', async ({ 
     await oldPage.close();
 
     const newPage = await context.newPage();
+    await newPage.goto(new URL('/qa-status', base).href);
+    await newPage.waitForFunction(async scope => {
+      const registration = await navigator.serviceWorker.getRegistration(scope);
+      return registration?.active?.state === 'activated' && !registration.waiting &&
+        !(await caches.has('planejaaula-beta31-offline-v23'));
+    }, base);
     await newPage.goto(base, { waitUntil: 'domcontentloaded' });
     await newPage.waitForFunction(() => navigator.serviceWorker.controller);
     const release = JSON.parse(fs.readFileSync(path.join(folder, 'release.json'), 'utf8'));
