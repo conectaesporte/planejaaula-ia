@@ -56,7 +56,11 @@ export function mountSessionDialog(trigger){
    const assessment=session.record.dados?.modo==='avaliacao',destino=assessment?exportTarget.value:undefined;
    if(assessment&&!destino){privateStatus.textContent='Selecione a versão da avaliação.';return;}
    if(!confirm('Exportar o conteúdo atual do editor, inclusive alterações ainda não salvas?'))return;
-   window.dispatchEvent(new CustomEvent('pa-export-account-material',{detail:{record:{...session.record,html:safeMarkup(privateText.innerHTML)},destino,word}}));
+   if(!account||session.owner!==account)return;
+   let prefs=null;
+   try{const saved=account.list('settings').find(r=>r.id==='documento');if(saved)prefs=JSON.parse(saved.value);}
+   catch{privateStatus.textContent='Preferências individuais indisponíveis. Exportação cancelada.';return;}
+   window.dispatchEvent(new CustomEvent('pa-export-account-material',{detail:{record:{...session.record,html:safeMarkup(privateText.innerHTML)},destino,word,prefs}}));
   };
  }
  privateEditor.append(exportBar);
@@ -77,7 +81,7 @@ export function mountSessionDialog(trigger){
   const {record,save,receive}=e.detail||{};
   if(typeof receive!=='function'||typeof save!=='function'||typeof record?.html!=='string')return;
   closePrivate();privateText.innerHTML=safeMarkup(record.html);
-  privateSession={record,save,initial:safeMarkup(privateText.innerHTML)};exportTarget.hidden=record.dados?.modo!=='avaliacao';exportTarget.value='';
+  privateSession={record,save,owner:account,initial:safeMarkup(privateText.innerHTML)};exportTarget.hidden=record.dados?.modo!=='avaliacao';exportTarget.value='';
   privateEditor.showModal();receive(true);
  });
  privateSave.onclick=async()=>{
