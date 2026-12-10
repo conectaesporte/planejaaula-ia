@@ -725,7 +725,7 @@ test('The redesigned dashboard keeps its actions usable on desktop and narrow mo
     const page=await context.newPage();
     await page.goto(base);
     const dashboard=page.locator('#dashboard');
-    const hero=dashboard.getByRole('region',{name:'Seu planejamento'});
+    const hero=dashboard.getByRole('region',{name:'Seu planejamento',exact:true});
     const progress=dashboard.getByRole('region',{name:'Aulas neste mês'});
     const create=hero.getByRole('button',{name:'+ Criar material',exact:true});
     await expect(create).toBeVisible();
