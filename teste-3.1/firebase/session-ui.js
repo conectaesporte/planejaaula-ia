@@ -119,7 +119,16 @@ export function mountSessionDialog(trigger){
   const q=createOfflineQueue({uid:user.uid});try{if(q.list().some(e=>e.collection==='materials'&&e.record.id===current.id))throw Error('Já na fila');q.enqueue({collection:'materials',record:current,token:crypto.randomUUID()});}finally{q.close();}
  });
  if(account===owner)find('status').textContent='Cópia adicionada à fila local.';
-});li.append(view,download,rename,remove,enqueue);
+});const edit=document.createElement('button');edit.type='button';edit.textContent='Editar cópia no editor';edit.disabled=busy;
+ edit.onclick=()=>{
+  if(account!==owner||busy)return;
+  const current=owner.list('materials').find(r=>r.id===record.id);
+  if(!current||!confirm('Criar uma nova cópia na biblioteca compartilhada deste navegador e abrir no editor? Outros usuários deste navegador poderão acessar essa cópia. O original da conta será preservado.'))return;
+  let opened=false;
+  window.dispatchEvent(new CustomEvent('pa-open-account-copy',{detail:{record:current,receive:value=>{opened=value===true;}}}));
+  if(opened)dialog.close();else find('status').textContent='Não foi possível confirmar a abertura da cópia. Confira a biblioteca principal.';
+ };
+ li.append(view,edit,download,rename,remove,enqueue);
  if(typeof record.localRevisionOf==='string'&&record.localRevisionOf!==record.id){
   const label=document.createElement('small');label.textContent=' Histórico local'+(record.localRevisionAt?' — '+String(record.localRevisionAt):'');li.append(label);
   const restore=document.createElement('button');restore.type='button';restore.textContent='Restaurar versão';restore.disabled=busy;
