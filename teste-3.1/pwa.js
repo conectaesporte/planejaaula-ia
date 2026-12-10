@@ -56,3 +56,32 @@
   };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
+
+
+/* Beta 3.2.3 — synchronize quick navigation with existing panels */
+(()=>{
+  const init=()=>{
+    const nav=document.getElementById('paMobileNav');
+    if(!nav)return;
+    const buttons=Array.from(nav.querySelectorAll('button'));
+    if(buttons.length!==5)return;
+    const style=document.createElement('style');
+    style.textContent='#paMobileNav button[aria-current="page"],#paMobileNav button[aria-pressed="true"]{background:#6366f122;color:var(--primary,#4f46e5);font-weight:700}';
+    document.head.append(style);
+    const dialog=document.getElementById('criarUX');
+    buttons[2].setAttribute('aria-haspopup','dialog');
+    const sync=()=>{
+      const current=document.querySelector('.sidebar [data-nav][aria-current="page"]')?.dataset.nav;
+      const library=document.getElementById('biblioteca');
+      const index=current==='inicio'?0:current==='calendario'?3:current==='biblioteca'||(library&&!library.hidden&&['plano','avaliacao'].includes(current))?1:-1;
+      buttons.forEach((b,i)=>{if(i===index)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+      buttons[2].setAttribute('aria-pressed',String(!!dialog?.open));
+    };
+    const observer=new MutationObserver(sync);
+    const sidebar=document.querySelector('.sidebar');
+    if(sidebar)observer.observe(sidebar,{subtree:true,attributes:true,attributeFilter:['aria-current']});
+    for(const id of ['biblioteca','criarUX']){const el=document.getElementById(id);if(el)observer.observe(el,{attributes:true,attributeFilter:['hidden','open']})}
+    sync();
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
