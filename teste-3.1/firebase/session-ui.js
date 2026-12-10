@@ -61,9 +61,29 @@ export function mountSessionDialog(trigger){
   find('preferences').hidden=!account;find('preference-records').replaceChildren();find('preferences-status').textContent='';find('copy-preferences').disabled=busy;
   if(!account)return;
   try{
-   const ids=new Set(account.list('settings').map(r=>r.id));
-   for(const [id,[key,label]] of Object.entries(preferences)){const li=document.createElement('li');li.textContent=label+': '+(ids.has(id)?'cópia salva':'não copiado');find('preference-records').append(li);}
-   find('preferences-status').textContent='Cópias locais; ainda não aplicadas ao painel.';
+   const owner=account, saved=new Map(owner.list('settings').map(r=>[r.id,r]));
+   for(const [id,[key,label]] of Object.entries(preferences)){
+    const li=document.createElement('li'), record=saved.get(id);li.textContent=label+': '+(record?'cópia salva':'não copiado');
+    if(record&&typeof record.value==='string'){
+     const b=document.createElement('button');b.type='button';b.textContent='Restaurar no dispositivo';b.disabled=busy;
+     b.onclick=()=>action(async()=>{
+      if(account!==owner||!navigator.locks)throw Error('Sessão ou bloqueio indisponível');
+      const before=localStorage.getItem(key);
+      if(before===record.value){find('status').textContent='Preferência já corresponde à cópia.';return;}
+      if(!confirm('Restaurar '+label+'? A configuração atual deste navegador será substituída. A alteração poderá exigir reabrir o aplicativo.'))return;
+      await navigator.locks.request('planejaaula-local-import',()=>{
+       if(account!==owner||localStorage.getItem(key)!==before||owner.list('settings').find(r=>r.id===id)?.value!==record.value)throw Error('Dados alterados');
+       const backupKey='planejaaula-preference-backup-v1:'+encodeURIComponent(user.uid)+':'+id;
+       localStorage.setItem(backupKey,JSON.stringify({value:before,at:new Date().toISOString()}));
+       localStorage.setItem(key,record.value);
+      });
+      if(account===owner)find('status').textContent='Preferência restaurada no armazenamento local. Reabra o aplicativo para aplicar, se necessário.';
+     });
+     li.append(' ',b);
+    }
+    find('preference-records').append(li);
+   }
+   find('preferences-status').textContent='Cópias locais. Restauração manual altera as preferências compartilhadas deste navegador; não há troca automática por conta.';
   }catch{find('preferences-status').textContent='Não foi possível ler preferências.';}
  }
  function changeUser(value){find("planning-search").value="";find("planning-preview").textContent="";find("question-search").value="";find("question-preview").textContent="";account?.close();account=null;user=value;find("records").replaceChildren();if(value)account=createAccountStorage({uid:value.uid});}
