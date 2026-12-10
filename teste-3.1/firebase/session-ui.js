@@ -62,22 +62,23 @@ export function mountSessionDialog(trigger){
   });
  };
  find('save-editor').onclick=()=>action(async()=>{
-  const owner=account;if(!owner||!navigator.locks)return;
+  const owner=account;if(!owner)return;
+  if(!navigator.locks){find('status').textContent='Este navegador não oferece o bloqueio necessário para salvar com segurança. Use um navegador compatível.';return;}
   let snapshot=null;
   window.dispatchEvent(new CustomEvent('pa-request-editor-material',{detail:{receive:value=>{snapshot=value;}}}));
   if(!snapshot||snapshot.id==null){find('status').textContent='Abra ou gere um material no editor primeiro.';return;}
   const record={...snapshot,id:String(snapshot.id)};
   if(!confirm('Salvar o material aberto na sua conta? Confirme que este conteúdo pertence a você. A biblioteca original será preservada.'))return;
-  await navigator.locks.request('planejaaula-local-import',()=>{
+  const saved=await navigator.locks.request('planejaaula-local-import',()=>{
    if(account!==owner)throw Error('Sessão alterada');
-   if(owner.list('materials').some(r=>r.id===record.id))throw Error('Material já existe nesta conta; nenhuma versão substituída.');
-   owner.put('materials',record);
+   if(owner.list('materials').some(r=>r.id===record.id)){find('status').textContent='Material já existe nesta conta. Nenhuma versão foi substituída.';return false;}
+   owner.put('materials',record);return true;
   });
-  if(account===owner)find('status').textContent='Material do editor salvo na biblioteca individual.';
+  if(saved&&account===owner)find('status').textContent='Material do editor salvo na biblioteca individual.';
  });
  function library(){
   refreshMaterialSelect();
-  find("library").hidden=!account;find("records").replaceChildren();find("material-preview").textContent="";find("library-status").textContent="";find("copy").disabled=busy;
+  find("library").hidden=!account;find("records").replaceChildren();find("material-preview").textContent="";find("library-status").textContent="";find("copy").disabled=busy;find("save-editor").disabled=busy||!account;
   if(!account)return;
   try{const records=account.list("materials");find("library-status").textContent=records.length+" materiais nesta conta.";for(const record of records){const li=document.createElement("li");const title=String(record.tituloIndividual||record.dados?.conteudo||record.titulo||record.title||record.nome||record.id);li.textContent=title+' ';const owner=account;const view=document.createElement('button');view.type='button';view.textContent='Consultar';view.onclick=()=>{if(account!==owner)return;const current=owner.list('materials').find(r=>r.id===record.id);if(!current)return;find('material-preview').textContent=JSON.stringify(current,null,2);};const download=document.createElement('button');download.type='button';download.textContent='Baixar JSON';download.onclick=()=>{if(account!==owner)return;const current=owner.list('materials').find(r=>r.id===record.id);if(!current||!confirm('Baixar uma cópia deste material para este dispositivo?'))return;const url=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='material-'+String(current.id).replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,80)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};const rename=document.createElement('button');rename.type='button';rename.textContent='Renomear cópia';rename.disabled=busy;rename.onclick=()=>action(async()=>{
  if(account!==owner||!navigator.locks)throw Error('Sessão indisponível');
