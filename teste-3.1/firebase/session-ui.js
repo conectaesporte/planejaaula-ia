@@ -94,7 +94,7 @@ export function mountSessionDialog(trigger){
   catch{if(privateSession===session)privateStatus.textContent='Não foi possível salvar. Verifique a sessão ou conflito de versões.';}
   finally{if(privateSession===session){privateText.contentEditable='true';privateSave.disabled=false;}}
  };
- let api,user=null,busy=false,loading=false,account=null;
+ let api,user=null,busy=false,loading=false,account=null,sessionReady=false;
  function refreshMaterialSelect(){
   const select=find('material-select');select.replaceChildren(new Option('Selecione um material',''));find('copy-selected').disabled=true;
   if(!account)return;
@@ -407,14 +407,14 @@ export function mountSessionDialog(trigger){
   find('login').hidden=!!user;find('login').disabled=!api||busy;
   find('logout').hidden=!user;find('logout').disabled=busy;library();questions();planning();renderPreferences();renderSync();
  }
- async function open(){
-  if(!dialog.open)dialog.showModal();
+ async function open(show=true){
+  if(show&&!dialog.open)dialog.showModal();
   if(api){render();return;}
   if(loading)return;
   loading=true;find('status').textContent='Preparando autenticação…';
   try{
    api=await prepareAuth({enabled:true});
-   api.subscribe(value=>{changeUser(value);find('status').textContent=user?'Conta conectada. Sincronização desativada.':'Nenhuma conta conectada.';render();},()=>{changeUser(null);find('status').textContent='Não foi possível verificar a sessão. Acesso individual encerrado.';render();});
+   api.subscribe(value=>{sessionReady=true;changeUser(value);find('status').textContent=user?'Conta conectada. Sincronização desativada.':'Nenhuma conta conectada.';render();},()=>{sessionReady=false;changeUser(null);find('status').textContent='Não foi possível verificar a sessão. Acesso individual encerrado.';render();});
   }catch{find('status').textContent='Autenticação indisponível. Feche e tente novamente.';}
   finally{loading=false;render();}
  }
@@ -430,9 +430,11 @@ export function mountSessionDialog(trigger){
  find('planning-search').oninput=deferredSearch(planning);
  find('planning-export').onclick=()=>{const owner=account;if(!owner)return;try{if(!confirm('Exportar cópia local da agenda e turmas desta conta?')||account!==owner)return;const saved=owner.list('settings').find(r=>r.id==='turmas');const data={agenda:owner.list('agenda'),turmas:saved?JSON.parse(saved.value):[]};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='agenda-turmas.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch{find('planning-status').textContent='Não foi possível exportar.';}};
  find('question-search').oninput=deferredSearch(questions);
- trigger.onclick=open;
+ trigger.onclick=()=>open();
  window.addEventListener('pa-bind-new-material',e=>{
-  if(!account||typeof e.detail?.receive!=='function')return;
+  if(typeof e.detail?.receive!=='function')return;
+  if(!sessionReady){e.detail.receive(async()=>{throw Error('Sessão ainda não verificada');});return;}
+  if(!account)return;
   const owner=account;let expected=null;
   e.detail.receive(async item=>{
    if(account!==owner||!navigator.locks)throw Error('Sessão ou bloqueio indisponível');
@@ -526,4 +528,5 @@ export function mountSessionDialog(trigger){
  });
  find('close').onclick=()=>dialog.close();
  render();
+ open(false);
 }
