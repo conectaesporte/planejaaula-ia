@@ -471,6 +471,12 @@ export function mountSessionDialog(trigger){
   const detail=event.detail;
   if(detail&&typeof detail==='object')detail.resultado=saveAccountQuestion(detail.questao);
  });
+ window.addEventListener('pa-read-account-questions',event=>{
+  if(typeof event.detail?.receive!=='function')return;
+  if(!account){event.detail.receive(null);return;}
+  try{event.detail.receive(account.list('questions'));}
+  catch{event.detail.receive(undefined);}
+ });
  trigger.onclick=()=>open();
  window.addEventListener('pa-bind-new-material',e=>{
   if(typeof e.detail?.receive!=='function')return;

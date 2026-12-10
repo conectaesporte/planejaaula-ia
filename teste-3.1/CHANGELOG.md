@@ -1,5 +1,10 @@
 # Histórico da Beta
 
+## 3.4.4
+
+- O montador de avaliações aceita questões salvas na conta e questões do banco local.
+- A troca de conta remove as questões da sessão anterior da montagem e invalida seus cadernos.
+
 ## 3.4.3
 
 - Cópia individual de questões para a biblioteca local da conta conectada.

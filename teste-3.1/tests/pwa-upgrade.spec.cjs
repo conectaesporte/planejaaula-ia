@@ -98,7 +98,9 @@ test('Question copies appear only in the selected local account', async ({ brows
     const page = await context.newPage();
     await page.goto(base);
     const question = { id: 'qa-question', disciplina: 'Educação Física', serie: '2º ano',
-      conteudo: 'Atletismo', tipo: 'discursiva', origem: 'manual',
+      conteudo: 'Atletismo', tipo: 'objetiva', origem: 'manual',
+      alternativas: [{ id: 'qa-wrong', texto: 'Distrator fictício' }, { id: 'qa-correct', texto: 'Alternativa correta fictícia' }],
+      respostaCorreta: 'qa-correct',
       enunciado: 'Questão fictícia de atletismo', atualizado: '2026-12-10T00:00:00Z' };
     await page.evaluate(async item => {
       const { abrirBanco, salvar } = await import('./modules/questoes-db.js');
@@ -139,6 +141,43 @@ test('Question copies appear only in the selected local account', async ({ brows
     await expect(copied).toHaveCount(1);
     await page.getByRole('button', { name: 'Fechar', exact: true }).click();
     await expect(page.getByRole('heading', { name: question.enunciado })).toBeVisible();
+
+    await page.locator('#bqMontar').click();
+    await page.locator('#bqProvaAcervo').getByRole('checkbox', { name: /Questão fictícia/ }).check();
+    await page.getByLabel('Acervo', { exact: true }).selectOption('conta');
+    await page.locator('#bqProvaAcervo').getByRole('checkbox', { name: /Questão fictícia/ }).check();
+    await expect(page.locator('#bqProvaOrdem').getByRole('button', { name: 'Remover' })).toHaveCount(1);
+    await page.getByLabel('Quantidade de cadernos').selectOption('2');
+    await page.getByLabel(/Embaralhar alternativas/).check();
+    page.once('dialog', dialog => dialog.accept());
+    await page.getByRole('button', { name: 'Preparar cadernos' }).click();
+    await page.getByLabel('Caderno', { exact: true }).selectOption('1');
+    await page.evaluate(() => {
+      const open = window.open;
+      window.open = (...args) => {
+        const popup = open(...args);
+        if (popup) popup.print = () => {};
+        return popup;
+      };
+    });
+    const studentPopup = page.waitForEvent('popup');
+    await page.getByRole('button', { name: 'Imprimir prova do estudante' }).click();
+    const student = await studentPopup;
+    const studentAlternative = student.getByText(/^[A-E]\) Alternativa correta fictícia$/);
+    await expect(studentAlternative).toBeVisible();
+    const letter = (await studentAlternative.textContent())[0];
+    await expect(student.getByText(/^Resposta:/)).toHaveCount(0);
+    await student.close();
+
+    const teacherPopup = page.waitForEvent('popup');
+    await page.getByRole('button', { name: 'Imprimir gabarito' }).click();
+    const teacher = await teacherPopup;
+    await expect(teacher.getByText('Resposta: '+letter, { exact: true })).toBeVisible();
+    await teacher.close();
+
+    await switchAccount('qa-account-b');
+    await expect(page.locator('#bqProvaOrdem').getByRole('button', { name: 'Remover' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Imprimir gabarito' })).toBeDisabled();
   } finally {
     await context.close();
     await new Promise(resolve => server.close(resolve));
