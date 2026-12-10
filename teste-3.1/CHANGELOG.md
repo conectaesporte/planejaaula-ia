@@ -1,5 +1,10 @@
 # Histórico da Beta
 
+## 3.4.14
+
+- Nova identidade visual da interface padrão e painel inicial reorganizado para computador e celular.
+- Criação, rascunho, atalhos, agenda e materiais recentes ganham posições distintas na tela.
+
 ## 3.4.13
 
 - Exportação local de materiais, questões, provas montadas e rascunho.

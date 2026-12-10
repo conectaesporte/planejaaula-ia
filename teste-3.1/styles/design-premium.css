@@ -115,3 +115,134 @@ dialog { max-width:calc(100vw - 24px); max-height:85dvh; }
  .sidebar .nav button[aria-current=page] { border:2px solid Highlight; }
 }
 }
+
+
+/* Workspace visual identity. Atelier choices continue to supply their own palette and art. */
+@media screen {
+ :root:is(:not([data-arte]),[data-arte=""]):not([data-disciplinar="sim"]) {
+   --primary:#087568; --focus:#007b72; --accent:#087568; --link:#076459;
+   --background:#f1f4ef; --surface:#fffefa; --soft:#e9f4ed;
+   --dark:#112c2c; --muted:#536766; --border:#d5e0d9;
+   --nav-surface:#102827; --nav-text:#d2e4de;
+ }
+ :root[data-tema="escuro"]:is(:not([data-arte]),[data-arte=""]):not([data-disciplinar="sim"]) {
+   --primary:#087568; --focus:#83ddc2; --accent:#83ddc2; --link:#9ce0cb;
+   --background:#0e1c1c; --surface:#162928; --soft:#203938;
+   --dark:#e6f1eb; --muted:#aec7bf; --border:#38534e;
+   --nav-surface:#0e2423; --nav-text:#d2e4de;
+ }
+ body > header { background:var(--surface); border-color:var(--border); }
+ body > header .brand h1 { letter-spacing:-.055em; }
+ body > header button.secondary { border-radius:10px; }
+ :root:is(:not([data-arte]),[data-arte=""]):not([data-disciplinar="sim"]) body > header .logo {
+   background:#0b675e; color:#e7fff4; border-radius:11px;
+ }
+ #paSidebar .nav button { border-radius:10px; min-height:42px; }
+ :root:is(:not([data-arte]),[data-arte=""]):not([data-disciplinar="sim"]) #paSidebar .nav button[aria-current="page"] {
+   background:#1d403a; color:#eefff8; box-shadow:inset 3px 0 #8fe1c2;
+ }
+ #dashboard {
+   padding:0; border:0; background:transparent; min-height:0;
+ }
+ #dashboard .pa-dashboard-grid {
+   display:grid; grid-template-columns:minmax(0,1.9fr) minmax(260px,1fr); gap:18px;
+   grid-template-areas:"hero progress" "draft draft" "quick upcoming" "metrics metrics" "recent classes";
+ }
+ #dashboard .premium-welcome {
+   grid-area:hero; display:flex; align-items:center; isolation:isolate;
+   min-height:215px; margin:0; padding:clamp(24px,3.7vw,46px); border-radius:22px;
+   box-shadow:0 12px 26px #123c3526;
+ }
+ :root:is(:not([data-arte]),[data-arte=""]):not([data-disciplinar="sim"]):not([data-intensidade="sem"]) #dashboard .premium-welcome {
+   background:linear-gradient(116deg,#0f2827 8%,#103d36 65%,#18564b);
+ }
+ :root:is(:not([data-arte]),[data-arte=""]):not([data-disciplinar="sim"]):not([data-intensidade="sem"]) #dashboard .premium-welcome::after {
+   content:""; position:absolute; inset:0 0 0 auto; width:51%; z-index:-1; pointer-events:none;
+   background:
+    radial-gradient(circle at 105% 100%,transparent 0 34%,#94ebc837 34.3% 34.8%,transparent 35% 44%,#94ebc830 44.3% 44.7%,transparent 45% 53%,#94ebc827 53.3% 53.7%,transparent 54% 62%,#94ebc822 62.3% 62.7%,transparent 63%),
+    radial-gradient(circle,#c5f7df46 1px,transparent 1.2px) right top / 16px 16px;
+   mask-image:linear-gradient(90deg,transparent,#000 65%);
+ }
+ #dashboard .pa-hero-content { width:100%; max-width:600px; }
+ #dashboard #dashData { margin:0 0 10px; color:#e4f1ec; font-size:13px; font-weight:650; line-height:1.5; }
+ #dashboard #dashSaudacao { margin:0 0 23px; font-size:clamp(30px,4vw,52px); line-height:1.04; letter-spacing:-.062em; }
+ #dashboard .premium-actions { align-items:stretch; }
+ #dashboard .premium-actions button { min-height:44px; border-radius:10px; }
+ :root:is(:not([data-arte]),[data-arte=""]):not([data-disciplinar="sim"]) #dashboard .premium-actions .primary {
+   background:#c6f6df; color:#11362e;
+ }
+ #dashboard #rascunhoInicio {
+   grid-area:draft; margin:0; padding:16px 20px; border-radius:14px;
+   background:var(--soft); border:1px solid var(--border); color:var(--dark);
+ }
+ #dashboard #rascunhoInicio[hidden] { display:none!important; }
+ #dashboard .pa-dashboard-grid:not(:has(#rascunhoInicio:not([hidden]))) {
+   grid-template-areas:"hero progress" "quick upcoming" "metrics metrics" "recent classes";
+ }
+ #dashboard .dash-bloco {
+   display:flex; flex-direction:column; gap:10px; padding:20px; border:1px solid var(--border);
+   border-radius:18px; background:var(--surface); color:var(--dark);
+ }
+ #dashboard .dash-bloco h3,#dashboard .pa-section-heading,#dashboard .pa-quick h3 {
+   margin:0; font-size:16px; font-weight:730; letter-spacing:-.025em;
+ }
+ #dashboard .dash-bloco button.secondary { align-self:start; margin-top:auto; min-height:44px; }
+ #dashboard .pa-progress { grid-area:progress; justify-content:center; gap:10px; }
+ #dashboard #dashProgresso { font-size:clamp(17px,2vw,24px); font-weight:750; letter-spacing:-.04em; }
+ #dashboard .dash-barra { margin:0; background:var(--soft); }
+ #dashboard #dashBarra { background:var(--accent); }
+ #dashboard #dashResumo { margin:0; color:var(--muted); }
+ #dashboard .pa-upcoming { grid-area:upcoming; }
+ #dashboard .pa-recent { grid-area:recent; }
+ #dashboard .pa-classes { grid-area:classes; }
+ #dashboard .dash-bloco p { font-size:13px; line-height:1.45; }
+ #dashboard .dash-bloco >div>p { margin:0; color:var(--muted); }
+ #dashboard .dash-item { border-color:var(--border); padding:11px 2px; }
+ #dashboard .dash-item small { color:var(--muted); }
+ #dashboard .pa-quick { grid-area:quick; display:flex; flex-direction:column; margin:0; gap:10px; }
+ #dashboard .pa-quick-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; flex:1; }
+ #dashboard .pa-quick-item {
+   display:grid; grid-template-columns:42px minmax(0,1fr) auto; align-items:center; min-height:84px;
+   padding:12px; border-radius:14px; gap:9px; background:var(--surface); border-color:var(--border);
+   color:var(--dark); box-shadow:0 2px 5px #15322c08;
+ }
+ #dashboard .pa-quick-item:hover { background:var(--soft); border-color:var(--focus); }
+ #dashboard .pa-quick-num { width:42px; height:42px; border-radius:11px; background:var(--soft); }
+ #dashboard .pa-quick-item >span:last-child { color:var(--link); }
+ #dashboard .pa-metrics { grid-area:metrics; padding:16px; border:1px solid var(--border); background:var(--surface); border-radius:18px; }
+ #dashboard #dashIndicadores { grid-template-columns:repeat(6,minmax(0,1fr)); gap:7px; margin:10px 0 0; }
+ #dashboard .dash-kpi {
+   display:grid; grid-template-rows:auto auto; gap:4px; padding:10px;
+   background:var(--soft); border-color:transparent; border-radius:10px;
+ }
+ #dashboard .dash-kpi strong { grid-row:1; color:var(--link); font-size:24px; }
+ #dashboard .dash-kpi span { font-size:12px; line-height:1.3; font-weight:650; }
+ #dashboard .dash-kpi small { display:none; }
+ #dashboard .dash-kpi:hover { border-color:var(--focus); }
+ @media(max-width:1000px) {
+   #dashboard #dashIndicadores { grid-template-columns:repeat(3,minmax(0,1fr)); }
+   #dashboard .pa-quick-item { grid-template-columns:38px minmax(0,1fr); }
+   #dashboard .pa-quick-item >span:last-child { display:none; }
+   #dashboard .pa-quick-num { width:38px; height:38px; }
+ }
+ @media(max-width:850px) {
+   #dashboard .pa-dashboard-grid { grid-template-columns:minmax(0,1fr) minmax(225px,.8fr); }
+ }
+ @media(max-width:700px) {
+   #dashboard .pa-dashboard-grid { grid-template-columns:minmax(0,1fr); gap:12px;
+    grid-template-areas:"hero" "draft" "quick" "upcoming" "progress" "metrics" "recent" "classes"; }
+   #dashboard .pa-dashboard-grid:not(:has(#rascunhoInicio:not([hidden]))) {
+    grid-template-areas:"hero" "quick" "upcoming" "progress" "metrics" "recent" "classes";
+   }
+   #dashboard .premium-welcome { min-height:0; padding:22px!important; border-radius:16px; }
+   #dashboard #dashSaudacao { font-size:clamp(27px,8vw,39px)!important; margin-bottom:17px; }
+   #dashboard .premium-actions { flex-direction:row; flex-wrap:wrap; }
+   #dashboard .premium-actions button { padding:9px 12px; font-size:13px; }
+   #dashboard .pa-quick-item { min-height:89px; padding:10px; gap:7px; }
+   #dashboard .dash-bloco,#dashboard .pa-metrics { padding:14px; border-radius:14px; }
+ }
+ @media(max-width:360px) {
+   #dashboard .pa-quick-item { grid-template-columns:minmax(0,1fr); align-content:start; }
+   #dashboard .pa-quick-num { width:30px; height:30px; }
+ }
+}

@@ -717,3 +717,32 @@ test('An account backup restores only into the matching local account', async ({
     await new Promise(resolve=>server.close(resolve));
   }
 });
+
+test('The redesigned dashboard keeps its actions usable on desktop and narrow mobile', async ({ browser }) => {
+  const {server,base}=await serveBeta();
+  const context=await browser.newContext({viewport:{width:1280,height:900},serviceWorkers:'block'});
+  try{
+    const page=await context.newPage();
+    await page.goto(base);
+    const dashboard=page.locator('#dashboard');
+    const hero=dashboard.getByRole('region',{name:'Seu planejamento'});
+    const progress=dashboard.getByRole('region',{name:'Aulas neste mês'});
+    const create=hero.getByRole('button',{name:'+ Criar material',exact:true});
+    await expect(create).toBeVisible();
+    const left=await hero.boundingBox(),right=await progress.boundingBox();
+    expect(right.x).toBeGreaterThan(left.x+left.width);
+    expect(Math.abs(right.y-left.y)).toBeLessThan(2);
+    await page.setViewportSize({width:360,height:780});
+    const quick=dashboard.getByRole('region',{name:'Acesso rápido'});
+    expect((await quick.boundingBox()).y).toBeLessThan((await progress.boundingBox()).y);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    const theme=page.locator('#temaUX');
+    await theme.click();
+    await expect(page.locator('html')).toHaveAttribute('data-tema','escuro');
+    await create.click();
+    await expect(page.getByRole('dialog',{name:'Criar material'})).toBeVisible();
+  }finally{
+    await context.close();
+    await new Promise(resolve=>server.close(resolve));
+  }
+});
