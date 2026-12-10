@@ -112,7 +112,25 @@ export function mountSessionDialog(trigger){
   const q=createOfflineQueue({uid:user.uid});try{if(q.list().some(e=>e.collection==='materials'&&e.record.id===current.id))throw Error('Já na fila');q.enqueue({collection:'materials',record:current,token:crypto.randomUUID()});}finally{q.close();}
  });
  if(account===owner)find('status').textContent='Cópia adicionada à fila local.';
-});li.append(view,download,rename,remove,enqueue);find("records").append(li);}}catch{find("library-status").textContent="Não foi possível ler os materiais locais.";}
+});li.append(view,download,rename,remove,enqueue);
+ if(typeof record.localRevisionOf==='string'&&record.localRevisionOf!==record.id){
+  const label=document.createElement('small');label.textContent=' Histórico local'+(record.localRevisionAt?' — '+String(record.localRevisionAt):'');li.append(label);
+  const restore=document.createElement('button');restore.type='button';restore.textContent='Restaurar versão';restore.disabled=busy;
+  restore.onclick=()=>action(async()=>{
+   if(account!==owner||!navigator.locks)throw Error('Sessão indisponível');
+   const all=owner.list('materials'),revision=all.find(r=>r.id===record.id),target=all.find(r=>r.id===record.localRevisionOf);
+   if(!revision||revision.localRevisionOf!==record.localRevisionOf||!target||target.localRevisionOf){find('status').textContent='Material original indisponível. O histórico permanece preservado.';return;}
+   const expected=JSON.stringify(target),revisionSnapshot=JSON.stringify(revision);
+   if(!confirm('Restaurar esta versão na biblioteca individual? A versão atual também será preservada. Nenhum envio à nuvem será realizado.'))return;
+   await navigator.locks.request('planejaaula-local-import',()=>{
+    if(account!==owner||JSON.stringify(owner.list('materials').find(r=>r.id===revision.id))!==revisionSnapshot)throw Error('Histórico alterado');
+    const {localRevisionOf,localRevisionAt,...data}=revision;
+    owner.replaceMaterialWithBackup({...data,id:target.id,tituloIndividual:target.tituloIndividual||target.dados?.conteudo||target.id,atualizado:new Date().toISOString()},expected);
+   });
+   if(account===owner)find('status').textContent='Versão restaurada localmente. A versão anterior à restauração foi preservada.';
+  });li.append(restore);
+ }
+ find("records").append(li);}}catch{find("library-status").textContent="Não foi possível ler os materiais locais.";}
  }
  function questions(){
   find('questions').hidden=!account;find('question-records').replaceChildren();find('question-preview').textContent='';find('copy-questions').disabled=busy;find('questions-status').textContent='';
