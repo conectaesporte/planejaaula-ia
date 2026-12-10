@@ -1,0 +1,35 @@
+// Experimental adapter only. Never use a legacy key or silently import local data.
+// Namespaces prevent accidental mixing; browser storage is not a security boundary.
+const collections = new Set(['materials','questions','agenda','settings']);
+export function createAccountStorage({uid, storage = globalThis.localStorage} = {}) {
+  if (typeof uid !== 'string' || !uid.trim() || uid.length > 128) throw new Error('Conta inválida.');
+  const prefix = 'planejaaula-account-v1:' + encodeURIComponent(uid) + ':';
+  let active = true;
+  function key(collection) {
+    if (!active) throw new Error('Sessão encerrada.');
+    if (!collections.has(collection)) throw new Error('Coleção inválida.');
+    return prefix + collection;
+  }
+  function read(collection) {
+    const raw = storage.getItem(key(collection));
+    if (raw === null) return [];
+    const records = JSON.parse(raw);
+    if (!Array.isArray(records) || records.some(r => !r || typeof r.id !== 'string' || !r.id)) throw new Error('Dados locais inválidos; não serão sobrescritos.');
+    return records;
+  }
+  function write(collection, records) {
+    storage.setItem(key(collection), JSON.stringify(records));
+  }
+  return Object.freeze({
+    list(collection) { return read(collection); },
+    put(collection, record) {
+      if (!record || typeof record.id !== 'string' || !record.id) throw new Error('Registro inválido.');
+      const records = read(collection);
+      const index = records.findIndex(r => r.id === record.id);
+      if (index < 0) records.push(record); else records[index] = record;
+      write(collection, records);
+    },
+    remove(collection, id) { write(collection, read(collection).filter(r => r.id !== id)); },
+    close() { active = false; }
+  });
+}
