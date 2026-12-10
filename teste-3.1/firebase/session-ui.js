@@ -6,7 +6,7 @@ export function mountSessionDialog(trigger){
  trigger.dataset.sessionMounted='true';
  const dialog=document.createElement('dialog');
  dialog.style.cssText='width:min(440px,calc(100% - 32px));max-height:85vh;overflow:auto;padding:24px;border:1px solid #94a3b8;border-radius:16px;background:Canvas;color:CanvasText';
- dialog.innerHTML='<h2 id="paSessionTitle">Minha conta Google</h2><p>Identificação experimental. Os materiais do painel continuam locais e não estão isolados por conta.</p><p role="status" aria-live="polite" data-status></p><p data-profile></p><section data-library hidden><h3>Minha biblioteca individual</h3><p>Cópias locais desta conta. Não substituem a biblioteca principal.</p><button type="button" data-copy>Copiar materiais da biblioteca atual</button><p data-library-status role="status"></p><ul data-records></ul><pre data-material-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre></section><section data-questions hidden><h3>Meu banco de questões</h3><p>Cópias locais experimentais.</p><button type="button" data-copy-questions>Copiar questões existentes</button><p data-questions-status role="status"></p><ul data-question-records></ul></section><section data-planning hidden><h3>Minha agenda e turmas</h3><p data-planning-status role="status"></p><button type="button" data-copy-planning>Copiar agenda e turmas</button><ul data-agenda-records></ul><ul data-class-records></ul></section><section data-preferences hidden><h3>Minhas preferências</h3><p data-preferences-status role="status"></p><button type="button" data-copy-preferences>Copiar preferências atuais</button><ul data-preference-records></ul></section><button type="button" data-login disabled>Entrar com Google</button> <button type="button" data-logout hidden>Sair da conta</button> <button type="button" data-close>Fechar</button>';
+ dialog.innerHTML='<h2 id="paSessionTitle">Minha conta Google</h2><p>Identificação experimental. Os materiais do painel continuam locais e não estão isolados por conta.</p><p role="status" aria-live="polite" data-status></p><p data-profile></p><section data-library hidden><h3>Minha biblioteca individual</h3><p>Cópias locais desta conta. Não substituem a biblioteca principal.</p><button type="button" data-copy>Copiar materiais da biblioteca atual</button><p data-library-status role="status"></p><ul data-records></ul><pre data-material-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre></section><section data-questions hidden><h3>Meu banco de questões</h3><p>Cópias locais experimentais.</p><button type="button" data-copy-questions>Copiar questões existentes</button><p data-questions-status role="status"></p><label>Pesquisar questões <input type="search" data-question-search placeholder="Disciplina ou enunciado"></label><ul data-question-records></ul><pre data-question-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto"></pre></section><section data-planning hidden><h3>Minha agenda e turmas</h3><p data-planning-status role="status"></p><button type="button" data-copy-planning>Copiar agenda e turmas</button><ul data-agenda-records></ul><ul data-class-records></ul></section><section data-preferences hidden><h3>Minhas preferências</h3><p data-preferences-status role="status"></p><button type="button" data-copy-preferences>Copiar preferências atuais</button><ul data-preference-records></ul></section><button type="button" data-login disabled>Entrar com Google</button> <button type="button" data-logout hidden>Sair da conta</button> <button type="button" data-close>Fechar</button>';
  dialog.setAttribute('aria-labelledby','paSessionTitle');
  document.body.append(dialog);
  const find=k=>dialog.querySelector('[data-'+k+']');
@@ -17,9 +17,23 @@ export function mountSessionDialog(trigger){
   try{const records=account.list("materials");find("library-status").textContent=records.length+" materiais nesta conta.";for(const record of records){const li=document.createElement("li");const title=String(record.titulo||record.title||record.nome||record.id);li.textContent=title+' ';const owner=account;const view=document.createElement('button');view.type='button';view.textContent='Consultar';view.onclick=()=>{if(account!==owner)return;const current=owner.list('materials').find(r=>r.id===record.id);if(!current)return;find('material-preview').textContent=JSON.stringify(current,null,2);};const download=document.createElement('button');download.type='button';download.textContent='Baixar JSON';download.onclick=()=>{if(account!==owner)return;const current=owner.list('materials').find(r=>r.id===record.id);if(!current||!confirm('Baixar uma cópia deste material para este dispositivo?'))return;const url=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='material-'+String(current.id).replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,80)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};li.append(view,download);find("records").append(li);}}catch{find("library-status").textContent="Não foi possível ler os materiais locais.";}
  }
  function questions(){
-  find('questions').hidden=!account;find('question-records').replaceChildren();find('copy-questions').disabled=busy;find('questions-status').textContent='';
+  find('questions').hidden=!account;find('question-records').replaceChildren();find('question-preview').textContent='';find('copy-questions').disabled=busy;find('questions-status').textContent='';
   if(!account)return;
-  try{const records=account.list('questions');find('questions-status').textContent=records.length+' questões nesta conta. Exibindo até 50.';for(const q of records.slice(0,50)){const li=document.createElement('li');li.textContent=String(q.enunciado||q.id).slice(0,240);find('question-records').append(li);}}catch{find('questions-status').textContent='Não foi possível ler as questões locais.';}
+  try{
+   const owner=account,records=owner.list('questions'),norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+   const query=norm(find('question-search').value).trim();
+   const matches=records.filter(q=>norm([q.disciplina,q.enunciado,q.serie,q.tipo,q.dificuldade].join(' ')).includes(query));
+   find('questions-status').textContent=matches.length+' de '+records.length+' questões. Exibindo até 50.';
+   for(const q of matches.slice(0,50)){
+    const li=document.createElement('li');li.textContent=String(q.disciplina||'')+' — '+String(q.enunciado||q.id).slice(0,240)+' ';
+    for(const mode of ['Consultar','Baixar JSON']){
+     const b=document.createElement('button');b.type='button';b.textContent=mode;
+     b.onclick=()=>{if(account!==owner)return;try{const current=owner.list('questions').find(r=>r.id===q.id);if(!current)return;const json=JSON.stringify(current,null,2);if(mode==='Consultar'){find('question-preview').textContent=json;return;}if(!confirm('Baixar uma cópia desta questão?'))return;const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='questao-'+String(q.id).replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,80)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch{find('questions-status').textContent='Não foi possível consultar ou exportar a questão.';}};
+     li.append(b);
+    }
+    find('question-records').append(li);
+   }
+  }catch{find('questions-status').textContent='Não foi possível ler as questões locais.';}
  }
  function planning(){
   find('planning').hidden=!account;find('agenda-records').replaceChildren();find('class-records').replaceChildren();find('copy-planning').disabled=busy;find('planning-status').textContent='';
@@ -52,7 +66,7 @@ export function mountSessionDialog(trigger){
    find('preferences-status').textContent='Cópias locais; ainda não aplicadas ao painel.';
   }catch{find('preferences-status').textContent='Não foi possível ler preferências.';}
  }
- function changeUser(value){account?.close();account=null;user=value;find("records").replaceChildren();if(value)account=createAccountStorage({uid:value.uid});}
+ function changeUser(value){find("question-search").value="";find("question-preview").textContent="";account?.close();account=null;user=value;find("records").replaceChildren();if(value)account=createAccountStorage({uid:value.uid});}
 
  function render(){
   find('profile').textContent=user?[user.displayName,user.email].filter(Boolean).join(' · '):'';
@@ -74,6 +88,7 @@ export function mountSessionDialog(trigger){
   try{await fn();}catch{if(account===initialAccount)find('status').textContent='Não foi possível concluir. Verifique a conexão, o armazenamento e as permissões do navegador.';}
   finally{busy=false;render();}
  }
+ find('question-search').oninput=questions;
  trigger.onclick=open;
  find('login').onclick=()=>action(()=>api.signIn());
  find('logout').onclick=()=>action(()=>api.signOut());
