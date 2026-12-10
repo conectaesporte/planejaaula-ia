@@ -6,7 +6,7 @@ export function mountSessionDialog(trigger){
  trigger.dataset.sessionMounted='true';
  const dialog=document.createElement('dialog');
  dialog.style.cssText='width:min(440px,calc(100% - 32px));max-height:85vh;overflow:auto;padding:24px;border:1px solid #94a3b8;border-radius:16px;background:Canvas;color:CanvasText';
- dialog.innerHTML='<h2 id="paSessionTitle">Minha conta Google</h2><p>Identificação experimental. Os materiais do painel continuam locais e não estão isolados por conta.</p><p role="status" aria-live="polite" data-status></p><p data-profile></p><section data-library hidden><h3>Minha biblioteca individual</h3><p>Cópias locais desta conta. Não substituem a biblioteca principal.</p><button type="button" data-copy>Copiar materiais da biblioteca atual</button><p data-library-status role="status"></p><ul data-records></ul></section><section data-questions hidden><h3>Meu banco de questões</h3><p>Cópias locais experimentais.</p><button type="button" data-copy-questions>Copiar questões existentes</button><p data-questions-status role="status"></p><ul data-question-records></ul></section><section data-planning hidden><h3>Minha agenda e turmas</h3><p data-planning-status role="status"></p><button type="button" data-copy-planning>Copiar agenda e turmas</button><ul data-agenda-records></ul><ul data-class-records></ul></section><button type="button" data-login disabled>Entrar com Google</button> <button type="button" data-logout hidden>Sair da conta</button> <button type="button" data-close>Fechar</button>';
+ dialog.innerHTML='<h2 id="paSessionTitle">Minha conta Google</h2><p>Identificação experimental. Os materiais do painel continuam locais e não estão isolados por conta.</p><p role="status" aria-live="polite" data-status></p><p data-profile></p><section data-library hidden><h3>Minha biblioteca individual</h3><p>Cópias locais desta conta. Não substituem a biblioteca principal.</p><button type="button" data-copy>Copiar materiais da biblioteca atual</button><p data-library-status role="status"></p><ul data-records></ul></section><section data-questions hidden><h3>Meu banco de questões</h3><p>Cópias locais experimentais.</p><button type="button" data-copy-questions>Copiar questões existentes</button><p data-questions-status role="status"></p><ul data-question-records></ul></section><section data-planning hidden><h3>Minha agenda e turmas</h3><p data-planning-status role="status"></p><button type="button" data-copy-planning>Copiar agenda e turmas</button><ul data-agenda-records></ul><ul data-class-records></ul></section><section data-preferences hidden><h3>Minhas preferências</h3><p data-preferences-status role="status"></p><button type="button" data-copy-preferences>Copiar preferências atuais</button><ul data-preference-records></ul></section><button type="button" data-login disabled>Entrar com Google</button> <button type="button" data-logout hidden>Sair da conta</button> <button type="button" data-close>Fechar</button>';
  dialog.setAttribute('aria-labelledby','paSessionTitle');
  document.body.append(dialog);
  const find=k=>dialog.querySelector('[data-'+k+']');
@@ -34,12 +34,30 @@ export function mountSessionDialog(trigger){
    }
   }catch{find('planning-status').textContent='Não foi possível ler agenda ou turmas.';}
  }
+ const preferences={
+ documento:['planejaaula-teste212-documento-v1','Documentos'],
+ perfil:['planejaaula-teste212-perfil-v1','Perfil profissional'],
+ tema:['planejaaula-teste212-tema-v1','Tema'],
+ visao:['planejaaula-teste212-visao-v1','Visualização'],
+ favoritos:['planejaaula-teste212-temas-favoritos','Temas favoritos'],
+ intensidade:['planejaaula-teste212-temas-intensidade','Intensidade visual'],
+ animacao:['planejaaula-teste212-temas-animacao','Animações']
+ };
+ function renderPreferences(){
+  find('preferences').hidden=!account;find('preference-records').replaceChildren();find('preferences-status').textContent='';find('copy-preferences').disabled=busy;
+  if(!account)return;
+  try{
+   const ids=new Set(account.list('settings').map(r=>r.id));
+   for(const [id,[key,label]] of Object.entries(preferences)){const li=document.createElement('li');li.textContent=label+': '+(ids.has(id)?'cópia salva':'não copiado');find('preference-records').append(li);}
+   find('preferences-status').textContent='Cópias locais; ainda não aplicadas ao painel.';
+  }catch{find('preferences-status').textContent='Não foi possível ler preferências.';}
+ }
  function changeUser(value){account?.close();account=null;user=value;find("records").replaceChildren();if(value)account=createAccountStorage({uid:value.uid});}
 
  function render(){
   find('profile').textContent=user?[user.displayName,user.email].filter(Boolean).join(' · '):'';
   find('login').hidden=!!user;find('login').disabled=!api||busy;
-  find('logout').hidden=!user;find('logout').disabled=busy;library();questions();planning();
+  find('logout').hidden=!user;find('logout').disabled=busy;library();questions();planning();renderPreferences();
  }
  async function open(){
   if(!dialog.open)dialog.showModal();
@@ -114,6 +132,22 @@ export function mountSessionDialog(trigger){
    });
    if(account===target)find('status').textContent=copied+' registros de agenda copiados. '+(classCopied?'Turmas copiadas.':'Turmas existentes preservadas ou origem vazia.');
   }catch{if(account===target)find('status').textContent='Importação interrompida após '+copied+' registros de agenda. Originais preservados.';}
+ });
+ find('copy-preferences').onclick=()=>action(async()=>{
+  const target=account;if(!target)return;
+  if(!navigator.locks){find('status').textContent='Navegador sem bloqueio compatível.';return;}
+  const snapshot=Object.entries(preferences).map(([id,[key]])=>({id,key,value:localStorage.getItem(key)}));
+  const available=snapshot.filter(r=>r.value!==null);
+  if(!confirm('Copiar '+available.length+' categorias de preferências? Confirme que pertencem a você. Cópias anteriores serão preservadas.'))return;
+  let copied=0;
+  try{
+   await navigator.locks.request('planejaaula-local-import',()=>{
+    if(account!==target||snapshot.some(r=>localStorage.getItem(r.key)!==r.value))throw Error('Sessão ou origem alterada');
+    const ids=new Set(target.list('settings').map(r=>r.id));
+    for(const r of available){if(ids.has(r.id))continue;target.put('settings',{id:r.id,value:r.value});ids.add(r.id);copied++;}
+   });
+   if(account===target)find('status').textContent=copied+' categorias copiadas. Preferências anteriores preservadas.';
+  }catch{if(account===target)find('status').textContent='Importação interrompida após '+copied+' categorias. Originais preservados.';}
  });
  find('close').onclick=()=>dialog.close();
  render();
