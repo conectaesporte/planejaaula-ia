@@ -1,0 +1,26 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diagnóstico Firebase — PlanejaAula IA</title><style>body{font:16px system-ui;max-width:640px;margin:40px auto;padding:20px;background:#f5f6fa;color:#172033}main{background:white;padding:24px;border-radius:16px}button{padding:12px;margin:5px;border:1px solid #64748b;border-radius:8px;background:white;color:#172033}button:disabled{opacity:.5}li{margin:10px 0}</style><main><h1>Diagnóstico Firebase</h1><p>Teste experimental. Nenhum material será enviado, alterado ou excluído. O teste realiza uma consulta limitada à sua conta, que pode consumir leituras da cota gratuita.</p><button id="login" disabled>Entrar com Google</button><button id="check" disabled>Testar conexão</button><button id="logout" disabled>Sair</button><p id="status" role="status">Preparando…</p><ul id="results"></ul><a href="../">Voltar ao painel</a></main><script type="module">
+import {prepareAuth} from './auth.js';
+import {firebaseSdkVersion} from './config.js';
+const el=id=>document.getElementById(id);
+let api,user=null,busy=false;
+function render(){el('login').disabled=!api||busy||!!user;el('check').disabled=!user||busy;el('logout').disabled=!user||busy;}
+function result(label){const li=document.createElement('li');li.textContent=label;el('results').append(li);}
+async function action(fn){if(busy)return;busy=true;render();try{await fn();}catch(e){el('status').textContent='Teste não concluído: '+(e?.code||'falha de conexão ou configuração');}finally{busy=false;render();}}
+try{api=await prepareAuth({enabled:true});api.subscribe(value=>{user=value;el('results').replaceChildren();el('status').textContent=user?'Conta autenticada.':'Entre para testar.';render();},()=>{user=null;el('results').replaceChildren();el('status').textContent='Sessão indisponível.';render();});}catch{el('status').textContent='SDK ou autenticação indisponível.';}render();
+el('login').onclick=()=>action(()=>api.signIn());
+el('logout').onclick=()=>action(()=>api.signOut());
+el('check').onclick=()=>action(async()=>{
+ if(!user||!confirm('Autoriza uma consulta limitada ao Firestore, sem gravação?'))return;
+ const uid=user.uid;el('results').replaceChildren();
+ const base='https://www.gstatic.com/firebasejs/'+firebaseSdkVersion+'/';
+ const [apps,auth,fs]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
+ const app=apps.getApps().find(a=>a.name==='planejaaula-beta-auth');
+ if(!app||auth.getAuth(app).currentUser?.uid!==uid||user?.uid!==uid)throw Error('Sessão alterada');
+ result('SDK carregado e conta autenticada.');
+ const db=fs.getFirestore(app);
+ await fs.getDocsFromServer(fs.query(fs.collection(db,'users',uid,'materials'),fs.limit(1)));
+ if(user?.uid!==uid||auth.getAuth(app).currentUser?.uid!==uid)return;
+ result('Consulta ao servidor autorizada.');
+ el('status').textContent='Diagnóstico de leitura concluído. Sincronização permanece desativada.';
+});
+</script></html>
