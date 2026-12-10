@@ -256,6 +256,26 @@ export function mountSessionDialog(trigger){
   if(!account)return;
   try{
    const owner=account, saved=new Map(owner.list('settings').map(r=>[r.id,r]));
+   const form=document.createElement('fieldset');const legend=document.createElement('legend');legend.textContent='Personalização individual de documentos';form.append(legend);
+   const before=saved.get('documento');let prefs={};try{prefs=JSON.parse(before?.value||'{}')||{};}catch{}
+   const fields={};
+   const options={modelo:['institucional','compacto','classico'],fonte:['Arial','Times New Roman','Calibri','Georgia','Verdana'],tamanho:['11','10','12','13','14'],margem:['1.5','1','2','2.5','3'],espaco:['1.15','1.0','1.5','2.0'],posicao:['esquerda','centro','direita','ocultar'],economia:['normal','economico'],revisao:['ocultar','incluir']};
+   for(const [key,label] of Object.entries({escola:'Escola',professor:'Professor(a)',subtitulo:'Subtítulo',modelo:'Modelo',fonte:'Fonte',tamanho:'Tamanho (pt)',margem:'Margem (cm)',espaco:'Espaçamento',posicao:'Posição do logotipo',economia:'Impressão',revisao:'Revisão pedagógica'})){
+    const row=document.createElement('label');row.style.display='block';row.textContent=label+' ';
+    const input=document.createElement(options[key]?'select':'input');if(options[key])for(const value of options[key])input.append(new Option(value,value));else input.maxLength=300;
+    if(typeof prefs[key]==='string'&&(!options[key]||options[key].includes(prefs[key])))input.value=prefs[key];input.disabled=busy;fields[key]=input;row.append(input);form.append(row);
+   }
+   const save=document.createElement('button');save.type='button';save.textContent='Salvar preferências individuais';save.disabled=busy||!navigator.locks;form.append(save);
+   save.onclick=()=>{const values=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value]));action(async()=>{
+    if(account!==owner||!navigator.locks)return;
+    await navigator.locks.request('planejaaula-local-import',()=>{
+     if(account!==owner||owner.list('settings').find(r=>r.id==='documento')?.value!==before?.value)throw Error('Preferências alteradas');
+     owner.put('settings',{id:'documento',value:JSON.stringify({...values,logo:typeof prefs.logo==='string'?prefs.logo:''})});
+    });
+    if(account===owner)find('status').textContent='Preferências individuais salvas neste dispositivo.';
+   });};
+   const entry=document.createElement('li');entry.append(form);find('preference-records').append(entry);
+
    for(const [id,[key,label]] of Object.entries(preferences)){
     const li=document.createElement('li'), record=saved.get(id);li.textContent=label+': '+(record?'cópia salva':'não copiado');
     if(record&&typeof record.value==='string'){
