@@ -534,3 +534,68 @@ test('Browser back and forward restore the previous workspace screen and list co
     await new Promise(resolve=>server.close(resolve));
   }
 });
+
+test('General search finds local items and opens results in the right workspace', async ({ browser }) => {
+  const auth=`export async function prepareAuth(){
+    return {subscribe(listener){listener(null);window.addEventListener('qa-auth',e=>listener(e.detail));},
+    synchronizationEnabled(){return false}};
+  }`;
+  const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
+  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+  try{
+    const page=await context.newPage();
+    await page.goto(base);
+    await page.evaluate(async()=>{
+      const dados={disciplina:'Educação Física',serie:'2º ano',turmaIdentificacao:'2G'};
+      const atualizado='2026-12-10T00:00:00Z';
+      persistirBiblioteca([
+       {id:'search-plan',dados:{...dados,modo:'plano',conteudo:'Plano de atletismo'},html:'<p>Conteúdo do plano</p>',atualizado},
+       {id:'search-test',dados:{...dados,modo:'avaliacao',conteudo:'Prova de atletismo'},html:'<p>Conteúdo da prova</p>',atualizado}
+      ]);
+      const {abrirBanco,salvar}=await import('./modules/questoes-db.js');
+      const db=await abrirBanco(document.documentElement.dataset.bqDb||undefined);
+      try{await salvar(db,{id:'search-question',...dados,enunciado:'Questão sobre atletismo',tipo:'discursiva',
+       respostaEsperada:'Resposta fictícia',atualizado});}finally{db.close();}
+      const {createAccountStorage}=await import('./firebase/account-storage.js');
+      createAccountStorage({uid:'qa-search-a'}).put('materials',{id:'search-private',
+       dados:{...dados,modo:'plano',conteudo:'Atletismo da conta de teste'},html:'<p>Texto privado fictício</p>'});
+    });
+    const button=page.getByRole('button',{name:'Busca geral',exact:true});
+    const dialog=page.getByRole('dialog',{name:'Busca geral'});
+    const input=dialog.getByRole('searchbox');
+    const results=dialog.locator('#paBuscaResultados');
+    await button.click();
+    await expect(input).toBeFocused();
+    await input.fill('atletismo educacao');
+    await expect(results.getByRole('button')).toHaveCount(3);
+    await dialog.getByLabel('Tipo de resultado').selectOption('questao');
+    await expect(results.getByRole('button')).toHaveCount(1);
+    await results.getByRole('button',{name:/Questão sobre atletismo/}).click();
+    await expect(page.locator('[data-questao-id="search-question"] details')).toHaveAttribute('open','');
+    await button.click();
+    await dialog.getByLabel('Tipo de resultado').selectOption('plano');
+    await input.fill('atletismo 2g');
+    await results.getByRole('button',{name:/Plano de atletismo/}).click();
+    await expect(page.locator('#painelResultado')).toBeVisible();
+
+    const switchAccount=uid=>page.evaluate(value=>window.dispatchEvent(new CustomEvent('qa-auth',
+      {detail:value?{uid:value,displayName:value}:null})),uid);
+    await switchAccount('qa-search-a');
+    await button.click();
+    await input.fill('atletismo');
+    await expect(results.getByRole('button',{name:/Atletismo da conta de teste/})).toBeVisible();
+    await switchAccount(null);
+    await expect(dialog).toBeHidden();
+    await button.click();
+    await input.fill('Atletismo da conta de teste');
+    await expect(results.getByRole('button')).toHaveCount(0);
+    await switchAccount('qa-search-a');
+    await button.click();
+    await input.fill('Atletismo da conta de teste');
+    await results.getByRole('button',{name:/Atletismo da conta de teste/}).click();
+    await expect(page.locator('[data-material-preview]')).toContainText('Texto privado fictício');
+  }finally{
+    await context.close();
+    await new Promise(resolve=>server.close(resolve));
+  }
+});

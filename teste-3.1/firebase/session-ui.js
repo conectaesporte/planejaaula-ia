@@ -155,17 +155,28 @@ export function mountSessionDialog(trigger){
   });
   if(saved&&account===owner)find('status').textContent=existing?'Material atualizado localmente. Versão anterior preservada.':'Material do editor salvo na biblioteca individual.';
  });
- function library(){
-  refreshMaterialSelect();
-  find("library").hidden=!account;find("records").replaceChildren();find("material-preview").textContent="";find("library-status").textContent="";find("copy").disabled=busy;find("save-editor").disabled=busy||!account;
-  if(!account)return;
-  try{const records=account.list("materials");find("library-status").textContent=records.length+" materiais nesta conta.";for(const record of records){const li=document.createElement("li");const title=String(record.tituloIndividual||record.dados?.conteudo||record.titulo||record.title||record.nome||record.id);li.textContent=title+' ';const owner=account;const view=document.createElement('button');view.type='button';view.textContent='Consultar';view.onclick=()=>{if(account!==owner)return;const current=owner.list('materials').find(r=>r.id===record.id);if(!current)return;const preview=find('material-preview');
+ function mostrarMaterialConta(current){
+ const preview=find('material-preview');
  const doc=new DOMParser().parseFromString(typeof current.html==='string'?current.html:'','text/html');
  doc.querySelectorAll('script,style,template,noscript,iframe,object,embed').forEach(el=>el.remove());
  const body=doc.body;
  body.querySelectorAll('br').forEach(el=>el.replaceWith(doc.createTextNode('\n')));
  body.querySelectorAll('p,div,h1,h2,h3,h4,li,tr,section').forEach(el=>el.append(doc.createTextNode('\n')));
- preview.textContent=[String(current.tituloIndividual||current.dados?.conteudo||current.id),[current.dados?.disciplina,current.dados?.serie].filter(Boolean).join(' · '),body.textContent.trim()||'Conteúdo textual indisponível. Utilize a exportação JSON para preservar o registro.'].filter(Boolean).join('\n\n');};const download=document.createElement('button');download.type='button';download.textContent='Baixar JSON';download.onclick=()=>{if(account!==owner)return;const current=owner.list('materials').find(r=>r.id===record.id);if(!current||!confirm('Baixar uma cópia deste material para este dispositivo?'))return;const url=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='material-'+String(current.id).replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,80)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};const rename=document.createElement('button');rename.type='button';rename.textContent='Renomear cópia';rename.disabled=busy;rename.onclick=()=>action(async()=>{
+ preview.textContent=[String(current.tituloIndividual||current.dados?.conteudo||current.id),[current.dados?.disciplina,current.dados?.serie].filter(Boolean).join(' · '),body.textContent.trim()||'Conteúdo textual indisponível. Utilize a exportação JSON para preservar o registro.'].filter(Boolean).join('\n\n');
+ }
+ function mostrarQuestaoConta(current){
+  const alternativas=Array.isArray(current.alternativas)?current.alternativas:[];
+  const linhas=alternativas.map((item,i)=>String.fromCharCode(65+i)+') '+String(item?.texto??''));
+  const resposta=current.tipo==='objetiva'?linhas[alternativas.findIndex(item=>item?.id===current.respostaCorreta)]:
+   current.respostaEsperada||current.respostaCorreta;
+  find('question-preview').textContent=[current.enunciado,...linhas,
+   resposta?'Resposta: '+resposta:'',current.justificativa].filter(Boolean).join('\n');
+ }
+ function library(){
+  refreshMaterialSelect();
+  find("library").hidden=!account;find("records").replaceChildren();find("material-preview").textContent="";find("library-status").textContent="";find("copy").disabled=busy;find("save-editor").disabled=busy||!account;
+  if(!account)return;
+  try{const records=account.list("materials");find("library-status").textContent=records.length+" materiais nesta conta.";for(const record of records){const li=document.createElement("li");const title=String(record.tituloIndividual||record.dados?.conteudo||record.titulo||record.title||record.nome||record.id);li.textContent=title+' ';const owner=account;const view=document.createElement('button');view.type='button';view.textContent='Consultar';view.onclick=()=>{if(account!==owner)return;const current=owner.list('materials').find(r=>r.id===record.id);if(!current)return;mostrarMaterialConta(current);};const download=document.createElement('button');download.type='button';download.textContent='Baixar JSON';download.onclick=()=>{if(account!==owner)return;const current=owner.list('materials').find(r=>r.id===record.id);if(!current||!confirm('Baixar uma cópia deste material para este dispositivo?'))return;const url=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='material-'+String(current.id).replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,80)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};const rename=document.createElement('button');rename.type='button';rename.textContent='Renomear cópia';rename.disabled=busy;rename.onclick=()=>action(async()=>{
  if(account!==owner||!navigator.locks)throw Error('Sessão indisponível');
  const current=owner.list('materials').find(r=>r.id===record.id);if(!current)return;
  const title=prompt('Novo título da cópia individual',String(current.tituloIndividual||current.dados?.conteudo||current.titulo||current.id));if(title===null||!title.trim())return;
@@ -242,7 +253,7 @@ export function mountSessionDialog(trigger){
     const li=document.createElement('li');li.textContent=String(q.disciplina||'')+' — '+String(q.enunciado||q.id).slice(0,240)+' · '+questionOrigins[questionOrigin(q)]+' ';
     for(const mode of ['Consultar','Baixar JSON']){
      const b=document.createElement('button');b.type='button';b.textContent=mode;
-     b.onclick=()=>{if(account!==owner)return;try{const current=owner.list('questions').find(r=>r.id===q.id);if(!current)return;const json=JSON.stringify(current,null,2);if(mode==='Consultar'){find('question-preview').textContent=json;return;}if(!confirm('Baixar uma cópia desta questão?'))return;const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='questao-'+String(q.id).replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,80)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch{find('questions-status').textContent='Não foi possível consultar ou exportar a questão.';}};
+     b.onclick=()=>{if(account!==owner)return;try{const current=owner.list('questions').find(r=>r.id===q.id);if(!current)return;const json=JSON.stringify(current,null,2);if(mode==='Consultar'){mostrarQuestaoConta(current);return;}if(!confirm('Baixar uma cópia desta questão?'))return;const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='questao-'+String(q.id).replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,80)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch{find('questions-status').textContent='Não foi possível consultar ou exportar a questão.';}};
      li.append(b);
     }
     find('question-records').append(li);
@@ -476,6 +487,29 @@ export function mountSessionDialog(trigger){
   if(!account){event.detail.receive(null);return;}
   try{event.detail.receive(account.list('questions'));}
   catch{event.detail.receive(undefined);}
+ });
+ window.addEventListener('pa-search-account-records',e=>{
+  if(!account||typeof e.detail?.receive!=='function')return;
+  const owner=account;
+  for(const colecao of ['materials','questions']){
+   try{e.detail.receive(colecao,owner.list(colecao));}
+   catch{e.detail.receive(colecao,null);}
+  }
+ });
+ window.addEventListener('pa-open-search-account-record',e=>{
+  const {colecao,id,receive}=e.detail||{};
+  if(typeof receive!=='function'||!account||!['materials','questions'].includes(colecao))return;
+  try{
+   const registro=account.list(colecao).find(item=>item.id===id);
+   if(!registro)return;
+   if(!dialog.open)dialog.showModal();
+   render();
+   if(colecao==='materials')mostrarMaterialConta(registro);
+   else mostrarQuestaoConta(registro);
+   const preview=find(colecao==='materials'?'material-preview':'question-preview');
+   preview.tabIndex=-1;preview.focus();
+   receive(true);
+  }catch{receive(false);}
  });
  trigger.onclick=()=>open();
  window.addEventListener('pa-bind-new-material',e=>{

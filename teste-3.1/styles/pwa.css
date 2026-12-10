@@ -62,3 +62,15 @@
   #uxWizardGenerate { flex-basis: 200px; }
   body:has(#planejamento:not([hidden])) #paInstall { display: none; }
 }
+
+@media screen {
+  #paBuscaAbrir { min-width:44px; min-height:44px; }
+  #paBusca { background:var(--surface); color:var(--dark); }
+  #paBuscaResultados { list-style:none; padding:0; display:grid; gap:8px; }
+  #paBuscaResultados button { text-align:left; display:grid; gap:4px; width:100%; min-height:44px; overflow-wrap:anywhere; white-space:normal; }
+  #paBuscaResultados small { color:var(--muted); }
+}
+@media screen and (max-width:700px) {
+  #paBuscaAbrir span { display:none; }
+}
+@media print { #paBusca, #paBuscaAbrir { display:none!important; } }

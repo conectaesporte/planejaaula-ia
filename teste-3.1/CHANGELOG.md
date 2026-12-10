@@ -1,5 +1,10 @@
 # Histórico da Beta
 
+## 3.4.12
+
+- Busca geral pelo cabeçalho, com planos, avaliações e questões locais ou da conta conectada.
+- Filtro por tipo e abertura do resultado no editor, Banco de Questões ou biblioteca individual.
+
 ## 3.4.11
 
 - Os botões Voltar e Avançar do navegador percorrem as telas visitadas na sessão.
