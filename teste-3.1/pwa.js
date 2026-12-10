@@ -65,17 +65,44 @@
     const [home,library,create,calendar]=quick.querySelectorAll('button');
     const createDialog=document.getElementById('criarUX');
     const copies=[];
-    for(const source of sidebar.querySelectorAll('button')){
-      const label=source.getAttribute('aria-label')||source.textContent.trim();
-      source.setAttribute('aria-label',label);
-      const button=document.createElement('button');
-      button.type='button';
-      button.textContent=label;
-      button.className='secondary';
-      if(source.hasAttribute('aria-haspopup'))button.setAttribute('aria-haspopup',source.getAttribute('aria-haspopup'));
-      button.addEventListener('click',()=>{menu.close();source.click();});
-      links.append(button);
-      copies.push({source,button});
+    const sections = new Map([
+      ['Destaques', ['criar', 'google']],
+      ['Materiais', ['plano', 'avaliacao', 'banco', 'livro']],
+      ['Organização', ['inicio', 'calendario', 'turmas']],
+      ['Configurações e ajuda', ['perfil', 'preferencias', 'atelie', 'ajuda']]
+    ]);
+    const sources = new Map([...sidebar.querySelectorAll('button')].map(source => {
+      const key = source.dataset.nav || (source.id === 'paGoogleSession' ? 'google' : source.classList.contains('primary') ? 'criar' : 'ajuda');
+      return [key, source];
+    }));
+    for (const [title, keys] of sections) {
+      const section = document.createElement('section');
+      section.className = 'pa-menu-section';
+      const heading = document.createElement('h3');
+      heading.textContent = title;
+      section.append(heading);
+      const grid = document.createElement('div');
+      grid.className = 'pa-menu-grid';
+      for (const key of keys) {
+        const source = sources.get(key);
+        if (!source) continue;
+        const originalLabel = source.getAttribute('aria-label') || source.textContent.trim();
+        source.setAttribute('aria-label', originalLabel);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = key === 'criar' ? 'primary' : 'secondary';
+        const icon = source.querySelector('svg');
+        if (icon) button.append(icon.cloneNode(true));
+        const label = document.createElement('span');
+        label.textContent = key === 'google' ? 'Conta Google' : key === 'calendario' ? 'Calendário' : originalLabel;
+        button.append(label);
+        if (source.hasAttribute('aria-haspopup')) button.setAttribute('aria-haspopup', source.getAttribute('aria-haspopup'));
+        button.addEventListener('click', () => { menu.close(); source.click(); });
+        grid.append(button);
+        copies.push({source, button});
+      }
+      section.append(grid);
+      links.append(section);
     }
     function sync(){
       const route=document.documentElement.dataset.currentPage;
