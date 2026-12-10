@@ -5,11 +5,17 @@ on:
     paths:
       - 'teste-3.1/firebase/**'
       - 'teste-3.1/modules/questoes-db.js'
+      - 'teste-3.1/index.html'
+      - 'teste-3.1/sw.js'
+      - 'teste-3.1/manifest.webmanifest'
       - '.github/workflows/beta-firebase-tests.yml'
   pull_request:
     paths:
       - 'teste-3.1/firebase/**'
       - 'teste-3.1/modules/questoes-db.js'
+      - 'teste-3.1/index.html'
+      - 'teste-3.1/sw.js'
+      - 'teste-3.1/manifest.webmanifest'
       - '.github/workflows/beta-firebase-tests.yml'
 permissions:
   contents: read
@@ -24,8 +30,12 @@ jobs:
           node-version: '22'
       - name: Check JavaScript syntax
         run: |
+          set -e
           for file in teste-3.1/firebase/*.js; do
             node --experimental-default-type=module --check "$file"
           done
       - name: Run local regression tests
         run: node --experimental-default-type=module --test teste-3.1/firebase/tests/*.test.mjs
+      - name: Verify PWA identity and disabled cloud
+        run: |
+          node --experimental-default-type=module -e 'import {readFileSync} from "node:fs"; import {cloudEnabled} from "./teste-3.1/firebase/config.js"; const m=JSON.parse(readFileSync("teste-3.1/manifest.webmanifest","utf8")); if(m.id!=="./"||m.scope!=="./"||m.start_url!=="./"||cloudEnabled!==false) process.exit(1);'
