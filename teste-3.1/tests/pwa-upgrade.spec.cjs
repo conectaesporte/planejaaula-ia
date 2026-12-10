@@ -752,7 +752,7 @@ test('A saved plan and its derived activity can each seed a new material', async
     subscribe(listener){listener(null);},synchronizationEnabled(){return false}
   }}`;
   const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
-  const context=await browser.newContext({serviceWorkers:'block'});
+  const context=await browser.newContext({viewport:{width:390,height:760},serviceWorkers:'block'});
   try{
     const page=await context.newPage();
     const prompts=[];
@@ -791,6 +791,10 @@ test('A saved plan and its derived activity can each seed a new material', async
     await page.locator('#tokenIA').fill('senha-ficticia-do-teste-local');
     await page.locator('#gerarIA').click();
     await expect(page.getByRole('button',{name:'Criar plano a partir da atividade',exact:true})).toBeVisible();
+    const resultado=page.locator('#painelResultado');
+    await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBe(0);
+    const [cabecalho,exportar]=await Promise.all([page.locator('body > header').boundingBox(),resultado.locator('#paExportarPrincipal').boundingBox()]);
+    expect(exportar.y).toBeGreaterThanOrEqual(cabecalho.y+cabecalho.height);
     expect(prompts[0]).toContain('revezamento');
     expect(prompts[0]).toContain('Atividade de revisão');
     expect(prompts[0].length).toBeLessThanOrEqual(5000);
@@ -834,6 +838,11 @@ test('Studio shows clear library, editor and document controls on a narrow scree
   await library.locator('[data-material-biblioteca="qa-studio"]').getByRole('button',{name:'Abrir',exact:true}).click();
   const result=page.locator('#painelResultado');
   await expect(result.getByRole('heading',{name:'Atletismo',exact:true})).toBeVisible();
+  const [header,exportar]=await Promise.all([page.locator('body > header').boundingBox(),result.locator('#paExportarPrincipal').boundingBox()]);
+  expect(exportar.y).toBeGreaterThanOrEqual(header.y+header.height);
+  expect(exportar.y+exportar.height).toBeLessThan(780);
+  await expect(page.locator('#menuUX')).toBeHidden();
+  await expect(page.locator('#paMobileNav [data-mobile-menu]')).toBeVisible();
   await result.locator('#paExportarPrincipal').click();
   await expect(page.locator('#exportUX')).toBeVisible();
   await page.keyboard.press('Escape');

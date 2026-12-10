@@ -1,5 +1,10 @@
 # Histórico da Beta
 
+## 3.4.18
+
+- Materiais abrem no topo, com o título e a ação Exportar visíveis no celular.
+- Cabeçalho móvel mais compacto, com o menu concentrado na barra inferior.
+
 ## 3.4.17
 
 - Novo visual para Biblioteca, editor de planos e avaliações e visualização do material pronto.

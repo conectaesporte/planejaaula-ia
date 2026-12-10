@@ -339,3 +339,21 @@ dialog { max-width:calc(100vw - 24px); max-height:85dvh; }
 @media print {
  #painelResultado .pa-studio-top,#painelResultado #barraUX { display:none!important; }
 }
+
+
+@media screen and (max-width:700px) {
+ body > header { justify-content:flex-start; min-height:58px; padding:7px 12px; gap:8px; }
+ body > header .brand { flex:1 1 auto; min-width:0; }
+ body > header .brand small, body > header #menuUX { display:none; }
+ body > header .brand h1 { font-size:clamp(15px,4.3vw,19px); line-height:1.1; }
+ body > header :is(#paBuscaAbrir,#temaUX) { flex:0 0 44px; width:44px; min-height:44px; margin:0; padding:7px; }
+ #paMain { padding-top:12px; }
+ body #paMobileNav .pa-mobile-create svg { background:var(--primary); }
+ #painelResultado .pa-document-top {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:10px;
+  padding:14px; margin-bottom:12px; scroll-margin-top:65px;
+ }
+ #painelResultado .pa-document-top h2 { font-size:clamp(20px,5.7vw,27px); }
+ #painelResultado .pa-document-top .pa-back-library { margin-bottom:3px; }
+ #painelResultado #paExportarPrincipal { max-width:112px; padding:8px 10px; font-size:13px; }
+}
