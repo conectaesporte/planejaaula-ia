@@ -37,7 +37,7 @@ export function createAccountStorage({uid, storage = globalThis.localStorage} = 
       const previous = records[index];
       const backupId = globalThis.crypto.randomUUID();
       if (records.some(r => r.id === backupId)) throw new Error('Identificador duplicado.');
-      records.push({...previous, id: backupId, tituloIndividual: String(previous.tituloIndividual || previous.dados?.conteudo || previous.id) + ' (versão anterior)'});
+      records.push({...previous, id: backupId, localRevisionOf: record.id, localRevisionAt: new Date().toISOString(), tituloIndividual: String(previous.tituloIndividual || previous.dados?.conteudo || previous.id) + ' (versão anterior)'});
       records[index] = record;
       write('materials', records);
     },
