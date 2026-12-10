@@ -1,0 +1,25 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Teste de gravação Firebase</title><style>body{font:16px system-ui;max-width:640px;margin:40px auto;padding:20px;background:#f5f6fa;color:#172033}main{background:white;padding:24px;border-radius:16px}button{padding:12px;margin:5px;border:1px solid #64748b;border-radius:8px;background:white;color:#172033}</style><main><h1>Teste de gravação Firebase</h1><p>Este teste cria um registro fictício em configurações da sua conta, verifica sua leitura e tenta excluir somente esse registro. Nenhum material real será enviado. Consome operações da cota Firestore.</p><button id="login" disabled>Entrar com Google</button><button id="test" disabled>Testar gravação</button><button id="logout" disabled>Sair</button><p id="status" role="status">Preparando…</p><pre id="log" style="white-space:pre-wrap"></pre><a href="../">Voltar ao painel</a></main><script type="module">
+import {prepareAuth} from './auth.js';
+import {firebaseSdkVersion} from './config.js';
+const el=id=>document.getElementById(id);let api,user=null,busy=false;
+function render(){el('login').disabled=!api||busy||!!user;el('test').disabled=!user||busy;el('logout').disabled=!user||busy;}
+async function action(fn){if(busy)return;busy=true;render();try{await fn();}catch(e){el('status').textContent='Operação não concluída: '+(e?.code||e?.message||'erro');}finally{busy=false;render();}}
+try{api=await prepareAuth({enabled:true});api.subscribe(v=>{user=v;el('log').textContent='';el('status').textContent=v?'Conta autenticada.':'Entre para testar.';render();},()=>{user=null;el('log').textContent='';el('status').textContent='Sessão indisponível.';render();});}catch{el('status').textContent='Autenticação indisponível.';}render();
+el('login').onclick=()=>action(()=>api.signIn());el('logout').onclick=()=>action(()=>api.signOut());
+el('test').onclick=()=>action(async()=>{
+ if(!user||!confirm('Autoriza criar, ler e excluir um registro fictício de diagnóstico?'))return;
+ const session=user,uid=user.uid,base='https://www.gstatic.com/firebasejs/'+firebaseSdkVersion+'/';
+ const [apps,auth,fs]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
+ const app=apps.getApps().find(a=>a.name==='planejaaula-beta-auth');
+ if(!app)throw Error('Aplicativo indisponível');
+ const guard=()=>{if(user!==session||auth.getAuth(app).currentUser?.uid!==uid)throw Error('Sessão alterada');};
+ guard();const db=fs.getFirestore(app),id='diagnostic-'+crypto.randomUUID(),ref=fs.doc(db,'users',uid,'settings',id),payload={id,kind:'synthetic-diagnostic'};
+ let created=false,verified=false,cleaned=false;
+ el('log').textContent='Identificador: '+id;
+ try{
+ await fs.runTransaction(db,async tx=>{guard();const old=await tx.get(ref);guard();if(old.exists())throw Error('Registro já existe');tx.set(ref,payload);});created=true;guard();el('log').textContent+='\nGravação confirmada.';
+ const snap=await fs.getDocFromServer(ref);guard();if(!snap.exists()||snap.data().id!==id||snap.data().kind!==payload.kind)throw Error('Leitura divergente');verified=true;el('log').textContent+='\nLeitura confirmada.';
+ }finally{if(created){try{guard();await fs.runTransaction(db,async tx=>{guard();const snap=await tx.get(ref);guard();if(snap.exists()){const d=snap.data();if(d.id!==id||d.kind!==payload.kind||Object.keys(d).length!==2)throw Error('Registro alterado');tx.delete(ref);}});cleaned=true;if(user===session)el('log').textContent+='\nLimpeza confirmada.';}catch{if(user===session)el('log').textContent+='\nLimpeza não confirmada. Guarde o identificador para revisão.';}}}
+ if(user===session)el('status').textContent=verified&&cleaned?'Teste concluído: gravação, leitura e limpeza confirmadas. Sincronização desativada.':'Teste incompleto.';
+});
+</script></html>
