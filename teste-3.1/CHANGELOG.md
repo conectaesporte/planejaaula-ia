@@ -1,5 +1,11 @@
 # Histórico da Beta
 
+## 3.4.19
+
+- Símbolo próprio do PlanejaAula no cabeçalho e nos ícones de instalação.
+- Identidade com verde-petróleo, menta, papel e argila, combinada com tipografia editorial.
+- A nova linguagem visual se estende do painel à Biblioteca e ao editor.
+
 ## 3.4.18
 
 - Materiais abrem no topo, com o título e a ação Exportar visíveis no celular.

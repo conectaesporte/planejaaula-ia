@@ -76,6 +76,14 @@ test('Beta update keeps a saved plan and replaces only its old cache', async ({ 
     await context.setOffline(true);
     await newPage.reload({ waitUntil: 'domcontentloaded' });
     assert.deepEqual(await newPage.evaluate(() => biblioteca.find(item => item.id === 'qa-upgrade')), plan);
+    const marca=newPage.locator('body > header .brand img');
+    await expect.poll(()=>marca.evaluate(img=>img.naturalWidth)).toBe(192);
+    const manifest=await newPage.evaluate(async()=>{
+      const url=document.querySelector('link[rel=manifest]').href;
+      return (await fetch(url)).json();
+    });
+    expect(manifest.id).toBe('./');
+    expect(manifest.icons.map(icon=>icon.src)).toEqual(['marca-192.png','marca-512.png']);
   } finally {
     await context.close();
     await new Promise(resolve => server.close(resolve));
