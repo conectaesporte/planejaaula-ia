@@ -297,8 +297,13 @@ test('Returning from a material or question restores the working list', async ({
     }, stamp);
     await page.locator('#paSidebar').getByRole('button', { name: 'Planos de aula', exact: true }).click();
     await page.locator('#buscaPlanos').fill('Atletismo');
-    await page.locator('#filtroDisciplina').selectOption('Educação Física');
-    await page.locator('#ordemUX').selectOption('titulo');
+
+    const choose=async(id,nome)=>{
+      await page.locator('#'+id+'Gatilho').click();
+      await page.locator('#paSeletor').getByRole('button',{name:nome,exact:true}).click();
+    };
+    await choose('filtroDisciplina','Educação Física');
+    await choose('ordemUX','Título A–Z');
     const open = page.locator('[data-material-biblioteca="plan-15"]').getByRole('button', { name: 'Abrir', exact: true });
     await open.scrollIntoViewIfNeeded();
     const libraryScroll = await page.evaluate(() => scrollY);
@@ -865,6 +870,55 @@ test('Studio shows clear library, editor and document controls on a narrow scree
   await expect(steps.getByRole('button',{name:'Informações',exact:true})).toHaveAttribute('aria-current','step');
   await expect(steps.locator('.pa-step-numero')).toHaveCount(3);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+ }finally{
+  await context.close();
+  await new Promise(resolve=>server.close(resolve));
+ }
+});
+
+test('Library selections open branded panels and keep the active filter visible', async ({ browser }) => {
+ const {server,base}=await serveBeta();
+ const context=await browser.newContext({viewport:{width:390,height:760},serviceWorkers:'block'});
+ try{
+  const page=await context.newPage();
+  await page.goto(base);
+  await page.evaluate(()=>{
+   const disciplinas=['Educação Física','Matemática','História','Arte','Física','Biologia','Geografia','Química'];
+   persistirBiblioteca(disciplinas.map((disciplina,i)=>({
+    id:'qa-picker-'+i,dados:{modo:'plano',conteudo:'Material '+disciplina,disciplina},
+    html:'<p>Teste</p>',atualizado:'2026-12-10T00:00:00Z'
+   })));
+   abrirBibliotecaTipo('');
+  });
+  const trigger=page.locator('#filtroDisciplinaGatilho');
+  const dialog=page.getByRole('dialog',{name:'Disciplina',exact:true});
+  await trigger.click();
+  await expect(dialog).toBeVisible();
+  await expect(trigger).toHaveAttribute('aria-expanded','true');
+  await expect(dialog.getByRole('button',{name:'Todas',exact:true})).toHaveAttribute('aria-pressed','true');
+  const box=await dialog.boundingBox();
+  expect(box.y+box.height).toBeCloseTo(760,0);
+  const search=dialog.getByRole('searchbox');
+  await expect(search).toBeFocused();
+  await search.fill('educacao');
+  await dialog.getByRole('button',{name:'Educação Física',exact:true}).click();
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toContainText('Educação Física');
+  await expect(page.locator('#filtroDisciplina')).toHaveValue('Educação Física');
+  await expect(page.locator('#listaPlanos article')).toHaveCount(1);
+  await trigger.click();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveAttribute('aria-expanded','false');
+  await page.setViewportSize({width:1280,height:900});
+  await page.locator('#ordemUXGatilho').click();
+  const order=page.getByRole('dialog',{name:'Ordenar',exact:true});
+  const centered=await order.boundingBox();
+  expect(centered.x).toBeGreaterThan(250);
+  expect(centered.y).toBeGreaterThan(10);
+  await order.getByRole('button',{name:'Título A–Z',exact:true}).click();
+  await expect(page.locator('#ordemUXGatilho')).toContainText('Título A–Z');
  }finally{
   await context.close();
   await new Promise(resolve=>server.close(resolve));

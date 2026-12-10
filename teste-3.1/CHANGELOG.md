@@ -1,5 +1,10 @@
 # Histórico da Beta
 
+## 3.4.20
+
+- Os quatro filtros da Biblioteca abrem painéis de seleção com a identidade visual do PlanejaAula.
+- As opções indicam a escolha atual e oferecem busca quando a lista é longa.
+
 ## 3.4.19
 
 - Símbolo próprio do PlanejaAula no cabeçalho e nos ícones de instalação.
