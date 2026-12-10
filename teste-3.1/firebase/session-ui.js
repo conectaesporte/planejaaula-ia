@@ -38,39 +38,42 @@ export function mountSessionDialog(trigger){
  document.head.append(style);
  document.body.append(dialog);
  const find=k=>dialog.querySelector('[data-'+k+']');
- // Isolated local account editor; never uses the shared library autosave.
+ // Isolated formatted editor. Allowlisted markup only; no shared autosave.
  const privateEditor=document.createElement('dialog');
  privateEditor.style.cssText='width:min(760px,calc(100% - 24px));max-height:90dvh;overflow:auto;padding:20px;border-radius:14px';
- privateEditor.innerHTML='<h2>Editar material da conta</h2><p>Editor textual experimental. A formatação original será substituída somente se você confirmar o salvamento.</p><textarea aria-label="Conteúdo do material" style="width:100%;min-height:45vh"></textarea><p role="status"></p><button type="button">Salvar alterações</button> <button type="button">Cancelar</button>';
+ privateEditor.innerHTML='<h2>Editar material da conta</h2><p>Edite o conteúdo mantendo a estrutura do documento. Salve explicitamente para preservar uma revisão.</p><div role="textbox" aria-label="Conteúdo do material" aria-multiline="true" contenteditable="true" style="min-height:45vh;border:1px solid #94a3b8;padding:12px;overflow-wrap:anywhere"></div><p role="status"></p><button type="button">Salvar alterações</button> <button type="button">Cancelar</button>';
  document.body.append(privateEditor);
- const privateText=privateEditor.querySelector('textarea'),privateStatus=privateEditor.querySelector('[role=status]'),[privateSave,privateCancel]=privateEditor.querySelectorAll('button');
+ const privateText=privateEditor.querySelector('[contenteditable]'),privateStatus=privateEditor.querySelector('[role=status]'),[privateSave,privateCancel]=privateEditor.querySelectorAll('button');
  let privateSession=null;
- function closePrivate(){privateSession=null;privateText.value='';privateStatus.textContent='';privateSave.disabled=false;if(privateEditor.open)privateEditor.close();}
+ function safeMarkup(html){
+  const template=document.createElement('template');template.innerHTML=html;
+  const out=document.createElement('div'),allowed=new Set('DIV P H1 H2 H3 H4 H5 H6 UL OL LI STRONG B EM I U BR SPAN BLOCKQUOTE TABLE THEAD TBODY TR TH TD'.split(' '));
+  function copy(n,p){if(n.nodeType===3){p.append(document.createTextNode(n.textContent));return;}if(n.nodeType!==1||['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','SVG','MATH','TEMPLATE'].includes(n.tagName))return;let target=p;if(allowed.has(n.tagName)){target=document.createElement(n.tagName.toLowerCase());p.append(target);}for(const child of n.childNodes)copy(child,target);}
+  for(const n of template.content.childNodes)copy(n,out);return out.innerHTML;
+ }
+ privateText.addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData?.getData('text/plain')||'');});
+ privateText.addEventListener('drop',e=>e.preventDefault());
+ function closePrivate(){privateSession=null;privateText.replaceChildren();privateStatus.textContent='';privateSave.disabled=false;privateText.contentEditable='true';if(privateEditor.open)privateEditor.close();}
  window.addEventListener('pa-close-private-editor',closePrivate);
  privateEditor.addEventListener('cancel',e=>{e.preventDefault();if(!privateSave.disabled&&confirm('Fechar sem salvar alterações pendentes?'))closePrivate();});
  privateCancel.onclick=()=>{if(!privateSave.disabled&&confirm('Fechar sem salvar alterações pendentes?'))closePrivate();};
  window.addEventListener('pa-open-private-editor',e=>{
   const {record,save,receive}=e.detail||{};
   if(typeof receive!=='function'||typeof save!=='function'||typeof record?.html!=='string')return;
-  closePrivate();
-  const template=document.createElement('template');template.innerHTML=record.html;
-  template.content.querySelectorAll('script,style,iframe,object,embed,template').forEach(n=>n.remove());
-  template.content.querySelectorAll('br,p,div,h1,h2,h3,h4,li,tr').forEach(n=>n.append(document.createTextNode('\n')));
-  privateText.value=template.content.textContent.trim();privateSession={record,save,initial:privateText.value};
+  closePrivate();privateText.innerHTML=safeMarkup(record.html);
+  privateSession={record,save,initial:safeMarkup(privateText.innerHTML)};
   privateEditor.showModal();receive(true);
  });
  privateSave.onclick=async()=>{
   const session=privateSession;if(!session||privateSave.disabled)return;
-  if(privateText.value===session.initial){privateStatus.textContent='Nenhuma alteração para salvar.';return;}
-  if(!confirm('Salvar como texto simples nesta conta? A versão anterior será preservada.'))return;
-  const wrapper=document.createElement('div');
-  for(const line of privateText.value.split('\n')){const p=document.createElement('p');p.textContent=line;wrapper.append(p);}
-  const value=privateText.value;privateSave.disabled=true;privateText.disabled=true;
-  try{await session.save({...session.record,html:wrapper.innerHTML,atualizado:new Date().toISOString()});if(privateSession===session){session.initial=value;privateStatus.textContent='Salvo na conta local. Versão anterior preservada.';}}
+  const value=safeMarkup(privateText.innerHTML);
+  if(value===session.initial){privateStatus.textContent='Nenhuma alteração para salvar.';return;}
+  if(!confirm('Salvar alterações nesta conta? A versão anterior será preservada.'))return;
+  privateSave.disabled=true;privateText.contentEditable='false';
+  try{await session.save({...session.record,html:value,atualizado:new Date().toISOString()});if(privateSession===session){session.initial=value;privateStatus.textContent='Salvo na conta local. Versão anterior preservada.';}}
   catch{if(privateSession===session)privateStatus.textContent='Não foi possível salvar. Verifique a sessão ou conflito de versões.';}
-  finally{privateText.disabled=false;if(privateSession===session)privateSave.disabled=false;}
+  finally{if(privateSession===session){privateText.contentEditable='true';privateSave.disabled=false;}}
  };
-
  let api,user=null,busy=false,loading=false,account=null;
  function refreshMaterialSelect(){
   const select=find('material-select');select.replaceChildren(new Option('Selecione um material',''));find('copy-selected').disabled=true;
@@ -152,7 +155,7 @@ export function mountSessionDialog(trigger){
   const q=createOfflineQueue({uid:user.uid});try{if(q.list().some(e=>e.collection==='materials'&&e.record.id===current.id))throw Error('Já na fila');q.enqueue({collection:'materials',record:current,token:crypto.randomUUID()});}finally{q.close();}
  });
  if(account===owner)find('status').textContent='Cópia adicionada à fila local.';
-});const direct=document.createElement('button');direct.type='button';direct.textContent='Editar na conta (experimental)';direct.disabled=busy||!navigator.locks;
+});const direct=document.createElement('button');direct.type='button';direct.textContent='Editar na conta';direct.disabled=busy||!navigator.locks;
  direct.onclick=()=>{
   if(account!==owner||busy||!navigator.locks)return;
   const current=owner.list('materials').find(r=>r.id===record.id);
@@ -167,16 +170,7 @@ export function mountSessionDialog(trigger){
   }}}));
   if(opened)dialog.close();else find('status').textContent='Editor individual indisponível.';
  };
- const edit=document.createElement('button');edit.type='button';edit.textContent='Editar cópia no editor';edit.disabled=busy;
- edit.onclick=()=>{
-  if(account!==owner||busy)return;
-  const current=owner.list('materials').find(r=>r.id===record.id);
-  if(!current||!confirm('Criar uma nova cópia na biblioteca compartilhada deste navegador e abrir no editor? Outros usuários deste navegador poderão acessar essa cópia. O original da conta será preservado.'))return;
-  let opened=false;
-  window.dispatchEvent(new CustomEvent('pa-open-account-copy',{detail:{record:current,receive:value=>{opened=value===true;}}}));
-  if(opened)dialog.close();else find('status').textContent='Não foi possível confirmar a abertura da cópia. Confira a biblioteca principal.';
- };
- li.append(view,direct,edit,download,rename,remove,enqueue);
+ li.append(view,direct,download,rename,remove,enqueue);
  if(typeof record.localRevisionOf==='string'&&record.localRevisionOf!==record.id){
   const label=document.createElement('small');label.textContent=' Histórico local'+(record.localRevisionAt?' — '+String(record.localRevisionAt):'');li.append(label);
   const restore=document.createElement('button');restore.type='button';restore.textContent='Restaurar versão';restore.disabled=busy;
