@@ -1,5 +1,10 @@
 # Histórico da Beta
 
+## 3.4.13
+
+- Exportação local de materiais, questões, provas montadas e rascunho.
+- Prévia de restauração com proteção dos itens existentes e opção de importar conflitos como cópias.
+
 ## 3.4.12
 
 - Busca geral pelo cabeçalho, com planos, avaliações e questões locais ou da conta conectada.

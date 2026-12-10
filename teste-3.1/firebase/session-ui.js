@@ -511,6 +511,12 @@ export function mountSessionDialog(trigger){
    receive(true);
   }catch{receive(false);}
  });
+ window.addEventListener('pa-backup-account',event=>{
+  if(!account||!user||typeof event.detail?.receive!=='function')return;
+  const owner=account;
+  event.detail.receive({uid:user.uid,ativa:()=>account===owner,
+   ler:colecao=>owner.list(colecao),adicionar:(colecao,registros)=>owner.adicionarAusentes(colecao,registros)});
+ });
  trigger.onclick=()=>open();
  window.addEventListener('pa-bind-new-material',e=>{
   if(typeof e.detail?.receive!=='function')return;

@@ -4,3 +4,19 @@ export const listar=db=>operar(db,'readonly',s=>s.getAll());
 export const salvar=(db,q)=>operar(db,'readwrite',s=>s.put(q));
 export const excluir=(db,id)=>operar(db,'readwrite',s=>s.delete(id));
 export function salvarLote(db,qs){return new Promise((resolve,reject)=>{const tx=db.transaction('questoes','readwrite'),store=tx.objectStore('questoes');let count=0;const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();const key=q=>JSON.stringify([norm(q.disciplina),norm(q.enunciado)]);tx.oncomplete=()=>resolve(count);tx.onabort=()=>reject(tx.error||Error('Importação cancelada'));const req=store.getAll();req.onsuccess=()=>{try{const seen=new Set(req.result.map(key));for(const q of qs){const k=key(q);if(seen.has(k))continue;store.add(q);seen.add(k);count++}}catch(e){tx.abort();reject(e)}}})}
+export function adicionarQuestoesAusentes(db,questoes){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('questoes','readwrite'),store=tx.objectStore('questoes');
+  let adicionadas=0;
+  tx.oncomplete=()=>resolve(adicionadas);
+  tx.onabort=()=>reject(tx.error||Error('Não foi possível restaurar as questões.'));
+  const request=store.getAllKeys();
+  request.onsuccess=()=>{
+   const ids=new Set(request.result.map(String));
+   for(const questao of questoes){
+    if(ids.has(String(questao.id)))continue;
+    store.add(questao);ids.add(String(questao.id));adicionadas++;
+   }
+  };
+ });
+}

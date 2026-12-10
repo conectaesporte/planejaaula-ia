@@ -599,3 +599,66 @@ test('General search finds local items and opens results in the right workspace'
     await new Promise(resolve=>server.close(resolve));
   }
 });
+
+test('Backup restores materials, questions, saved exams and draft without overwriting', async ({ browser }) => {
+  const {server,base}=await serveBeta();
+  const source=await browser.newContext({serviceWorkers:'block',acceptDownloads:true});
+  const target=await browser.newContext({serviceWorkers:'block'});
+  const date='2026-12-10T00:00:00Z',draftKey='planejaaula-rascunho-v1:visitante';
+  const examKey='planejaaula-provas-montadas-v1:visitante:backup-prova';
+  const openBackup=async page=>{
+    await page.locator('#paSidebar').getByRole('button',{name:'Preferências de documentos',exact:true}).click();
+    await page.getByRole('button',{name:'Backup e restauração',exact:true}).click();
+    return page.getByRole('dialog',{name:'Backup e restauração'});
+  };
+  try{
+    const page=await source.newPage();
+    await page.goto(base);
+    await page.evaluate(async({date,draftKey,examKey})=>{
+      const dados={modo:'plano',conteudo:'Material para o backup'};
+      persistirBiblioteca([{id:'backup-plano',dados,html:'<p>Plano fictício</p>',atualizado:date}]);
+      const {abrirBanco,salvar}=await import('./modules/questoes-db.js');
+      const db=await abrirBanco(document.documentElement.dataset.bqDb||undefined);
+      try{await salvar(db,{id:'backup-questao',enunciado:'Questão fictícia',tipo:'discursiva',
+       respostaEsperada:'Resposta fictícia',atualizado:date});}finally{db.close();}
+      localStorage.setItem(examKey,JSON.stringify({titulo:'Prova fictícia',salvaEm:date,
+       cadernos:[[{enunciado:'Questão arquivada',tipo:'discursiva',alternativas:[],respostaEsperada:'Gabarito da prova'}]]}));
+      localStorage.setItem(draftKey,JSON.stringify({dados:{...dados,tokenIA:'segredo de teste'},passo:1,atualizado:date}));
+    },{date,draftKey,examKey});
+    const dialog=await openBackup(page);
+    const downloading=page.waitForEvent('download');
+    await dialog.getByRole('button',{name:'Baixar backup'}).click();
+    const payload=fs.readFileSync(await (await downloading).path());
+    expect(payload.toString()).not.toContain('segredo de teste');
+    const imported=JSON.parse(payload);
+    imported.dados.materials[0].html+='<script>alert(1)</script>';
+
+    const restored=await target.newPage();
+    await restored.goto(base);
+    await restored.evaluate(date=>persistirBiblioteca([{id:'backup-plano',dados:{modo:'plano',conteudo:'Original do destino'},
+      html:'<p>Conteúdo preservado</p>',atualizado:date}]),date);
+    const restoreDialog=await openBackup(restored);
+    const upload=()=>restoreDialog.locator('input[type=file]').setInputFiles({
+      name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(imported))});
+    await upload();
+    await expect(restoreDialog.locator('#paBackupContagem')).toContainText('1 diferente(s)');
+    await expect(restoreDialog.locator('#paBackupContagem')).toContainText('Rascunho: pronto');
+    await restoreDialog.getByLabel(/conteúdo diferente/).selectOption('copiar');
+    await restoreDialog.getByRole('button',{name:'Restaurar backup',exact:true}).click();
+    await expect(restoreDialog.locator('#paBackupStatus')).toContainText('1 material(is), 1 questão(ões), 1 prova(s) e 1 rascunho(s)');
+    await upload();
+    await restoreDialog.getByRole('button',{name:'Restaurar backup',exact:true}).click();
+    await expect(restoreDialog.locator('#paBackupStatus')).toContainText('0 material(is), 0 questão(ões), 0 prova(s) e 0 rascunho(s)');
+    const existing=await restored.evaluate(({draftKey,examKey})=>({
+      library:biblioteca, draft:JSON.parse(localStorage.getItem(draftKey)),
+      exam:JSON.parse(localStorage.getItem(examKey))}),{draftKey,examKey});
+    assert.equal(existing.library.length,2);
+    assert.equal(existing.library.find(item=>item.id==='backup-plano').dados.conteudo,'Original do destino');
+    assert.equal(existing.library.find(item=>item.id!=='backup-plano').html,'<p>Plano fictício</p>');
+    assert.equal(existing.draft.passo,1);
+    assert.equal(existing.exam.cadernos[0][0].respostaEsperada,'Gabarito da prova');
+  }finally{
+    await source.close();await target.close();
+    await new Promise(resolve=>server.close(resolve));
+  }
+});
