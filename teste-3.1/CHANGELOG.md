@@ -1,5 +1,10 @@
 # Histórico da Beta
 
+## 3.4.3
+
+- Cópia individual de questões para a biblioteca local da conta conectada.
+- Filtro por origem no banco individual, incluindo questões antigas sem origem registrada.
+
 ## 3.4.2
 
 - A versão exibida e a chave do cache PWA passam a usar a mesma versão.
