@@ -376,3 +376,71 @@ test('Mobile planner keeps step and generation actions above the bottom menu', a
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('Local planner drafts resume their fields and step without storing input secrets', async ({ browser }) => {
+  const auth = `export async function prepareAuth(){
+    return {subscribe(listener){
+      listener(null);
+      window.addEventListener('qa-auth',e=>listener(e.detail));
+    },synchronizationEnabled(){return false}};
+  }`;
+  const { server, base } = await serveBeta(file => file === 'firebase/auth.js' ? auth : undefined);
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  try {
+    const page = await context.newPage();
+    await page.goto(base);
+    const dashboard = page.locator('#dashboard');
+    const steps = page.locator('#passosUX');
+    const resume = dashboard.getByRole('button', { name: 'Continuar rascunho' });
+    await expect(resume).toBeHidden();
+    await dashboard.getByRole('button', { name:/Plano de aula Planejar/ }).click();
+    await page.locator('#disciplina').selectOption('Educação Física');
+    await page.locator('#serie').selectOption({ index: 1 });
+    await page.locator('#conteudo').fill('Atletismo em rascunho');
+    await page.locator('#uxProximo').click();
+    await page.locator('#observacoes').fill('Retomar a parte prática');
+    await page.locator('#uxProximo').click();
+    await page.locator('#tokenIA').fill('senha-de-teste-nao-persistir');
+    await page.evaluate(() => {
+      document.getElementById('referencia').value='texto-de-pdf-nao-persistir';
+    });
+    const raw = await page.evaluate(() => localStorage.getItem('planejaaula-rascunho-v1:visitante'));
+    expect(raw).not.toContain('senha-de-teste');
+    expect(raw).not.toContain('texto-de-pdf');
+    await page.reload();
+    await expect(dashboard.locator('#rascunhoResumo')).toContainText('Atletismo em rascunho');
+    await resume.click();
+    await expect(steps.getByRole('button', { name:/Revisar/ })).toHaveAttribute('aria-current','step');
+    await expect(page.locator('#tokenIA')).toHaveValue('');
+    await page.locator('#uxAnterior').click();
+    await expect(page.locator('#observacoes')).toHaveValue('Retomar a parte prática');
+    await page.locator('#uxAnterior').click();
+    await expect(page.locator('#conteudo')).toHaveValue('Atletismo em rascunho');
+
+    const goHome = () => page.locator('#paSidebar').getByRole('button', { name:'Visão geral', exact:true }).click();
+    const switchAccount = uid => page.evaluate(value => {
+      window.dispatchEvent(new CustomEvent('qa-auth',{detail:value?{uid:value,displayName:value}:null}));
+    },uid);
+    await goHome();
+    await switchAccount('qa-draft-a');
+    await expect(resume).toBeHidden();
+    await dashboard.getByRole('button', { name:/Plano de aula Planejar/ }).click();
+    await page.locator('#modo').selectOption('avaliacao');
+    await page.locator('#conteudo').fill('Avaliação da conta de teste');
+    await goHome();
+    await expect(dashboard.locator('#rascunhoResumo')).toContainText('Avaliação da conta de teste');
+    await switchAccount(null);
+    await expect(dashboard.locator('#rascunhoResumo')).toContainText('Atletismo em rascunho');
+    await resume.click();
+    await steps.getByRole('button', { name:/Revisar/ }).click();
+    await page.getByRole('button',{name:/Gerar plano demonstrativo/}).click();
+    await expect(page.locator('#painelResultado')).toBeVisible();
+    await goHome();
+    await expect(resume).toBeHidden();
+    await switchAccount('qa-draft-a');
+    await expect(dashboard.locator('#rascunhoResumo')).toContainText('Avaliação da conta de teste');
+  } finally {
+    await context.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});

@@ -1,5 +1,11 @@
 # Histórico da Beta
 
+## 3.4.9
+
+- Planos e avaliações têm rascunho automático no dispositivo, separado por conta ou uso sem login.
+- A tela inicial permite retomar os campos e a etapa ou descartar o rascunho.
+- Senha da IA e conteúdo de PDFs ficam fora do rascunho.
+
 ## 3.4.8
 
 - As ações de voltar, continuar e gerar acompanham o editor de planos e avaliações no celular.
