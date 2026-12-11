@@ -42,3 +42,22 @@
  .pa-discover-star[aria-pressed=true] {color:#b77916}
  .pa-discover-card {padding:18px;gap:10px}
 }
+
+@media screen {
+ #descobrir .pa-discover-heading {padding:12px 16px;border-radius:14px}
+ #descobrir .pa-discover-heading h2 {font-size:1.25rem;margin-bottom:4px}
+ #descobrir .pa-discover-heading p {font-size:.85rem}
+ #descobrir .pa-discover-toolbar {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:12px 0 8px}
+ #descobrir .pa-discover-toolbar input {width:100%;min-height:44px;font-size:.9rem;padding:8px 10px}
+ #descobrir .pa-discover-toolbar button {min-width:52px;white-space:nowrap}
+ #descobrir .pa-discover-chips {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:0 0 8px}
+ #descobrir .pa-discover-chips button {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;padding:6px 2px;font-size:.7rem;line-height:1.2;min-height:56px}
+ #descobrir .pa-discover-chips svg {width:21px;height:21px}
+ #descobrir .pa-discover-more {margin:4px 0 8px}
+ #descobrir .pa-discover-more summary {cursor:pointer;font-size:.85rem;font-weight:650;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
+ #descobrir .pa-discover-filters label[hidden] {display:none!important}
+ #descobrir .pa-discover-filters {grid-template-columns:repeat(2,minmax(0,1fr));margin:8px 0}
+ #descobrir [data-discover-status] {font-size:.85rem;margin:8px 0}
+ #descobrir .pa-discover-legal {font-size:.75rem;color:var(--muted);margin:18px 0 8px}
+ @media(max-width:480px){#descobrir .pa-discover-chips{grid-template-columns:repeat(3,minmax(0,1fr))} #descobrir .pa-discover-chips button{flex-direction:row;min-height:44px;font-size:.76rem;gap:5px}}
+}
