@@ -11,8 +11,41 @@ const status = screen.querySelector('[data-discover-status]');
 const filters = [...screen.querySelectorAll('select')];
 const [category, region, availability] = filters;
 const catalog = new URL('../oportunidades.json', import.meta.url);
-let records = [];
-let loaded = false;
+const fallbackRecords = [
+  {
+    "id": "avamec-catalogo",
+    "title": "Catálogo de cursos para professores",
+    "category": "cursos",
+    "region": "On-line",
+    "source": "AVAMEC · Ministério da Educação",
+    "url": "https://avamec.mec.gov.br/",
+    "summary": "Explore formações por tema e confira as condições de inscrição de cada curso.",
+    "kind": "catalogo"
+  },
+  {
+    "id": "mec-avisos",
+    "title": "Notícias e comunicados do Ministério da Educação",
+    "category": "noticias",
+    "region": "Brasil",
+    "source": "Ministério da Educação",
+    "url": "https://www.gov.br/mec/pt-br/assuntos/noticias",
+    "summary": "Acompanhe publicações oficiais sobre educação e formação.",
+    "kind": "catalogo"
+  },
+  {
+    "id": "seduc-ce-portal",
+    "title": "Comunicados e seleções da rede estadual do Ceará",
+    "category": "concursos",
+    "region": "Ceará",
+    "source": "Seduc Ceará",
+    "url": "https://www.seduc.ce.gov.br/",
+    "summary": "Consulte as publicações da Secretaria e verifique os prazos nos editais.",
+    "kind": "catalogo"
+  }
+];
+let records = fallbackRecords;
+let loaded = true;
+let loading = false;
 
 function date(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return '';
@@ -83,20 +116,27 @@ function render() {
 }
 
 async function load() {
-  status.textContent = 'Carregando oportunidades…';
+  if (loading) return;
+  loading = true;
+  render();
   try {
     const response = await fetch(catalog, { cache: 'no-cache' });
     if (!response.ok) throw Error('Catálogo indisponível');
     const data = await response.json();
     records = data.filter(item => item && typeof item.title === 'string' &&
-      Object.hasOwn(categories, item.category) && safeLink(item.url));
+      Object.prototype.hasOwnProperty.call(categories, item.category) && safeLink(item.url));
     loaded = true;
     render();
   } catch {
-    status.textContent = 'Não foi possível carregar agora. Abra Descobrir novamente para tentar.';
+    render();
+    status.textContent += ' · Referências locais (atualização indisponível).';
+  } finally {
+    loading = false;
   }
 }
 
 for (const filter of filters) filter.addEventListener('change', render);
 document.addEventListener('pa-discover-open', load);
+render();
+new MutationObserver(() => { if (!screen.hidden) load(); }).observe(screen, {attributes:true, attributeFilter:['hidden']});
 if (!screen.hidden) load();
