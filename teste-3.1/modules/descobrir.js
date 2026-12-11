@@ -176,6 +176,37 @@ const fallbackRecords = [
 let records = fallbackRecords;
 let loaded = true;
 let loading = false;
+const icons = {cursos:'🎓',vagas:'💼',concursos:'📋',noticias:'📰',dicas:'📚'};
+let favorites = new Set();
+try { favorites = new Set(JSON.parse(localStorage.getItem('redeprof-discover-favorites') || '[]')); } catch {}
+let onlyFavorites = false;
+const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const toolbar = document.createElement('div');
+toolbar.className = 'pa-discover-toolbar';
+const search = document.createElement('input');
+search.type = 'search';
+search.placeholder = 'Buscar cursos, instituições e oportunidades';
+search.setAttribute('aria-label','Buscar oportunidades');
+const saved = document.createElement('button');
+saved.type = 'button';
+saved.textContent = '☆ Favoritos';
+saved.setAttribute('aria-pressed','false');
+toolbar.append(search,saved);
+screen.querySelector('.pa-discover-filters').before(toolbar);
+const chips = document.createElement('div');
+chips.className = 'pa-discover-chips';
+chips.setAttribute('aria-label','Categorias');
+for (const [key,label] of [['','Todas'],...Object.entries(categories)]) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.category = key;
+  button.textContent = (icons[key] ? icons[key]+' ' : '')+label;
+  button.addEventListener('click',()=>{category.value=key;render();});
+  chips.append(button);
+}
+toolbar.after(chips);
+search.addEventListener('input',render);
+saved.addEventListener('click',()=>{onlyFavorites=!onlyFavorites;saved.setAttribute('aria-pressed',String(onlyFavorites));render();});
 
 function date(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return '';
@@ -209,7 +240,12 @@ function element(tag, content, className) {
 function render() {
   if (!loaded) return;
   const current = today();
+  for (const button of chips.children) button.setAttribute('aria-pressed',String(button.dataset.category===category.value));
+  saved.textContent = (onlyFavorites?'★':'☆')+' Favoritos ('+favorites.size+')';
   const selected = records.filter(item => {
+    if (onlyFavorites && !favorites.has(item.url)) return false;
+    const query = normalize(search.value).trim();
+    if (query && !query.split(/\s+/).every(word=>normalize([item.title,item.source,item.summary,item.region,categories[item.category]].join(' ')).includes(word))) return false;
     if (category.value && item.category !== category.value) return false;
     if (region.value && item.region !== region.value) return false;
     const deadline = date(item.deadline);
@@ -236,7 +272,18 @@ function render() {
     link.href = safeLink(item.url);
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    card.append(element('span', categories[item.category], 'pa-discover-type'), element('h3', item.title),
+    const top = element('div','','pa-discover-card-top');
+    const star = element('button', favorites.has(item.url)?'★':'☆','pa-discover-star');
+    star.type = 'button';
+    star.setAttribute('aria-label','Favoritar '+item.title);
+    star.setAttribute('aria-pressed',String(favorites.has(item.url)));
+    star.addEventListener('click',()=>{
+      if(favorites.has(item.url)) favorites.delete(item.url); else favorites.add(item.url);
+      try {localStorage.setItem('redeprof-discover-favorites',JSON.stringify([...favorites]));} catch {}
+      render();
+    });
+    top.append(element('span',icons[item.category]+' '+categories[item.category],'pa-discover-type'),star);
+    card.append(top, element('h3', item.title),
       element('p', details));
     if (item.summary) card.append(element('p', item.summary));
     if (information.length) card.append(element('p', information.join(' · ')));
