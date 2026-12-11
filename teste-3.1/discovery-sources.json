@@ -1,0 +1,29 @@
+[
+  {
+    "name": "Seduc Ceará",
+    "region": "Ceará",
+    "feed": "https://www.seduc.ce.gov.br/feed/",
+    "mode": "link_only",
+    "commercial_reuse": false,
+    "evidence": null,
+    "reviewed_at": null
+  },
+  {
+    "name": "CAPES",
+    "region": "Brasil",
+    "feed": "https://www.gov.br/capes/pt-br/assuntos/noticias/RSS",
+    "mode": "link_only",
+    "commercial_reuse": false,
+    "evidence": null,
+    "reviewed_at": null
+  },
+  {
+    "name": "MEC",
+    "region": "Brasil",
+    "feed": "https://www.gov.br/mec/pt-br/assuntos/noticias/RSS",
+    "mode": "link_only",
+    "commercial_reuse": false,
+    "evidence": null,
+    "reviewed_at": null
+  }
+]
