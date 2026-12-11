@@ -1,6 +1,6 @@
 // Versioned, public static assets only. Never cache account or API responses.
 const PREFIX='planejaaula-beta31-offline-';
-const CACHE=PREFIX+'build-3.4.24';
+const CACHE=PREFIX+'build-3.4.25';
 const FILES=['./index.html','./offline.html','./manifest.webmanifest?v=3.4.19','./marca-192.png','./marca-512.png','./pwa.js','./styles/banco-questoes.css','./styles/design-premium.css?v=3.4.21','./styles/pwa.css?v=3.4.22','./modules/bncc-filtro.js','./modules/questoes-db.js','./modules/questoes-ia.js','./modules/questoes-importacao.js','./modules/questoes-ui.js','./modules/busca-geral.js','./modules/seletor.js','./modules/backup.js','./bncc-curricular-extraida.json','./bncc-educacao-fisica.json','./firebase/session-ui.js?v=3.4.24','./firebase/auth.js','./firebase/config.js','./firebase/account-storage.js','./firebase/legacy-import.js','./firebase/legacy-import-extra.js','./firebase/offline-queue.js','./firebase/cloud-storage.js','./firebase/conflicts.js','./firebase/usage-budget.js','./firebase/sync-coordinator.js'];
 const url=p=>new URL(p,self.registration.scope).href;
 const allowed=new Set(FILES.map(url));
