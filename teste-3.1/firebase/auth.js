@@ -1,6 +1,6 @@
 import { firebaseConfig, firebaseSdkVersion, cloudConfigured } from './config.js';
 
-// Authentication is independent of synchronization. No Firestore or local data access.
+// Authentication is independent of synchronization. No Firestore or access to locally saved materials.
 let pending;
 let busy = false;
 export async function prepareAuth({ enabled = false } = {}) {
@@ -14,7 +14,7 @@ export async function prepareAuth({ enabled = false } = {}) {
       const name = 'planejaaula-beta-auth';
       const app = appSdk.getApps().find(a => a.name === name) || appSdk.initializeApp(firebaseConfig, name);
       const auth = authSdk.getAuth(app);
-      await authSdk.setPersistence(auth, authSdk.inMemoryPersistence);
+      await authSdk.setPersistence(auth, authSdk.browserLocalPersistence);
       await auth.authStateReady();
       return Object.freeze({
         subscribe(listener, onError) {
