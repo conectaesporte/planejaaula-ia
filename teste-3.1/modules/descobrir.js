@@ -41,6 +41,136 @@ const fallbackRecords = [
     "url": "https://www.seduc.ce.gov.br/",
     "summary": "Consulte as publicações da Secretaria e verifique os prazos nos editais.",
     "kind": "catalogo"
+  },
+  {
+    "id": "ref-0",
+    "title": "Consultar Aprenda Mais",
+    "category": "cursos",
+    "region": "On-line",
+    "source": "Aprenda Mais",
+    "url": "https://aprendamais.mec.gov.br/",
+    "summary": "Acesse a instituição para consultar informações, condições e prazos diretamente na origem.",
+    "kind": "catalogo"
+  },
+  {
+    "id": "ref-1",
+    "title": "Consultar Escola Virtual de Governo",
+    "category": "cursos",
+    "region": "On-line",
+    "source": "Escola Virtual de Governo",
+    "url": "https://www.escolavirtual.gov.br/",
+    "summary": "Acesse a instituição para consultar informações, condições e prazos diretamente na origem.",
+    "kind": "catalogo"
+  },
+  {
+    "id": "ref-2",
+    "title": "Consultar CAPES",
+    "category": "noticias",
+    "region": "Brasil",
+    "source": "CAPES",
+    "url": "https://www.gov.br/capes/",
+    "summary": "Acesse a instituição para consultar informações, condições e prazos diretamente na origem.",
+    "kind": "catalogo"
+  },
+  {
+    "id": "ref-3",
+    "title": "Consultar INEP",
+    "category": "noticias",
+    "region": "Brasil",
+    "source": "INEP",
+    "url": "https://www.gov.br/inep/",
+    "summary": "Acesse a instituição para consultar informações, condições e prazos diretamente na origem.",
+    "kind": "catalogo"
+  },
+  {
+    "id": "ref-4",
+    "title": "Consultar FNDE",
+    "category": "noticias",
+    "region": "Brasil",
+    "source": "FNDE",
+    "url": "https://www.gov.br/fnde/",
+    "summary": "Acesse a instituição para consultar informações, condições e prazos diretamente na origem.",
+    "kind": "catalogo"
+  },
+  {
+    "id": "ref-5",
+    "title": "Consultar IFCE",
+    "category": "cursos",
+    "region": "Ceará",
+    "source": "IFCE",
+    "url": "https://portal.ifce.edu.br/",
+    "summary": "Acesse a instituição para consultar informações, condições e prazos diretamente na origem.",
+    "kind": "catalogo"
+  },
+  {
+    "id": "ref-6",
+    "title": "Consultar UFC",
+    "category": "cursos",
+    "region": "Ceará",
+    "source": "UFC",
+    "url": "https://www.ufc.br/",
+    "summary": "Acesse a instituição para consultar informações, condições e prazos diretamente na origem.",
+    "kind": "catalogo"
+  },
+  {
+    "id": "ref-7",
+    "title": "Consultar UECE",
+    "category": "cursos",
+    "region": "Ceará",
+    "source": "UECE",
+    "url": "https://www.uece.br/",
+    "summary": "Acesse a instituição para consultar informações, condições e prazos diretamente na origem.",
+    "kind": "catalogo"
+  },
+  {
+    "id": "ref-8",
+    "title": "Consultar CEV/UECE",
+    "category": "concursos",
+    "region": "Ceará",
+    "source": "CEV/UECE",
+    "url": "https://www.cev.uece.br/",
+    "summary": "Acesse a instituição para consultar informações, condições e prazos diretamente na origem.",
+    "kind": "catalogo"
+  },
+  {
+    "id": "ref-9",
+    "title": "Consultar UNILAB",
+    "category": "cursos",
+    "region": "Ceará",
+    "source": "UNILAB",
+    "url": "https://unilab.edu.br/",
+    "summary": "Acesse a instituição para consultar informações, condições e prazos diretamente na origem.",
+    "kind": "catalogo"
+  },
+  {
+    "id": "ref-10",
+    "title": "Consultar FUNCAP",
+    "category": "noticias",
+    "region": "Ceará",
+    "source": "FUNCAP",
+    "url": "https://www.funcap.ce.gov.br/",
+    "summary": "Acesse a instituição para consultar informações, condições e prazos diretamente na origem.",
+    "kind": "catalogo"
+  },
+  {
+    "id": "ref-11",
+    "title": "Consultar eduCAPES",
+    "category": "dicas",
+    "region": "On-line",
+    "source": "eduCAPES",
+    "url": "https://educapes.capes.gov.br/",
+    "summary": "Acesse a instituição para consultar informações, condições e prazos diretamente na origem.",
+    "kind": "catalogo"
+  },
+  {
+    "id": "ref-12",
+    "title": "Consultar Diário Oficial da União",
+    "category": "concursos",
+    "region": "Brasil",
+    "source": "Diário Oficial da União",
+    "url": "https://www.in.gov.br/",
+    "summary": "Acesse a instituição para consultar informações, condições e prazos diretamente na origem.",
+    "kind": "catalogo"
   }
 ];
 let records = fallbackRecords;
@@ -123,8 +253,9 @@ async function load() {
     const response = await fetch(catalog, { cache: 'no-cache' });
     if (!response.ok) throw Error('Catálogo indisponível');
     const data = await response.json();
-    records = data.filter(item => item && typeof item.title === 'string' &&
+    const valid = data.filter(item => item && typeof item.title === 'string' &&
       Object.prototype.hasOwnProperty.call(categories, item.category) && safeLink(item.url));
+    records = valid.length ? valid : fallbackRecords;
     loaded = true;
     render();
   } catch {
