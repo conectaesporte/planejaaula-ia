@@ -242,7 +242,18 @@ preferredRegion.addEventListener('change',savePreferences);
 preferenceBody.append(interestGrid);
 const explanation=document.createElement('small');explanation.textContent='As preferências priorizam resultados, sem ocultar outras oportunidades. Salvas neste dispositivo.';preferenceBody.append(explanation);
 preferencePanel.append(preferenceSummary,preferenceBody);chips.after(preferencePanel);
-function preferenceScore(item){return (preferences.categories.includes(item.category)?2:0)+(preferences.region&&preferences.region===item.region?1:0);}
+const profileHint=document.createElement('p');
+profileHint.className='pa-discover-profile-hint';
+preferenceBody.prepend(profileHint);
+function profileSubject(){
+ try{return localStorage.getItem('planejaaula-teste212-perfil-v1')||'';}catch{return '';}
+}
+function preferenceScore(item){
+ const subject=normalize(profileSubject()).trim();
+ const tags=Array.isArray(item.subjects)?item.subjects:[];
+ const match=subject && (tags.some(t=>normalize(t)===subject)||normalize(item.title+' '+(item.summary||'')).includes(subject));
+ return (match?4:0)+(preferences.categories.includes(item.category)?2:0)+(preferences.region&&preferences.region===item.region?1:0);
+}
 
 const filterPanel = screen.querySelector('.pa-discover-filters');
 category.closest('label').hidden = true;
@@ -289,6 +300,8 @@ function element(tag, content, className) {
 function render() {
   if (!loaded) return;
   const current = today();
+  const subject=profileSubject();
+  profileHint.textContent=subject?'Componente do perfil: '+subject+'. Quando houver conteúdo específico, ele terá prioridade.':'Cadastre seu componente curricular no perfil para receber recomendações específicas.';
   for (const button of chips.children) button.setAttribute('aria-pressed',String(button.dataset.category===category.value));
   saved.textContent = (onlyFavorites?'★':'☆')+' '+favorites.size;
   saved.setAttribute('aria-label','Favoritos ('+favorites.size+')');
