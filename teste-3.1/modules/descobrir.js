@@ -213,6 +213,37 @@ for (const [key,label] of [['','Todas'],...Object.entries(categories)]) {
   chips.append(button);
 }
 toolbar.after(chips);
+let preferences={region:'',categories:[]};
+try {const p=JSON.parse(localStorage.getItem('redeprof-discover-interests')||'null');if(p&&Array.isArray(p.categories))preferences=p;}catch{}
+const preferencePanel=document.createElement('details');
+preferencePanel.className='pa-discover-more pa-discover-preferences';
+const preferenceSummary=document.createElement('summary');
+preferenceSummary.textContent='Personalizar recomendações';
+const preferenceBody=document.createElement('div');
+const regionLabel=document.createElement('label');
+regionLabel.textContent='Minha região';
+const preferredRegion=document.createElement('select');
+for(const value of ['', 'Ceará','Brasil','On-line']){
+ const option=document.createElement('option');option.value=value;option.textContent=value||'Todas as regiões';preferredRegion.append(option);
+}
+preferredRegion.value=preferences.region||'';
+regionLabel.append(preferredRegion);preferenceBody.append(regionLabel);
+const interestTitle=document.createElement('p');interestTitle.textContent='Meus interesses';preferenceBody.append(interestTitle);
+const interestGrid=document.createElement('div');interestGrid.className='pa-discover-interests';
+function savePreferences(){
+ preferences={region:preferredRegion.value,categories:[...interestGrid.querySelectorAll('input:checked')].map(x=>x.value)};
+ try{localStorage.setItem('redeprof-discover-interests',JSON.stringify(preferences));}catch{}
+ render();
+}
+for(const [key,label] of Object.entries(categories)){
+ const l=document.createElement('label');const input=document.createElement('input');input.type='checkbox';input.value=key;input.checked=preferences.categories.includes(key);input.addEventListener('change',savePreferences);l.append(input,document.createTextNode(label));interestGrid.append(l);
+}
+preferredRegion.addEventListener('change',savePreferences);
+preferenceBody.append(interestGrid);
+const explanation=document.createElement('small');explanation.textContent='As preferências priorizam resultados, sem ocultar outras oportunidades. Salvas neste dispositivo.';preferenceBody.append(explanation);
+preferencePanel.append(preferenceSummary,preferenceBody);chips.after(preferencePanel);
+function preferenceScore(item){return (preferences.categories.includes(item.category)?2:0)+(preferences.region&&preferences.region===item.region?1:0);}
+
 const filterPanel = screen.querySelector('.pa-discover-filters');
 category.closest('label').hidden = true;
 const details = document.createElement('details');
@@ -273,6 +304,7 @@ function render() {
     if (expired) return false;
     return availability.value !== 'abertas' || Boolean(deadline && item.kind !== 'catalogo');
   });
+  selected.sort((a,b)=>preferenceScore(b)-preferenceScore(a));
   results.replaceChildren();
   status.textContent = selected.length ? selected.length + (selected.length === 1 ? ' resultado' : ' resultados') :
     'Nenhum resultado para esses filtros.';
