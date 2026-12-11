@@ -7,18 +7,16 @@ from datetime import datetime, timezone
 
 path = Path("teste-3.1/oportunidades.json")
 old = json.loads(path.read_text(encoding="utf-8"))
-feeds = [
- ("Seduc Ceará", "Ceará", "https://www.seduc.ce.gov.br/feed/"),
- ("CAPES", "Brasil", "https://www.gov.br/capes/pt-br/assuntos/noticias/RSS"),
- ("MEC", "Brasil", "https://www.gov.br/mec/pt-br/assuntos/noticias/RSS"),
-]
+registry = json.loads(Path("teste-3.1/discovery-sources.json").read_text(encoding="utf-8"))
+feeds = [(s["name"], s["region"], s["feed"]) for s in registry if s.get("mode") == "approved" and s.get("commercial_reuse") is True and s.get("evidence") and s.get("reviewed_at") and s.get("feed")]
 def clean(s):
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", s or ""))).strip()
 def category(title):
     if re.search(r"concurso|processo seletivo|seleção", title, re.I): return "concursos"
     if re.search(r"curso|formação|capacitação", title, re.I): return "cursos"
     return "noticias"
-records = {x["url"]: x for x in old}
+approved = {s[0] for s in feeds}
+records = {x["url"]: x for x in old if x.get("kind") == "catalogo" or x.get("source") in approved}
 success = 0
 for source, region, url in feeds:
     try:
@@ -37,7 +35,7 @@ for source, region, url in feeds:
             if not title or urlparse(link).scheme != "https" or not (host == "gov.br" or host.endswith(".gov.br")): continue
             try: published = parsedate_to_datetime(item.findtext("pubDate")).date().isoformat()
             except (ValueError, TypeError, AttributeError): published = ""
-            fresh[link] = dict(id=hashlib.sha256(link.encode()).hexdigest()[:20], title=title, category=category(title), region=region, source=source, url=link, summary="Consulte a publicação oficial para verificar detalhes e prazos.", kind="publicacao", published=published)
+            fresh[link] = dict(id=hashlib.sha256(link.encode()).hexdigest()[:20], title={"concursos":"Publicação sobre seleção ou concurso","cursos":"Publicação sobre formação","noticias":"Comunicado educacional"}[category(title)], category=category(title), region=region, source=source, url=link, summary="Consulte a publicação oficial para verificar detalhes e prazos.", kind="publicacao", published=published)
         if not fresh: raise ValueError("no valid records")
         records = {k:v for k,v in records.items() if v.get("source") != source or v.get("kind") == "catalogo"}
         records.update(fresh)
@@ -45,6 +43,6 @@ for source, region, url in feeds:
         print(source, len(fresh))
     except Exception as exc:
         print(source, type(exc).__name__, str(exc))
-if not success: raise SystemExit("No feed succeeded; existing catalog preserved")
+if feeds and not success: print("No approved feed succeeded; retaining approved records only")
 ordered = sorted(records.values(), key=lambda x:(x.get("kind")!="catalogo",x.get("published","")), reverse=True)
 path.write_text(json.dumps(ordered,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
