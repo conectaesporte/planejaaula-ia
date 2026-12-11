@@ -176,7 +176,14 @@ const fallbackRecords = [
 let records = fallbackRecords;
 let loaded = true;
 let loading = false;
-const icons = {cursos:'🎓',vagas:'💼',concursos:'📋',noticias:'📰',dicas:'📚'};
+const icons = { '':'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',cursos:'M2 9l10-5 10 5-10 5z M6 11v6l6 3 6-3v-6',vagas:'M3 7h18v14H3z M8 7V3h8v4 M3 13h18',concursos:'M6 4h12v17H6z M9 3h6v4H9z M9 12h6 M9 16h6',noticias:'M4 4h16v16H4z M8 8h8 M8 12h8 M8 16h5',dicas:'M3 5h7l2 2 2-2h7v15h-7l-2 2-2-2H3z M12 7v15'};
+const shortLabels = {'':'Todas',cursos:'Cursos',vagas:'Vagas',concursos:'Concursos',noticias:'Notícias',dicas:'Materiais'};
+function categoryIcon(key) {
+ const ns='http://www.w3.org/2000/svg';
+ const svg=document.createElementNS(ns,'svg');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.6');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('stroke-linecap','round');svg.setAttribute('aria-hidden','true');
+ const path=document.createElementNS(ns,'path');path.setAttribute('d',icons[key]);svg.append(path);return svg;
+}
 let favorites = new Set();
 try { favorites = new Set(JSON.parse(localStorage.getItem('redeprof-discover-favorites') || '[]')); } catch {}
 let onlyFavorites = false;
@@ -185,7 +192,7 @@ const toolbar = document.createElement('div');
 toolbar.className = 'pa-discover-toolbar';
 const search = document.createElement('input');
 search.type = 'search';
-search.placeholder = 'Buscar cursos, instituições e oportunidades';
+search.placeholder = 'Buscar oportunidades';
 search.setAttribute('aria-label','Buscar oportunidades');
 const saved = document.createElement('button');
 saved.type = 'button';
@@ -200,11 +207,22 @@ for (const [key,label] of [['','Todas'],...Object.entries(categories)]) {
   const button = document.createElement('button');
   button.type = 'button';
   button.dataset.category = key;
-  button.textContent = (icons[key] ? icons[key]+' ' : '')+label;
+  button.append(categoryIcon(key),document.createTextNode(shortLabels[key]));
+  button.setAttribute('aria-label',label);
   button.addEventListener('click',()=>{category.value=key;render();});
   chips.append(button);
 }
 toolbar.after(chips);
+const filterPanel = screen.querySelector('.pa-discover-filters');
+category.closest('label').hidden = true;
+const details = document.createElement('details');
+details.className='pa-discover-more';
+const summary=document.createElement('summary');
+summary.textContent='Filtros: região e situação';
+filterPanel.before(details);details.append(summary,filterPanel);
+const notice=screen.querySelector('a[href="./direitos-autorais.html"]')?.closest('p');
+if(notice){notice.classList.add('pa-discover-legal');screen.append(notice);}
+
 search.addEventListener('input',render);
 saved.addEventListener('click',()=>{onlyFavorites=!onlyFavorites;saved.setAttribute('aria-pressed',String(onlyFavorites));render();});
 
@@ -241,7 +259,8 @@ function render() {
   if (!loaded) return;
   const current = today();
   for (const button of chips.children) button.setAttribute('aria-pressed',String(button.dataset.category===category.value));
-  saved.textContent = (onlyFavorites?'★':'☆')+' Favoritos ('+favorites.size+')';
+  saved.textContent = (onlyFavorites?'★':'☆')+' '+favorites.size;
+  saved.setAttribute('aria-label','Favoritos ('+favorites.size+')');
   const selected = records.filter(item => {
     if (onlyFavorites && !favorites.has(item.url)) return false;
     const query = normalize(search.value).trim();
@@ -282,7 +301,7 @@ function render() {
       try {localStorage.setItem('redeprof-discover-favorites',JSON.stringify([...favorites]));} catch {}
       render();
     });
-    top.append(element('span',icons[item.category]+' '+categories[item.category],'pa-discover-type'),star);
+    top.append(element('span',categories[item.category],'pa-discover-type'),star);
     card.append(top, element('h3', item.title),
       element('p', details));
     if (item.summary) card.append(element('p', item.summary));
