@@ -496,7 +496,26 @@ export function mountSessionDialog(trigger){
  }
  find('sync-refresh').onclick=renderSync;
  for (const event of ['online', 'offline']) window.addEventListener(event, () => { if(dialog.open||backupDialog.open) render(); });
+ const homeAccount = document.getElementById('paHomeAccount');
+ homeAccount?.addEventListener('click', () => open());
+ function renderHomeAccount() {
+  if (!homeAccount) return;
+  const name = user?.displayName?.trim();
+  const initials = name?.split(/\s+/).slice(0, 2).map(part => [...part][0]).join('').toLocaleUpperCase('pt-BR');
+  const status = user ? 'Google conectado' : authFailed ? 'Conexão indisponível' :
+    !sessionReady ? 'Verificando sessão…' : 'Entrar com Google';
+  const fields = [
+   [homeAccount.querySelector('[data-home-name]'), name || 'Conta Google'],
+   [homeAccount.querySelector('[data-home-state]'), status],
+   [homeAccount.querySelector('.pa-home-avatar'), initials || '●']
+  ];
+  for (const [element, value] of fields) {
+   if (element.textContent !== value) element.textContent = value;
+  }
+  homeAccount.classList.toggle('is-connected', !!user);
+ }
  function render(){
+  renderHomeAccount();
   find('profile').textContent=user?[user.displayName,user.email].filter(Boolean).join(' · '):'';
   const offline = !navigator.onLine;
   find('open-backup').hidden=!account;
@@ -515,7 +534,7 @@ export function mountSessionDialog(trigger){
   loading=true;authFailed=false;accountStatus.textContent='Preparando autenticação…';render();
   try{
    api=await prepareAuth({enabled:true});
-   api.subscribe(value=>{sessionReady=true;changeUser(value);accountStatus.textContent=user?'Conta conectada.':'Nenhuma conta conectada.';render();},()=>{sessionReady=false;changeUser(null);accountStatus.textContent='Não foi possível verificar a sessão. Acesso individual encerrado.';render();});
+   api.subscribe(value=>{sessionReady=true;changeUser(value);accountStatus.textContent=user?'Conta conectada.':'Nenhuma conta conectada.';render();},()=>{sessionReady=false;authFailed=true;changeUser(null);accountStatus.textContent='Não foi possível verificar a sessão. Acesso individual encerrado.';render();});
   }catch{authFailed=true;accountStatus.textContent='A conexão com o Google está indisponível.';}
   finally{loading=false;render();}
  }
