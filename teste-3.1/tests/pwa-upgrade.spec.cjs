@@ -991,3 +991,33 @@ test('A discipline theme colors the dashboard surfaces and keeps its text clean 
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('Library shortcuts show saved materials while a Google account is connected', async ({ browser }) => {
+  const auth = `export async function prepareAuth() { return {
+    subscribe(listener) { listener({ uid: 'qa-library', displayName: 'Conta de teste' }); }
+  }; }`;
+  const { server, base } = await serveBeta(file => file === 'firebase/auth.js' ? auth : undefined);
+  const context = await browser.newContext({ viewport: { width: 360, height: 780 }, serviceWorkers: 'block' });
+  try {
+    const page = await context.newPage();
+    await page.addInitScript(() => localStorage.setItem('planejaaula-teste212-biblioteca-v1', JSON.stringify([
+      { id: 'qa-plan', dados: { modo: 'plano', conteudo: 'Plano fictício salvo' }, html: '<p>Plano fictício</p>' }
+    ])));
+    await page.goto(base);
+    await expect(page.locator('#paHomeAccount')).toContainText('Google conectado');
+    const library = page.locator('#biblioteca');
+    const backup = page.getByRole('dialog', { name: 'Backup e sincronização' });
+    await page.getByRole('button', { name: 'Minha biblioteca', exact: true }).click();
+    await expect(library).toBeVisible();
+    await expect(library).toContainText('Plano fictício salvo');
+    await expect(backup).toBeHidden();
+    const nav = page.locator('#paMobileNav');
+    await nav.getByRole('button', { name: 'Início', exact: true }).click();
+    await nav.getByRole('button', { name: 'Biblioteca', exact: true }).click();
+    await expect(library).toBeVisible();
+    await expect(backup).toBeHidden();
+  } finally {
+    await context.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});

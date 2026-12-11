@@ -622,11 +622,6 @@ export function mountSessionDialog(trigger){
   });
  });
 
- window.addEventListener('pa-open-account-library',e=>{
-  if(!account||typeof e.detail?.receive!=='function')return;
-  openBackup('library');e.detail.receive(true);
- });
-
  find('retry').onclick=()=>open();
  find('login').onclick=()=>action(()=>api.signIn());
  find('logout').onclick=()=>action(()=>api.signOut());
