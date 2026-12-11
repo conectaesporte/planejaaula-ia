@@ -1042,7 +1042,11 @@ test('Mobile profile opens below the header and keeps the logo and save controls
     const profile = page.locator('#formPerfil');
     await profile.getByLabel('Nome do professor(a)', { exact: true }).fill('Perfil de teste');
     await expect(page.locator('#perfilNomeResumo')).toHaveText('Perfil de teste');
-    await expect(profile.getByLabel('Logotipo da escola Escolher imagem')).toHaveAttribute('type', 'file');
+    await expect(profile.locator('#perfilLogo')).toHaveAttribute('type', 'file');
+    await expect(profile.locator('label[for="perfilLogo"]')).toHaveText('Escolher imagem');
+    const chooser = page.waitForEvent('filechooser');
+    await profile.locator('label[for="perfilLogo"]').click();
+    expect((await chooser).isMultiple()).toBe(false);
     await profile.getByRole('button', { name: 'Salvar perfil' }).click();
     await expect(page.locator('#perfilStatus')).toContainText('Perfil salvo');
   } finally {
