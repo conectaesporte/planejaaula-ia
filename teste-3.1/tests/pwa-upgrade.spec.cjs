@@ -126,7 +126,11 @@ test('Question copies appear only in the selected local account', async ({ brows
     const switchAccount = uid => page.evaluate(value => {
       window.dispatchEvent(new CustomEvent('qa-auth', { detail: { uid: value, displayName: value } }));
     }, uid);
+    const homeAccount = page.locator('#paHomeAccount');
+    await expect(homeAccount).toContainText('Entrar com Google');
     await switchAccount('qa-account-a');
+    await expect(homeAccount).toContainText('qa-account-a');
+    await expect(homeAccount).toContainText('Google conectado');
     page.once('dialog', dialog => dialog.dismiss());
     await save.click();
     await expect(page.locator('#bqStatus')).toContainText('Cópia cancelada.');
