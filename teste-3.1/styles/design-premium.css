@@ -630,3 +630,70 @@ dialog { max-width:calc(100vw - 24px); max-height:85dvh; }
   #listaPlanos[data-visao="cartoes"] .actions details { grid-column: 1 / -1; min-width: 0; }
   #listaPlanos[data-visao="cartoes"] .actions details button { white-space: normal; }
 }
+
+@media screen {
+  #perfil {
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  #perfil .pa-profile-header {
+    padding: clamp(15px, 3vw, 24px);
+    margin-bottom: 14px;
+    border: 1px solid var(--border);
+    border-inline-start: 4px solid var(--accent);
+    border-radius: 18px 18px 18px 5px;
+    background: var(--surface);
+  }
+
+  #perfil .pa-profile-header h2 { margin: 0 0 12px; }
+  #perfil .pa-profile-header .subtitle { margin: 12px 0 0; }
+  .pa-profile-identity { display: flex; align-items: center; gap: 12px; }
+  .pa-profile-identity > div { min-width: 0; overflow-wrap: anywhere; }
+  #perfilIniciais {
+    display: grid;
+    place-items: center;
+    flex: 0 0 46px;
+    height: 46px;
+    border-radius: 14px 14px 14px 4px;
+    background: var(--soft);
+    color: var(--link);
+    font-weight: 750;
+  }
+  #perfilNomeResumo { font-size: 1.075rem; }
+  #perfilEscolaResumo { margin: 2px 0 0; color: var(--muted); font-size: .875rem; }
+
+  #formPerfil { display: grid; gap: 14px; }
+  .pa-profile-group {
+    min-width: 0;
+    margin: 0;
+    padding: clamp(12px, 2.5vw, 20px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+  }
+  .pa-profile-group legend { padding: 0 6px; font-weight: 750; }
+  .pa-profile-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr)); gap: 12px; }
+  .pa-profile-fields .field { min-width: 0; }
+  .pa-profile-fields :is(input, select) { min-width: 0; min-height: 44px; }
+  .pa-profile-logo #perfilLogo { width: 100%; max-width: 100%; }
+  .pa-profile-logo #perfilLogo::file-selector-button {
+    padding: 6px 10px;
+    margin-inline-end: 8px;
+    border: 0;
+    border-radius: 7px;
+    background: var(--surface);
+    color: var(--link);
+    font: inherit;
+    cursor: pointer;
+  }
+  .pa-profile-logo-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  #perfilLogoPreview { max-width: 100px; max-height: 70px; object-fit: contain; }
+  .pa-profile-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .pa-profile-actions button { min-height: 44px; }
+}
+@media screen and (max-width: 550px) {
+  .pa-profile-actions { display: grid; }
+}
