@@ -537,3 +537,22 @@ dialog { max-width:calc(100vw - 24px); max-height:85dvh; }
     background-size: 100% 100%, auto 75%;
   }
 }
+
+@media screen {
+  #dashboard .pa-quick-num {
+    color: var(--link);
+    background: color-mix(in srgb, var(--surface) 86%, var(--link));
+    border: 1px solid color-mix(in srgb, var(--surface) 80%, var(--link));
+    border-radius: 12px 12px 12px 4px;
+  }
+
+  #dashboard .pa-quick-num svg {
+    display: block;
+    width: 23px;
+    height: 23px;
+  }
+
+  #paMobileNav button[aria-current="page"] {
+    background: color-mix(in srgb, var(--surface) 86%, var(--link));
+  }
+}
