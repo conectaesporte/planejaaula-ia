@@ -111,3 +111,36 @@
   #paMobileMenu button[aria-haspopup="dialog"].secondary { background: var(--soft); color: var(--link); }
   #paSidebar #paGoogleSession { background: var(--soft); color: var(--link); }
 }
+
+@media screen {
+  .pa-home-account {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .pa-home-account button { min-height: 44px; }
+  #paHomeAccount {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    text-align: left;
+  }
+  .pa-home-avatar {
+    display: grid;
+    place-items: center;
+    flex: 0 0 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--soft);
+    color: var(--link);
+    font-size: .75rem;
+    font-weight: 700;
+  }
+  #paHomeAccount.is-connected .pa-home-avatar { background: var(--link); color: var(--surface); }
+  .pa-home-account-text { display: grid; min-width: 0; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
+  .pa-home-account-text small { color: var(--muted); }
+}
+@media print { .pa-home-account { display: none !important; } }
