@@ -146,8 +146,9 @@ dialog { max-width:calc(100vw - 24px); max-height:85dvh; }
  }
  #dashboard .pa-dashboard-grid {
    display:grid; grid-template-columns:minmax(0,1.9fr) minmax(260px,1fr); gap:18px;
-   grid-template-areas:"hero progress" "draft draft" "quick upcoming" "metrics metrics" "recent classes";
+   grid-template-areas:"account account" "hero progress" "draft draft" "quick upcoming" "metrics metrics" "recent classes";
  }
+ #dashboard .pa-home-account { grid-area:account; margin:0; }
  #dashboard .premium-welcome {
    grid-area:hero; display:flex; align-items:center; isolation:isolate;
    min-height:215px; margin:0; padding:clamp(24px,3.7vw,46px); border-radius:22px;
@@ -177,7 +178,7 @@ dialog { max-width:calc(100vw - 24px); max-height:85dvh; }
  }
  #dashboard #rascunhoInicio[hidden] { display:none!important; }
  #dashboard .pa-dashboard-grid:not(:has(#rascunhoInicio:not([hidden]))) {
-   grid-template-areas:"hero progress" "quick upcoming" "metrics metrics" "recent classes";
+   grid-template-areas:"account account" "hero progress" "quick upcoming" "metrics metrics" "recent classes";
  }
  #dashboard .dash-bloco {
    display:flex; flex-direction:column; gap:10px; padding:20px; border:1px solid var(--border);
@@ -230,9 +231,9 @@ dialog { max-width:calc(100vw - 24px); max-height:85dvh; }
  }
  @media(max-width:700px) {
    #dashboard .pa-dashboard-grid { grid-template-columns:minmax(0,1fr); gap:12px;
-    grid-template-areas:"hero" "draft" "quick" "upcoming" "progress" "metrics" "recent" "classes"; }
+    grid-template-areas:"account" "hero" "draft" "quick" "upcoming" "progress" "metrics" "recent" "classes"; }
    #dashboard .pa-dashboard-grid:not(:has(#rascunhoInicio:not([hidden]))) {
-    grid-template-areas:"hero" "quick" "upcoming" "progress" "metrics" "recent" "classes";
+    grid-template-areas:"account" "hero" "quick" "upcoming" "progress" "metrics" "recent" "classes";
    }
    #dashboard .premium-welcome { min-height:0; padding:22px!important; border-radius:16px; }
    #dashboard #dashSaudacao { font-size:clamp(27px,8vw,39px)!important; margin-bottom:17px; }
