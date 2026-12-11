@@ -1027,3 +1027,26 @@ test('Library shortcuts show saved materials while a Google account is connected
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('Mobile profile opens below the header and keeps the logo and save controls reachable', async ({ browser }) => {
+  const { server, base } = await serveBeta();
+  const context = await browser.newContext({ viewport: { width: 360, height: 780 }, serviceWorkers: 'block' });
+  try {
+    const page = await context.newPage();
+    await page.goto(base);
+    await page.locator('#dashboard').getByRole('button', { name: 'Meu perfil', exact: true }).click();
+    const title = page.getByRole('heading', { name: 'Meu perfil', exact: true });
+    await expect(title).toBeInViewport();
+    const header = await page.locator('body > header').boundingBox();
+    expect((await title.boundingBox()).y).toBeGreaterThanOrEqual(header.y + header.height);
+    const profile = page.locator('#formPerfil');
+    await profile.getByLabel('Nome do professor(a)', { exact: true }).fill('Perfil de teste');
+    await expect(page.locator('#perfilNomeResumo')).toHaveText('Perfil de teste');
+    await expect(profile.getByLabel('Logotipo da escola Escolher imagem')).toHaveAttribute('type', 'file');
+    await profile.getByRole('button', { name: 'Salvar perfil' }).click();
+    await expect(page.locator('#perfilStatus')).toContainText('Perfil salvo');
+  } finally {
+    await context.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});

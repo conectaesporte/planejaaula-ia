@@ -674,20 +674,34 @@ dialog { max-width:calc(100vw - 24px); max-height:85dvh; }
     border-radius: 14px;
     background: var(--surface);
   }
-  .pa-profile-group legend { padding: 0 6px; font-weight: 750; }
+  .pa-profile-group h3 { margin: 0 0 12px; font-size: 1.05rem; font-weight: 750; }
   .pa-profile-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr)); gap: 12px; }
   .pa-profile-fields .field { min-width: 0; }
   .pa-profile-fields :is(input, select) { min-width: 0; min-height: 44px; }
-  .pa-profile-logo #perfilLogo { width: 100%; max-width: 100%; }
-  .pa-profile-logo #perfilLogo::file-selector-button {
-    padding: 6px 10px;
-    margin-inline-end: 8px;
-    border: 0;
-    border-radius: 7px;
-    background: var(--surface);
+  .pa-profile-field-label { font-weight: 650; }
+  .pa-profile-file { position: relative; }
+  .pa-profile-file #perfilLogo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    clip-path: inset(50%);
+  }
+  .pa-profile-file label {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--soft);
     color: var(--link);
-    font: inherit;
     cursor: pointer;
+  }
+  .pa-profile-file input:focus-visible + label {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
   .pa-profile-logo-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   #perfilLogoPreview { max-width: 100px; max-height: 70px; object-fit: contain; }
@@ -695,5 +709,6 @@ dialog { max-width:calc(100vw - 24px); max-height:85dvh; }
   .pa-profile-actions button { min-height: 44px; }
 }
 @media screen and (max-width: 550px) {
+  #perfil { padding-bottom: 16px; }
   .pa-profile-actions { display: grid; }
 }
