@@ -1,0 +1,75 @@
+name: RedeProf — Descobrir oportunidades
+on:
+  schedule:
+    - cron: '15 10,20 * * *'
+  push:
+    paths:
+      - '.github/workflows/redeprof-oportunidades.yml'
+      - 'scripts/oportunidades.py'
+  workflow_dispatch:
+    inputs:
+      coleta:
+        description: 'ID da execução de coleta. Deixe em branco para coletar agora.'
+        type: string
+      aprovar:
+        description: 'IDs aprovados, separados por vírgula'
+        type: string
+      detalhes:
+        description: 'Objeto JSON por ID com category, deadline (AAAA-MM-DD), cost e summary'
+        type: string
+jobs:
+  coleta:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.coleta == '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Consultar fontes oficiais
+        run: python3 scripts/oportunidades.py collect
+      - name: Exibir fila de revisão
+        if: always()
+        run: |
+          if test -f oportunidades-revisao.md; then cat oportunidades-revisao.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: oportunidades-rascunhos
+          path: oportunidades-rascunhos.json
+          if-no-files-found: ignore
+          retention-days: 14
+  preparar-publicacao:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.coleta != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Baixar a fila escolhida e validar aprovações
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.coleta }}
+          APPROVED_IDS: ${{ inputs.aprovar }}
+          METADATA: ${{ inputs.detalhes }}
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          gh run download "$RUN_ID" --name oportunidades-rascunhos
+          if [[ -z "$METADATA" ]]; then METADATA="{}"; fi
+          python3 scripts/oportunidades.py approve "$APPROVED_IDS" "$METADATA"
+      - name: Preparar alteração para publicação
+        run: |
+          git add teste-3.1/oportunidades.json
+          if git diff --cached --quiet; then
+            echo "O catálogo já contém as alterações aprovadas." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="oportunidades/revisao-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git switch -c "$branch"
+          git -c user.name="RedeProf" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Atualizar oportunidades aprovadas"
+          git push origin "$branch"
+          echo "[Revisar a alteração e abrir pull request](https://github.com/$GITHUB_REPOSITORY/compare/main...$branch?expand=1)" >> "$GITHUB_STEP_SUMMARY"

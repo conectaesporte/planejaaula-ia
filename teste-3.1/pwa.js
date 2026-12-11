@@ -68,7 +68,7 @@
     const sections = new Map([
       ['Destaques', ['criar', 'google']],
       ['Materiais', ['plano', 'avaliacao', 'banco', 'livro']],
-      ['Organização', ['inicio', 'calendario', 'turmas']],
+      ['Organização', ['inicio', 'calendario', 'turmas', 'descobrir']],
       ['Configurações e ajuda', ['perfil', 'preferencias', 'atelie', 'ajuda']]
     ]);
     const sources = new Map([...sidebar.querySelectorAll('button')].map(source => {

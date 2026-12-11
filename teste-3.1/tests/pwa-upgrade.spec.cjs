@@ -1054,3 +1054,24 @@ test('Mobile profile opens below the header and keeps the logo and save controls
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('Discover opens from the mobile menu and filters approved opportunities', async ({ browser }) => {
+  const { server, base } = await serveBeta();
+  const context = await browser.newContext({ viewport: { width: 360, height: 780 }, serviceWorkers: 'block' });
+  try {
+    const page = await context.newPage();
+    await page.goto(base);
+    await page.locator('#paMobileNav').getByRole('button', { name: 'Menu' }).click();
+    await page.locator('#paMobileMenu').getByRole('button', { name: 'Descobrir', exact: true }).click();
+    const screen = page.locator('#descobrir');
+    await expect(screen.getByRole('heading', { name: 'Descobrir oportunidades' })).toBeVisible();
+    await expect(screen.getByRole('link', { name: 'Abrir fonte oficial' })).toHaveCount(3);
+    await screen.getByRole('button', { name: /Categoria/ }).click();
+    await page.getByRole('button', { name: 'Cursos e formações', exact: true }).click();
+    await expect(screen.getByRole('link', { name: 'Abrir fonte oficial' })).toHaveCount(1);
+    await expect(screen.getByRole('link', { name: 'Abrir fonte oficial' })).toHaveAttribute('href', 'https://avamec.mec.gov.br/');
+  } finally {
+    await context.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});

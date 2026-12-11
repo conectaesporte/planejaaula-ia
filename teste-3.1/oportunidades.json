@@ -1,0 +1,32 @@
+[
+  {
+    "id": "avamec-catalogo",
+    "title": "Catálogo de cursos para professores",
+    "category": "cursos",
+    "region": "On-line",
+    "source": "AVAMEC · Ministério da Educação",
+    "url": "https://avamec.mec.gov.br/",
+    "summary": "Explore formações por tema e confira as condições de inscrição de cada curso.",
+    "kind": "catalogo"
+  },
+  {
+    "id": "mec-avisos",
+    "title": "Notícias e comunicados do Ministério da Educação",
+    "category": "noticias",
+    "region": "Brasil",
+    "source": "Ministério da Educação",
+    "url": "https://www.gov.br/mec/pt-br/assuntos/noticias",
+    "summary": "Acompanhe publicações oficiais sobre educação e formação.",
+    "kind": "catalogo"
+  },
+  {
+    "id": "seduc-ce-portal",
+    "title": "Comunicados e seleções da rede estadual do Ceará",
+    "category": "concursos",
+    "region": "Ceará",
+    "source": "Seduc Ceará",
+    "url": "https://www.seduc.ce.gov.br/",
+    "summary": "Consulte as publicações da Secretaria e verifique os prazos nos editais.",
+    "kind": "catalogo"
+  }
+]
