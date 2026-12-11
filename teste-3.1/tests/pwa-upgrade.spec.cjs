@@ -859,7 +859,13 @@ test('Studio shows clear library, editor and document controls on a narrow scree
   const library=page.locator('#biblioteca');
   await expect(library.getByText('Plano de aula',{exact:true})).toBeVisible();
   await expect(library.getByText('Prova / atividade',{exact:true})).toBeVisible();
-  await library.getByRole('button',{name:'Cartões',exact:true}).click();
+  const view = library.getByRole('group', { name: 'Modo de visualização' });
+  const cards = library.locator('[data-material-biblioteca]');
+  await view.getByRole('button', { name: 'Lista', exact: true }).click();
+  expect((await cards.nth(0).boundingBox()).x).toBe((await cards.nth(1).boundingBox()).x);
+  await view.getByRole('button', { name: 'Cartões', exact: true }).click();
+  expect((await cards.nth(1).boundingBox()).x).toBeGreaterThan((await cards.nth(0).boundingBox()).x);
+  expect((await cards.nth(1).boundingBox()).y).toBe((await cards.nth(0).boundingBox()).y);
   await expect(library.getByRole('button',{name:'Cartões',exact:true})).toHaveAttribute('aria-pressed','true');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   await library.locator('[data-material-biblioteca="qa-studio"]').getByRole('button',{name:'Abrir',exact:true}).click();

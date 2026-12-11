@@ -556,3 +556,77 @@ dialog { max-width:calc(100vw - 24px); max-height:85dvh; }
     background: color-mix(in srgb, var(--surface) 86%, var(--link));
   }
 }
+
+@media screen {
+  .pa-library-view-control {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+  }
+
+  #paLibraryViewLabel {
+    color: var(--muted);
+    font-size: .875rem;
+    font-weight: 650;
+  }
+}
+
+@media screen and (max-width: 700px) {
+  .pa-library-toolbar { align-items: end; }
+  .pa-library-view button { min-height: 44px; }
+
+  #listaPlanos[data-visao="lista"] .plano-card {
+    padding: 10px 12px;
+    border-radius: 10px;
+  }
+
+  #listaPlanos[data-visao="lista"] .plano-card h3 { font-size: 1rem; }
+  #listaPlanos[data-visao="lista"] .plano-card p { margin: 4px 0; }
+}
+
+@media screen and (min-width: 340px) and (max-width: 700px) {
+  #biblioteca #listaPlanos[data-visao="cartoes"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  #listaPlanos[data-visao="cartoes"] .plano-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 9px;
+  }
+
+  #listaPlanos[data-visao="cartoes"] .pa-material-identidade {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  #listaPlanos[data-visao="cartoes"] .plano-card h3 {
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+  }
+
+  #listaPlanos[data-visao="cartoes"] .plano-card p { overflow-wrap: anywhere; }
+
+  #listaPlanos[data-visao="cartoes"] .plano-card .actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    margin-top: auto;
+  }
+
+  #listaPlanos[data-visao="cartoes"] .plano-card .actions > button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 4px 2px;
+    font-size: .75rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  #listaPlanos[data-visao="cartoes"] .actions details { grid-column: 1 / -1; min-width: 0; }
+  #listaPlanos[data-visao="cartoes"] .actions details button { white-space: normal; }
+}
