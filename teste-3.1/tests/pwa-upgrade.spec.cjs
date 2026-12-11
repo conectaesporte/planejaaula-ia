@@ -83,7 +83,8 @@ test('Beta update keeps a saved plan and replaces only its old cache', async ({ 
       return (await fetch(url)).json();
     });
     expect(manifest.id).toBe('./');
-    expect(manifest.icons.map(icon=>icon.src)).toEqual(['planejaaula-192.png','planejaaula-512.png']);
+    expect(manifest.name).toBe('RedeProf');
+    expect(manifest.icons.map(icon=>icon.src)).toEqual(['redeprof-192.png','redeprof-512.png']);
   } finally {
     await context.close();
     await new Promise(resolve => server.close(resolve));
