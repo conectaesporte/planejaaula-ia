@@ -500,3 +500,40 @@ dialog { max-width:calc(100vw - 24px); max-height:85dvh; }
   #calendario .pa-agenda-data input { padding-inline:4px; }
  }
 }
+
+/* Keep discipline colors consistent across the app and soften artwork behind text. */
+@media screen {
+  :root[data-disciplinar="sim"] {
+    --background: color-mix(in srgb, #f7f4ed 91%, var(--disc-bg));
+    --surface: color-mix(in srgb, #fffdf8 98%, var(--disc-bg));
+    --soft: color-mix(in srgb, var(--surface) 90%, var(--disc-bg));
+    --dark: color-mix(in srgb, #172521 85%, var(--disc-bg));
+    --muted: color-mix(in srgb, var(--dark) 79%, var(--surface));
+    --border: color-mix(in srgb, var(--surface) 80%, var(--disc-bg));
+  }
+
+  :root[data-disciplinar="sim"] #dashboard .premium-welcome {
+    background-image:
+      linear-gradient(90deg, var(--disc-bg) 20%, color-mix(in srgb, var(--disc-bg) 84%, transparent) 100%),
+      var(--disc-art);
+    background-size: 100% 100%, auto 100%;
+  }
+
+  :root[data-disciplinar="sim"] #dashboard .premium-welcome :is(h2, p) {
+    text-shadow: none;
+    background: none;
+  }
+
+  body > header .brand .logo {
+    background: #103b34;
+  }
+}
+
+@media screen and (max-width: 700px) {
+  :root[data-disciplinar="sim"] #dashboard .premium-welcome {
+    background-image:
+      linear-gradient(90deg, var(--disc-bg) 42%, color-mix(in srgb, var(--disc-bg) 90%, transparent) 100%),
+      var(--disc-art);
+    background-size: 100% 100%, auto 75%;
+  }
+}

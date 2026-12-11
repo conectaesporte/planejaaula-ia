@@ -967,3 +967,27 @@ test('Agenda keeps the calendar near the top and moves between periods', async (
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
+
+test('A discipline theme colors the dashboard surfaces and keeps its text clean on mobile', async ({ browser }) => {
+  const { server, base } = await serveBeta();
+  const context = await browser.newContext({ viewport: { width: 360, height: 780 }, serviceWorkers: 'block' });
+  try {
+    const page = await context.newPage();
+    await page.goto(base);
+    const background = () => page.locator('body').evaluate(body => getComputedStyle(body).backgroundColor);
+    const standard = await background();
+    await page.evaluate(() => localStorage.setItem('planejaaula-teste212-tema-v1', 'disc-0-2'));
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-arte', 'disc-0-2');
+    expect(await background()).not.toBe(standard);
+    const hero = page.locator('#dashboard .premium-welcome');
+    await expect(hero.locator('h2')).toHaveCSS('text-shadow', 'none');
+    await expect(hero).toHaveCSS('background-size', '100% 100%, auto 75%');
+    await page.evaluate(() => localStorage.setItem('planejaaula-teste212-temas-intensidade', 'sem'));
+    await page.reload();
+    await expect(hero).toHaveCSS('background-image', 'none');
+  } finally {
+    await context.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
