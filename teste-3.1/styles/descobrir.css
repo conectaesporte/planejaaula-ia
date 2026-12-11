@@ -30,3 +30,15 @@
   }
   .pa-discover-card a { display: inline-flex; align-items: center; min-height: 44px; margin-top: auto; color: var(--link); font-weight: 700; }
 }
+
+@media screen {
+ .pa-discover-toolbar {display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 12px}
+ .pa-discover-toolbar input {flex:1 1 240px;min-width:0;min-height:46px;border:1px solid var(--border);border-radius:12px;padding:10px 14px;background:var(--surface);color:inherit}
+ .pa-discover-toolbar button,.pa-discover-chips button,.pa-discover-star {min-height:44px;border:1px solid var(--border);background:var(--surface);color:inherit;border-radius:12px;padding:8px 12px}
+ .pa-discover-chips {display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+ .pa-discover-chips button[aria-pressed=true],.pa-discover-toolbar button[aria-pressed=true] {border-color:var(--accent);background:var(--soft);color:var(--link);font-weight:700}
+ .pa-discover-card-top {display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
+ .pa-discover-star {font-size:1.4rem;min-width:44px;padding:4px}
+ .pa-discover-star[aria-pressed=true] {color:#b77916}
+ .pa-discover-card {padding:18px;gap:10px}
+}
