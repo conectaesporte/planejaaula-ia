@@ -359,6 +359,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}#paInstall{bott
 #assistenteProfessor #pipaSugestoes{max-height:132px;overflow-y:auto;overscroll-behavior:contain;padding:4px}
 #assistenteProfessor #assistenteMensagem{font-size:16px;min-height:44px}
 #assistenteProfessor #assistenteMensagemForm{scroll-margin-bottom:12px}
+#assistenteProfessor #pipaPendencias{border:1px solid var(--border, #cbd5c8)!important;background:var(--soft,transparent);padding:6px 12px!important;margin:4px 0!important;border-radius:12px!important} #pipaRotinaDetalhes>summary{font-size:.9rem;min-height:44px;box-sizing:border-box;align-content:center}
 #assistenteProfessor:not(.pipa-em-conversa) #assistenteConversa{min-height:0;flex:0 1 auto;max-height:180px} #assistenteProfessor:not(.pipa-em-conversa) #assistenteMensagemForm{position:relative;bottom:auto}
 
 /* Pipa: mobile compact layout */
@@ -807,7 +808,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}#paInstall{bott
       <button class="primary" type="submit" aria-label="Enviar mensagem">↑</button>
     </form>
     <section id="pipaPendencias" aria-label="Prioridades pedagógicas" hidden style="border:1px solid currentColor;border-radius:14px;padding:12px;margin:10px 0">
- <h3 style="margin:0 0 8px">Sua rotina em foco</h3><p id="pipaPendenciasResumo" role="status"></p><div id="pipaPendenciasAcoes" class="actions"></div>
+ <details id="pipaRotinaDetalhes"><summary style="cursor:pointer;font-weight:600;padding:8px 0">Vamos organizar a rotina?</summary><p id="pipaPendenciasResumo" role="status"></p><div id="pipaPendenciasAcoes" class="actions"></div></details>
  </section><div class="pa-assistant-prompts" role="group" aria-label="Sugestões de conversa">
       <button type="button" class="secondary" data-assistente-prompt="O que tenho hoje?">Minhas aulas de hoje</button>
       <button type="button" class="secondary" data-assistente-prompt="Crie um plano de aula">Criar um plano</button>
