@@ -1118,8 +1118,10 @@ test('Teacher assistant uses saved agenda and materials to prepare a review draf
     await expect(assistant.getByText('Nenhum material encontrado.', { exact: true })).toBeVisible();
     await assistant.getByRole('searchbox').fill('futsal');
     await expect(assistant.getByRole('button', { name: 'Abrir material' })).toBeVisible();
-    await assistant.getByRole('button', { name: 'Preparar aula', exact: true }).click();
+    await message.fill('Preparar revisão de futsal em 20 minutos');
+    await send.click();
     await assistant.getByRole('button', { name: 'Preparar revisão', exact: true }).click();
+    await expect(page.locator('#duracao')).toHaveValue('20');
     await expect(page.locator('#planejamento')).toBeVisible();
     await expect(page.locator('#modo')).toHaveValue('avaliacao');
     await expect(page.locator('#origemPedagogica')).toHaveValue(/Revisar fundamentos do futsal/);

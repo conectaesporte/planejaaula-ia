@@ -1450,7 +1450,7 @@ function telaUX(id,moverFoco=true){const alvo=document.getElementById(id);if(!al
 }
 function configurarBiblioteca(tipo){uxTipo=tipo;document.getElementById('filtroPlanos').value=tipo;document.getElementById('campoFiltroTipo').hidden=!!tipo;document.getElementById('tituloBiblioteca').textContent=tipo==='plano'?'Planos de aula':tipo==='avaliacao'?'Provas e atividades':'Biblioteca';document.getElementById('buscaPlanos').value='';document.getElementById('filtroDisciplina').value='';document.getElementById('filtroTurma').value='';document.getElementById('novoBiblioteca').textContent=tipo==='plano'?'+ Novo plano':tipo==='avaliacao'?'+ Nova avaliação':'+ Novo material';}
 let tarefaAssistente = 'agenda';
-const assistenteContexto = { assunto: '', aguardandoAssunto: false, periodo: 'semana' };
+const assistenteContexto = { assunto: '', aguardandoAssunto: false, periodo: 'semana', duracao: null, diaAgendado: '' };
 
 function ativarTarefaAssistente(tarefa, busca = '') {
  tarefaAssistente = tarefa;
@@ -1483,6 +1483,7 @@ function mensagemAssistente(texto, usuario = false, acao) {
 function responderAssistente(texto) {
  const pedido = normal(texto).replace(/[^a-z0-9\s]/g, ' ').trim();
  const contexto = assistenteContexto;
+ const minutos = pedido.match(/\b(\d{1,3})\s*min(?:uto(?:s)?)?\b/);
  const oportunidade = /\b(formacao|formacoes|cursos?|oportunidades?|vagas?|concursos?|noticias|editais?)\b/.test(pedido);
  if (oportunidade) {
   contexto.aguardandoAssunto = false;
@@ -1516,9 +1517,26 @@ function responderAssistente(texto) {
   return;
  }
  const palavrasComuns = /\b(buscar|busque|encontrar|encontre|procurar|procure|ache|agendar|marcar|programar|preparar|prepare|criar|revisar|revisao|atividade|plano|material|biblioteca|aula|salvo|esse|isso|quero|preciso|pode|por|favor|um|uma|o|a|de|do|da|sobre|para|com|meu|minha|me)\b/g;
- const tema = tarefa ? pedido.replace(palavrasComuns, ' ').replace(/\s+/g, ' ').trim() : pedido;
- if (tema) contexto.assunto = tema;
  const destino = tarefa || tarefaAssistente;
+ const dia = destino === 'agendar' ? pedido.match(/\b(amanha|hoje)\b/) : null;
+ let assunto = pedido;
+ if (minutos && destino === 'preparar') {
+  const valor = Number(minutos[1]);
+  if (valor < 10 || valor > 300) {
+   mensagemAssistente('Informe uma duração entre 10 e 300 minutos.');
+   return;
+  }
+  contexto.duracao = valor;
+  assunto = assunto.replace(minutos[0], ' ');
+ }
+ if (dia) {
+  const data = new Date();
+  if (dia[1] === 'amanha') data.setDate(data.getDate() + 1);
+  contexto.diaAgendado = dataLocal(data);
+  assunto = assunto.replace(dia[0], ' ');
+ }
+ const tema = assunto.replace(palavrasComuns, ' ').replace(/\b(em|no|na)\b/g, ' ').replace(/\s+/g, ' ').trim();
+ if (tema) contexto.assunto = tema;
  if (!contexto.assunto) {
   contexto.aguardandoAssunto = true;
   ativarTarefaAssistente(destino);
@@ -1527,7 +1545,8 @@ function responderAssistente(texto) {
  }
  contexto.aguardandoAssunto = true;
  ativarTarefaAssistente(destino, contexto.assunto);
- const resultado = document.getElementById('assistenteStatus').textContent;
+ const duracao = destino === 'preparar' && contexto.duracao ? ' Duração do rascunho: ' + contexto.duracao + ' minutos.' : '';
+ const resultado = document.getElementById('assistenteStatus').textContent + duracao;
  const acao = destino === 'preparar' ? 'Escolha um plano e toque em Preparar revisão para abrir o rascunho.' :
   destino === 'agendar' ? 'Escolha o material para abrir o formulário da Agenda. Você confere os dados e salva a aula.' :
   'Escolha um resultado abaixo ou me diga outro tema.';
@@ -1559,10 +1578,18 @@ function abrirOportunidades(categoria) {
  document.dispatchEvent(new Event('pa-discover-open'));
 }
 
+function prepararRevisaoAssistente(material) {
+ if (!criarMaterialDerivado(material)) return;
+ if (assistenteContexto.duracao) {
+  document.getElementById('duracao').value = assistenteContexto.duracao;
+  salvarRascunho();
+ }
+}
+
 function agendarMaterialAssistente(material) {
  abrirCalendario(false);
  limparAgenda();
- cal('calData').value = dataLocal(new Date());
+ cal('calData').value = assistenteContexto.diaAgendado || dataLocal(new Date());
  cal('calMaterial').value = material.id;
  cal('calMaterial').dispatchEvent(new Event('change'));
  cal('calStatus').textContent = 'Confira os dados abaixo e salve a aula quando estiver pronta.';
@@ -1647,7 +1674,7 @@ function renderAssistenteProfessor() {
   const { modo, conteudo, disciplina, serie } = item.dados;
   linha(conteudo || 'Material sem título', [modo === 'avaliacao' ? 'Avaliação' : 'Plano de aula', disciplina, serie]
    .filter(Boolean).join(' · '), preparando ? 'Preparar revisão' : agendando ? 'Vincular à agenda' : 'Abrir material',
-   preparando ? () => criarMaterialDerivado(item) : agendando ? () => agendarMaterialAssistente(item) : () => abrirMaterial(item.id));
+   preparando ? () => prepararRevisaoAssistente(item) : agendando ? () => agendarMaterialAssistente(item) : () => abrirMaterial(item.id));
  }
  $('assistenteStatus').textContent = erroBiblioteca ? 'Não foi possível ler a biblioteca salva.' : materiais.length
   ? materiais.length + (materiais.length === 1 ? ' material encontrado' : ' materiais encontrados') +
@@ -1659,6 +1686,8 @@ for (const botao of document.querySelectorAll('[data-assistente-acao]')) {
  botao.addEventListener('click', () => {
   assistenteContexto.aguardandoAssunto = false;
   assistenteContexto.periodo = 'semana';
+  assistenteContexto.duracao = null;
+  assistenteContexto.diaAgendado = '';
   ativarTarefaAssistente(botao.dataset.assistenteAcao);
  });
 }
