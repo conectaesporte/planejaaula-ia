@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       coleta:
-        description: 'ID da execução de coleta. Deixe em branco para coletar agora.'
+        description: 'ID da coleta para curadoria manual. Deixe em branco para publicar automaticamente agora.'
         type: string
       aprovar:
         description: 'IDs aprovados, separados por vírgula'
@@ -17,18 +17,43 @@ on:
       detalhes:
         description: 'Objeto JSON por ID com category, deadline (AAAA-MM-DD), cost e summary'
         type: string
+concurrency:
+  group: redeprof-oportunidades
+  cancel-in-progress: false
 jobs:
   coleta:
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.coleta == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      contents: read
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - name: Consultar fontes oficiais
         run: python3 scripts/oportunidades.py collect
-      - name: Exibir fila de revisão
+      - name: Publicar avisos automáticos
+        run: |
+          cp oportunidades-rascunhos.json "$RUNNER_TEMP/oportunidades-automaticas.json"
+          branch="oportunidades-publicas"
+          if git ls-remote --exit-code --heads origin "$branch" > /dev/null; then
+            git fetch origin "$branch"
+            git worktree add --detach "$RUNNER_TEMP/catalogo-redeprof" FETCH_HEAD
+          else
+            status=$?
+            if [[ "$status" != 2 ]]; then exit "$status"; fi
+            git worktree add --detach "$RUNNER_TEMP/catalogo-redeprof" HEAD
+          fi
+          cd "$RUNNER_TEMP/catalogo-redeprof"
+          cp "$RUNNER_TEMP/oportunidades-automaticas.json" oportunidades-automaticas.json
+          git add oportunidades-automaticas.json
+          if git diff --cached --quiet; then
+            echo "Os avisos automáticos já estão atualizados." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git -c user.name="RedeProf" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Atualizar avisos automáticos da RedeProf"
+          git push origin "HEAD:refs/heads/$branch"
+          echo "Avisos automáticos publicados no catálogo da RedeProf." >> "$GITHUB_STEP_SUMMARY"
+      - name: Exibir fontes e itens coletados
         if: always()
         run: |
           if test -f oportunidades-revisao.md; then cat oportunidades-revisao.md >> "$GITHUB_STEP_SUMMARY"; fi

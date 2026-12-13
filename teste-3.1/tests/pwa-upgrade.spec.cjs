@@ -1056,16 +1056,24 @@ test('Mobile profile opens below the header and keeps the logo and save controls
 });
 
 test('Discover opens from the mobile menu and filters approved opportunities', async ({ browser }) => {
-  const { server, base } = await serveBeta();
+  const fixtures = JSON.parse(fs.readFileSync(path.join(folder, 'oportunidades.json'))).slice(0, 3);
+  const { server, base } = await serveBeta(file => file === 'oportunidades.json' ? JSON.stringify(fixtures) : undefined);
   const context = await browser.newContext({ viewport: { width: 360, height: 780 }, serviceWorkers: 'block' });
   try {
     const page = await context.newPage();
+    await page.route('https://raw.githubusercontent.com/conectaesporte/planejaaula-ia/oportunidades-publicas/oportunidades-automaticas.json', route => route.fulfill({
+      json: [{ id: 'qa-auto', title: 'Seleção automática de professor', category: 'vagas',
+        region: 'Ceará', source: 'IFCE', url: 'https://portal.ifce.edu.br/qa', found: '2026-12-13' }],
+      headers: { 'access-control-allow-origin': '*' }
+    }));
     await page.goto(base);
     await page.locator('#paMobileNav').getByRole('button', { name: 'Menu' }).click();
     await page.locator('#paMobileMenu').getByRole('button', { name: 'Descobrir', exact: true }).click();
     const screen = page.locator('#descobrir');
     await expect(screen.getByRole('heading', { name: 'Descobrir oportunidades' })).toBeVisible();
-    await expect(screen.getByRole('link', { name: 'Abrir fonte oficial' })).toHaveCount(3);
+    await expect(screen.getByRole('heading', { name: 'Seleção automática de professor' })).toBeVisible();
+    await expect(screen.getByText(/Confira o prazo na fonte/)).toBeVisible();
+    await expect(screen.getByRole('link', { name: 'Abrir fonte oficial' })).toHaveCount(4);
     await screen.getByRole('button', { name: /Categoria/ }).click();
     await page.getByRole('button', { name: 'Cursos e formações', exact: true }).click();
     await expect(screen.getByRole('link', { name: 'Abrir fonte oficial' })).toHaveCount(1);

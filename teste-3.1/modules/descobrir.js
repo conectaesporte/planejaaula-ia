@@ -11,6 +11,7 @@ const status = screen.querySelector('[data-discover-status]');
 const filters = [...screen.querySelectorAll('select')];
 const [category, region, availability] = filters;
 const catalog = new URL('../oportunidades.json', import.meta.url);
+const automaticCatalog = 'https://raw.githubusercontent.com/conectaesporte/planejaaula-ia/oportunidades-publicas/oportunidades-automaticas.json';
 const fallbackRecords = [
   {
     "id": "avamec-catalogo",
@@ -317,7 +318,7 @@ function render() {
     if (expired) return false;
     return availability.value !== 'abertas' || Boolean(deadline && item.kind !== 'catalogo');
   });
-  selected.sort((a,b)=>preferenceScore(b)-preferenceScore(a));
+  selected.sort((a,b)=>preferenceScore(b)-preferenceScore(a) || (b.checked || b.found || '').localeCompare(a.checked || a.found || ''));
   results.replaceChildren();
   status.textContent = selected.length ? selected.length + (selected.length === 1 ? ' resultado' : ' resultados') :
     'Nenhum resultado para esses filtros.';
@@ -328,6 +329,9 @@ function render() {
     const details = [item.source, item.region].filter(Boolean).join(' · ');
     const information = [
       item.kind === 'catalogo' ? 'Página de referência' : '',
+      item.kind === 'automatico' ? 'Aviso automático' : '',
+      item.kind === 'automatico' && ['vagas', 'concursos', 'cursos'].includes(item.category) ? 'Confira o prazo na fonte' : '',
+      item.kind === 'automatico' && date(item.found) ? 'Encontrado em ' + format(item.found) : '',
       deadline ? (deadline < current ? 'Encerrado em ' : 'Prazo até ') + format(deadline) : '',
       item.cost ? 'Custo ' + item.cost : '',
       date(item.checked) ? 'Conferido em ' + format(item.checked) : ''
@@ -356,22 +360,34 @@ function render() {
   }
 }
 
+async function readCatalog(url) {
+  const response = await fetch(url, { cache: 'no-cache', credentials: 'omit', signal: AbortSignal.timeout(6000) });
+  if (!response.ok) throw Error('Catálogo indisponível');
+  const data = await response.json();
+  return data.filter(item => item && typeof item.title === 'string' &&
+    Object.hasOwn(categories, item.category) && safeLink(item.url));
+}
+
 async function load() {
   if (loading) return;
   loading = true;
-  render();
+  const automaticRequest = readCatalog(automaticCatalog).catch(() => []);
   try {
-    const response = await fetch(catalog, { cache: 'no-cache' });
-    if (!response.ok) throw Error('Catálogo indisponível');
-    const data = await response.json();
-    const valid = data.filter(item => item && typeof item.title === 'string' &&
-      Object.prototype.hasOwnProperty.call(categories, item.category) && safeLink(item.url));
-    records = valid.length ? valid : fallbackRecords;
+    const curated = await readCatalog(catalog).catch(() => fallbackRecords);
+    records = curated;
     loaded = true;
     render();
-  } catch {
+
+    const automatic = await automaticRequest;
+    const knownUrls = new Set(curated.map(item => safeLink(item.url).replace(/\/$/, '')));
+    records = curated.concat(automatic.flatMap(item => {
+      const link = safeLink(item.url).replace(/\/$/, '');
+      if (knownUrls.has(link) || !date(item.found)) return [];
+      knownUrls.add(link);
+      const { id, title, category, region, source, url, found } = item;
+      return [{ id, title, category, region, source, url, found, kind: 'automatico' }];
+    }));
     render();
-    status.textContent += ' · Referências locais (atualização indisponível).';
   } finally {
     loading = false;
   }
