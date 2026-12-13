@@ -1074,8 +1074,7 @@ test('Discover opens from the mobile menu and filters approved opportunities', a
     await expect(screen.getByRole('heading', { name: 'Seleção automática de professor' })).toBeVisible();
     await expect(screen.getByText(/Confira o prazo na fonte/)).toBeVisible();
     await expect(screen.getByRole('link', { name: 'Abrir fonte oficial' })).toHaveCount(4);
-    await screen.getByRole('button', { name: /Categoria/ }).click();
-    await page.getByRole('button', { name: 'Cursos e formações', exact: true }).click();
+    await screen.getByRole('button', { name: 'Cursos e formações', exact: true }).click();
     await expect(screen.getByRole('link', { name: 'Abrir fonte oficial' })).toHaveCount(1);
     await expect(screen.getByRole('link', { name: 'Abrir fonte oficial' })).toHaveAttribute('href', 'https://avamec.mec.gov.br/');
   } finally {
