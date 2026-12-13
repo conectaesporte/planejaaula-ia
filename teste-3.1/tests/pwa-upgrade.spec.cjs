@@ -1147,3 +1147,34 @@ test('Teacher assistant uses saved agenda and materials to prepare a review draf
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('Teacher assistant creates a local lesson plan from a chat request', async ({ browser }) => {
+  const { server, base } = await serveBeta();
+  const context = await browser.newContext({ viewport: { width: 360, height: 780 }, serviceWorkers: 'block' });
+  try {
+    const page = await context.newPage();
+    await page.addInitScript(() => localStorage.setItem('planejaaula-teste212-perfil-v1', 'Educação Física'));
+    await page.goto(base);
+    await page.getByRole('button', { name: 'Meu assistente', exact: true }).click();
+    const assistant = page.locator('#assistenteProfessor');
+    const message = assistant.getByRole('textbox', { name: 'Sua mensagem' });
+    const send = assistant.getByRole('button', { name: 'Enviar', exact: true });
+    await message.fill('Crie um plano de aula');
+    await send.click();
+    await expect(assistant.getByRole('log')).toContainText('Qual é o conteúdo');
+    await message.fill('Futsal para o 1º ano do Ensino Médio com 50 minutos');
+    await send.click();
+    await assistant.getByRole('button', { name: 'Abrir rascunho do plano' }).click();
+    await expect(page.locator('#conteudo')).toHaveValue('Futsal');
+    await expect(page.locator('#serie')).toHaveValue('1º ano - Ensino Médio');
+    await expect(page.locator('#duracao')).toHaveValue('50');
+    await page.locator('#uxProximo').click();
+    await page.locator('#uxProximo').click();
+    await page.getByRole('button', { name: /Gerar plano demonstrativo/ }).click();
+    await expect(page.locator('#resultado')).toContainText('PLANO DE AULA — MODELO DEMONSTRATIVO');
+    await expect(page.locator('#resultado')).toContainText('Conteúdo: Futsal');
+  } finally {
+    await context.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
