@@ -15,6 +15,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 SOURCES = (
+    ("Agência Brasil · Educação", "Brasil", "https://agenciabrasil.ebc.com.br/rss/educacao/feed.xml", ("agenciabrasil.ebc.com.br",), True),
     ("Seduc Ceará", "Ceará", "https://www.seduc.ce.gov.br/feed/", ("seduc.ce.gov.br",), True),
     ("Governo do Ceará", "Ceará", "https://www.ceara.gov.br/feed/", ("ceara.gov.br",), False),
     ("Ministério da Educação", "Brasil", "https://www.gov.br/mec/pt-br/assuntos/noticias/RSS", ("gov.br",), True),
@@ -100,8 +101,11 @@ def collect():
         try:
             rows = read_feed(feed, domains)
         except (OSError, ValueError, ET.ParseError) as exc:
-            failures.append(f"{source}: {exc}")
+            failure = f"{source}: {exc}"
+            failures.append(failure)
+            print(failure, file=sys.stderr)
             continue
+        print(f"{source}: {len(rows)} registros recebidos")
         for node in rows:
             title_node, link_node = child(node, "title"), child(node, "link")
             if title_node is None or link_node is None:
@@ -119,6 +123,7 @@ def collect():
                 "id": key, "title": title, "category": classify(title), "region": region,
                 "source": source, "url": url, "found": today()
             })
+    print(f"{len(candidates)} sugestões novas para revisão")
     write_json(DRAFTS, list(candidates.values()))
     lines = ["# Oportunidades para revisar", "",
              "Abra a fonte oficial e confira os dados antes de aprovar o ID.", ""]
