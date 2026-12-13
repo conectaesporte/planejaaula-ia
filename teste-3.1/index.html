@@ -359,6 +359,16 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}#paInstall{bott
 #assistenteProfessor #pipaSugestoes{max-height:132px;overflow-y:auto;overscroll-behavior:contain;padding:4px}
 #assistenteProfessor #assistenteMensagem{font-size:16px;min-height:44px}
 #assistenteProfessor #assistenteMensagemForm{scroll-margin-bottom:12px}
+#pipaVoz{display:inline-flex;align-items:center;justify-content:center}
+#pipaVoz[hidden]{display:none}
+#pipaVoz[data-voice-state="listening"]{background:#b91c1c!important;color:white!important;border-color:#b91c1c!important}
+#pipaVoz[data-voice-state="ready"]{background:#17634f!important;color:white!important}
+#pipaVozStatus:not([hidden]){font-size:.85rem;margin:4px 0;padding:8px 12px;border-radius:10px;background:var(--soft);line-height:1.4}
+#pipaVozStatus[data-voice-state="listening"]{background:#fee2e2;color:#991b1b;font-weight:600}
+#pipaVozStatus[data-voice-state="listening"]::before{content:"● ";color:#b91c1c}
+@keyframes pipaMicPulse{50%{box-shadow:0 0 0 6px rgba(185,28,28,.22)}}
+@media(prefers-reduced-motion:no-preference){#pipaVoz[data-voice-state="listening"]{animation:pipaMicPulse 1.2s infinite}}
+
 #assistenteProfessor #pipaPendencias{border:1px solid var(--border, #cbd5c8)!important;background:var(--soft,transparent);padding:6px 12px!important;margin:4px 0!important;border-radius:12px!important} #pipaRotinaDetalhes>summary{font-size:.9rem;min-height:44px;box-sizing:border-box;align-content:center}
 #assistenteProfessor:not(.pipa-em-conversa) #assistenteConversa{min-height:0;flex:0 1 auto;max-height:180px} #assistenteProfessor:not(.pipa-em-conversa) #assistenteMensagemForm{position:relative;bottom:auto}
 
@@ -2319,24 +2329,31 @@ document.getElementById('assistenteMensagemForm').addEventListener('submit', eve
 (()=>{
  const botao=document.getElementById('pipaVoz'),campo=document.getElementById('assistenteMensagem'),status=document.getElementById('pipaVozStatus');
  const Reconhecimento=window.SpeechRecognition||window.webkitSpeechRecognition;
- let ativo=null;
- const aviso=t=>{status.hidden=!t;status.textContent=t;};
- const parar=()=>{if(ativo){const anterior=ativo;ativo=null;try{anterior.abort();}catch{}}botao.setAttribute('aria-pressed','false');botao.setAttribute('aria-label','Ditar mensagem');};
+ let ativo=null,estado='idle',timer=null;
+ const mic='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg>';
+ const stop='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+ const check='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4 10-10"/></svg>';
+ const set=(e,t='')=>{estado=e;botao.dataset.voiceState=e;botao.innerHTML=e==='listening'?stop:e==='ready'?check:mic;botao.setAttribute('aria-pressed',String(e==='listening'));botao.setAttribute('aria-label',e==='listening'?'Parar escuta':e==='starting'||e==='processing'?'Cancelar reconhecimento':'Ditar mensagem');status.dataset.voiceState=e;status.hidden=!t;status.textContent=t;};
+ const parar=()=>{clearTimeout(timer);if(ativo){const anterior=ativo;ativo=null;try{anterior.abort();}catch{}}set('idle');};
+ set('idle');
  if(!Reconhecimento){botao.hidden=true;return;}
  botao.addEventListener('click',()=>{
-  if(ativo){try{ativo.stop();}catch{parar();}return;}
+  if(ativo){if(estado==='listening'){set('processing','Processando sua fala…');try{ativo.stop();}catch{parar();} }else parar();return;}
   if(!confirm('Usar reconhecimento de voz do navegador? O áudio pode ser processado pelo fornecedor do navegador. Você poderá revisar o texto antes de enviar.'))return;
   const rec=new Reconhecimento();ativo=rec;rec.lang='pt-BR';rec.continuous=false;rec.interimResults=false;
   const anterior=campo.value;
-  rec.onstart=()=>{if(ativo!==rec)return;botao.setAttribute('aria-pressed','true');botao.setAttribute('aria-label','Parar gravação');aviso('Ouvindo… fale sua mensagem.');};
-  rec.onresult=e=>{if(ativo!==rec)return;const texto=Array.from(e.results).filter(x=>x.isFinal).map(x=>x[0].transcript).join(' ').trim();if(texto){campo.value=[campo.value.trim()||anterior.trim(),texto].filter(Boolean).join(' ').slice(0,600);aviso('Revise o texto e toque em enviar.');}};
-  rec.onerror=e=>{if(ativo!==rec)return;aviso(e.error==='not-allowed'?'Permissão de microfone não concedida. Você pode digitar normalmente.':'Não consegui reconhecer a fala. Tente novamente ou digite.');};
-  rec.onend=()=>{if(ativo!==rec)return;ativo=null;botao.setAttribute('aria-pressed','false');botao.setAttribute('aria-label','Ditar mensagem');if(status.textContent.startsWith('Ouvindo'))aviso('Nenhuma fala reconhecida.');};
-  try{rec.start();}catch{parar();aviso('Reconhecimento de voz indisponível.');}
+  set('starting','Ativando microfone…');
+  timer=setTimeout(()=>{if(ativo===rec&&estado==='starting'){parar();set('error','Não foi possível ativar o microfone. Tente novamente.');}},15000);
+  rec.onstart=()=>{if(ativo!==rec)return;clearTimeout(timer);set('listening','Ouvindo você… toque no botão vermelho para parar.');};
+  rec.onspeechend=()=>{if(ativo===rec&&estado==='listening')set('processing','Processando sua fala…');};
+  rec.onresult=e=>{if(ativo!==rec)return;const texto=Array.from(e.results).filter(x=>x.isFinal).map(x=>x[0].transcript).join(' ').trim();if(texto){campo.value=[campo.value.trim()||anterior.trim(),texto].filter(Boolean).join(' ').slice(0,600);set('ready','Mensagem pronta! Revise e toque em enviar.');}};
+  rec.onerror=e=>{if(ativo!==rec)return;clearTimeout(timer);ativo=null;set('error',e.error==='not-allowed'?'Permissão de microfone não concedida. Você pode digitar normalmente.':'Não consegui reconhecer a fala. Tente novamente ou digite.');};
+  rec.onend=()=>{if(ativo!==rec)return;clearTimeout(timer);ativo=null;if(estado!=='ready')set('idle','Microfone desligado. Nenhuma fala reconhecida.');};
+  try{rec.start();}catch{parar();set('error','Reconhecimento de voz indisponível.');}
  });
  document.getElementById('assistenteMensagemForm').addEventListener('submit',parar,true);
- document.getElementById('pipaNovaConversa').addEventListener('click',()=>{parar();aviso('');},true);
- window.addEventListener('pa-local-account-change',()=>{parar();aviso('');});
+ document.getElementById('pipaNovaConversa').addEventListener('click',parar,true);
+ window.addEventListener('pa-local-account-change',parar);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)parar();});
  new MutationObserver(()=>{if(document.getElementById('assistenteProfessor').hidden)parar();}).observe(document.getElementById('assistenteProfessor'),{attributes:true,attributeFilter:['hidden']});
 })();
