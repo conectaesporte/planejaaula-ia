@@ -877,7 +877,7 @@ dialog { max-width:calc(100vw - 24px); max-height:85dvh; }
     content: "";
     width: 25px;
     height: 25px;
-    background: #d9efcf url("../coruja-assistente.png") center / contain no-repeat;
+    background: #d9efcf url("../pipa-assistente.png") center / contain no-repeat;
     border-radius: 7px;
   }
 }

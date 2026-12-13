@@ -758,7 +758,7 @@ test('The redesigned dashboard keeps its actions usable on desktop and narrow mo
     expect(Math.abs(right.y-left.y)).toBeLessThan(2);
     await page.setViewportSize({width:360,height:780});
     const account = dashboard.locator('#paHomeAccount');
-    const assistant = dashboard.getByRole('button', { name: 'Meu assistente', exact: true });
+    const assistant = dashboard.getByRole('button', { name: 'Converse com a Pipa', exact: true });
     await expect(assistant).toBeInViewport();
     const owl = assistant.locator('img');
     await expect(owl).toHaveJSProperty('naturalWidth', 192);
@@ -1099,8 +1099,9 @@ test('Teacher assistant uses saved agenda and materials to prepare a review draf
       persistirBiblioteca([{ id: 'qa-plano', dados: { modo: 'plano', conteudo: 'Futsal', disciplina: 'Educação Física' },
         html: '<p>Revisar fundamentos do futsal</p>' }]);
     });
-    await page.getByRole('button', { name: 'Meu assistente', exact: true }).click();
+    await page.getByRole('button', { name: 'Converse com a Pipa', exact: true }).click();
     const assistant = page.locator('#assistenteProfessor');
+    await expect(assistant.getByRole('log')).toContainText('Oi, eu sou a Pipa!');
     await expect(assistant.getByText('Aula de futsal', { exact: true })).toBeVisible();
     const message = assistant.getByRole('textbox', { name: 'Sua mensagem' });
     const send = assistant.getByRole('button', { name: 'Enviar', exact: true });
@@ -1135,7 +1136,7 @@ test('Teacher assistant uses saved agenda and materials to prepare a review draf
       persistirBiblioteca([{ ...biblioteca[0], dados: { ...biblioteca[0].dados, turmaVinculo: 'qa-turma' } }]);
       irInicio();
     });
-    await page.getByRole('button', { name: 'Meu assistente', exact: true }).click();
+    await page.getByRole('button', { name: 'Converse com a Pipa', exact: true }).click();
     await assistant.getByRole('button', { name: 'Agendar aula', exact: true }).click();
     await assistant.getByRole('button', { name: 'Vincular à agenda', exact: true }).click();
     await expect(page.locator('#calMaterial')).toHaveValue('qa-plano');
@@ -1143,7 +1144,7 @@ test('Teacher assistant uses saved agenda and materials to prepare a review draf
     await expect(page.locator('#calAssunto')).toHaveValue('Futsal');
     expect(await page.evaluate(() => agenda.length)).toBe(1);
     await page.evaluate(() => irInicio());
-    await page.getByRole('button', { name: 'Meu assistente', exact: true }).click();
+    await page.getByRole('button', { name: 'Converse com a Pipa', exact: true }).click();
     await assistant.getByRole('button', { name: 'Ver formações', exact: true }).click();
     await expect(page.locator('#descobrir')).toBeVisible();
     await expect(page.locator('#descobrir .pa-discover-filters select').first()).toHaveValue('cursos');
@@ -1160,7 +1161,7 @@ test('Teacher assistant creates a local lesson plan from a chat request', async 
     const page = await context.newPage();
     await page.addInitScript(() => localStorage.setItem('planejaaula-teste212-perfil-v1', 'Educação Física'));
     await page.goto(base);
-    await page.getByRole('button', { name: 'Meu assistente', exact: true }).click();
+    await page.getByRole('button', { name: 'Converse com a Pipa', exact: true }).click();
     const assistant = page.locator('#assistenteProfessor');
     const message = assistant.getByRole('textbox', { name: 'Sua mensagem' });
     const send = assistant.getByRole('button', { name: 'Enviar', exact: true });
@@ -1179,7 +1180,7 @@ test('Teacher assistant creates a local lesson plan from a chat request', async 
     await expect(page.locator('#resultado')).toContainText('PLANO DE AULA — MODELO DEMONSTRATIVO');
     await expect(page.locator('#resultado')).toContainText('Conteúdo: Futsal');
     await page.evaluate(() => irInicio());
-    await page.getByRole('button', { name: 'Meu assistente', exact: true }).click();
+    await page.getByRole('button', { name: 'Converse com a Pipa', exact: true }).click();
     await assistant.getByRole('button', { name: 'Criar um plano', exact: true }).click();
     await message.fill('Voleibol para o 2º ano do Ensino Médio em 40 minutos');
     await send.click();
