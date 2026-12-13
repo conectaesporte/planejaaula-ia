@@ -1108,6 +1108,9 @@ test('Teacher assistant uses saved agenda and materials to prepare a review draf
     await message.fill('Encontrar material');
     await send.click();
     await expect(assistant.getByRole('log')).toContainText('Qual conteúdo');
+    await message.fill('Obrigada, Pipa!');
+    await send.click();
+    await expect(assistant.getByRole('log')).toContainText('Por nada!');
     await message.fill('futsal');
     await send.click();
     await expect(assistant.getByRole('button', { name: 'Abrir material' })).toBeVisible();
