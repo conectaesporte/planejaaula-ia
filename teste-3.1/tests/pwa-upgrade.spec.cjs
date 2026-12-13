@@ -1173,6 +1173,14 @@ test('Teacher assistant creates a local lesson plan from a chat request', async 
     await page.getByRole('button', { name: /Gerar plano demonstrativo/ }).click();
     await expect(page.locator('#resultado')).toContainText('PLANO DE AULA — MODELO DEMONSTRATIVO');
     await expect(page.locator('#resultado')).toContainText('Conteúdo: Futsal');
+    await page.evaluate(() => irInicio());
+    await page.getByRole('button', { name: 'Meu assistente', exact: true }).click();
+    await assistant.getByRole('button', { name: 'Criar um plano', exact: true }).click();
+    await message.fill('Voleibol para o 2º ano do Ensino Médio em 40 minutos');
+    await send.click();
+    await assistant.getByRole('button', { name: 'Gerar modelo agora', exact: true }).last().click();
+    await expect(page.locator('#resultado')).toContainText('Conteúdo: Voleibol');
+    await expect(page.locator('#resultado')).toContainText('Duração: 40 minutos');
   } finally {
     await context.close();
     await new Promise(resolve => server.close(resolve));

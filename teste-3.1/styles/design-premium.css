@@ -778,3 +778,60 @@ dialog { max-width:calc(100vw - 24px); max-height:85dvh; }
   #assistenteMensagemForm .field, #assistenteMensagem { min-width: 0; }
   #assistenteMensagem { min-height: 44px; width: 100%; }
 }
+
+@media screen {
+  #assistenteProfessor {
+    max-width: 1160px;
+    margin-inline: auto;
+  }
+  #assistenteProfessor .pa-assistant-header {
+    padding-block: 13px;
+    background: color-mix(in srgb, var(--surface) 91%, var(--accent));
+  }
+  #assistenteProfessor .pa-assistant-header h2 { font-size: clamp(24px, 3vw, 34px); }
+  .pa-assistant-prompts { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 10px; }
+  #assistenteProfessor .pa-assistant-prompts button {
+    border-radius: 999px;
+    background: var(--soft);
+    color: var(--link);
+    padding: 5px 10px;
+    font-size: .875rem;
+  }
+  #assistenteConversa {
+    min-height: 120px;
+    max-height: min(340px, 45dvh);
+    padding: 8px;
+    border-radius: 13px;
+    background: color-mix(in srgb, var(--surface) 95%, var(--accent));
+  }
+  #assistenteConversa li { background: var(--surface); border: 1px solid var(--border); }
+  #assistenteConversa li:not(.pa-chat-user) { border-start-start-radius: 4px; }
+  #assistenteConversa .pa-chat-user { border-end-end-radius: 4px; }
+  #assistenteConversa button { margin-inline-end: 6px; }
+  #assistenteProfessor button:active { transform: translateY(1px); }
+  #assistenteProfessor .pa-assistant-actions button { border-radius: 999px; }
+  #paBnccOpcional > summary {
+    display: list-item;
+    cursor: pointer;
+    min-height: 44px;
+    align-content: center;
+    color: var(--link);
+    font-weight: 750;
+  }
+  #paBnccOpcional[open] > summary { margin-bottom: 8px; }
+  #paBnccOpcional > #buscarBNCC { justify-self: start; min-height: 44px; }
+  body:has(#assistenteProfessor:not([hidden]), #planejamento:not([hidden])) #paInstall { display: none; }
+}
+@media screen and (min-width: 1050px) {
+  #assistenteProfessor:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(265px, 1fr);
+    grid-template-areas: "titulo titulo" "conversa resultados" "atalhos resultados";
+    gap: 12px;
+    align-items: start;
+  }
+  #assistenteProfessor .pa-assistant-header { grid-area: titulo; margin: 0; }
+  #assistenteProfessor .pa-assistant-chat { grid-area: conversa; margin: 0; }
+  #assistenteProfessor .pa-assistant-actions { grid-area: atalhos; margin: 0; }
+  #assistenteTarefa { grid-area: resultados; }
+}
