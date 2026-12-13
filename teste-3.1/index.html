@@ -328,7 +328,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}#paInstall{bott
     <img class="logo" src="./redeprof-192.png" width="46" height="46" alt="">
     <div class="pa-wordmark"><h1>RedeProf</h1><p class="pa-brand-tagline">Planeje, organize e ensine</p></div>
   </div>
-  <button type="button" class="secondary" id="paBuscaAbrir" aria-label="Busca geral" aria-haspopup="dialog" aria-controls="paBusca"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>Buscar</span></button><button type="button" id="menuUX" class="secondary" aria-label="Alternar menu" aria-controls="paMobileMenu">☰ Menu</button><button type="button" id="temaUX" class="secondary" aria-label="Alternar tema" aria-pressed="false"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15a8 8 0 0 1-11-11 9 9 0 1 0 11 11z"/></svg><span id="temaTextoUX">Escuro</span></button><span class="version">TESTE ISOLADO · BETA 3.4.57</span>
+  <button type="button" class="secondary" id="paBuscaAbrir" aria-label="Busca geral" aria-haspopup="dialog" aria-controls="paBusca"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>Buscar</span></button><button type="button" id="menuUX" class="secondary" aria-label="Alternar menu" aria-controls="paMobileMenu">☰ Menu</button><button type="button" id="temaUX" class="secondary" aria-label="Alternar tema" aria-pressed="false"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15a8 8 0 0 1-11-11 9 9 0 1 0 11 11z"/></svg><span id="temaTextoUX">Escuro</span></button><span class="version">TESTE ISOLADO · BETA 3.4.58</span>
 </header>
 
 <aside class="sidebar" id="paSidebar"><button type="button" class="primary" onclick="abrirCriarUX()">+ Criar material</button><span class="nav-caption">ESPAÇO DE TRABALHO</span><nav class="nav" aria-label="Navegação"><button type="button" id="paGoogleSession" aria-haspopup="dialog"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Conta Google (Beta)</span></button><button type="button" data-nav="inicio" onclick="irInicio()"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Visão geral</span></button><button type="button" data-nav="plano" onclick="abrirBibliotecaTipo('plano')"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1v14"/></svg><span>Planos de aula</span></button><button type="button" data-nav="avaliacao" onclick="abrirBibliotecaTipo('avaliacao')"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="2" width="6" height="5" rx="1"/><path d="m8 13 2 2 5-5M8 18h8"/></svg><span>Provas e atividades</span></button><button type="button" data-nav="banco" onclick="abrirBancoQuestoes()"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg><span>Banco de questões</span></button><button type="button" data-nav="livro" onclick="abrirLivro()"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h12l3 3v15H5zM17 3v4h3M8 12h9M8 16h9"/></svg><span>Material didático</span></button><button type="button" data-nav="calendario" onclick="abrirCalendario()"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6M17 2v6M3 10h18M7 14h2M13 14h2M7 18h2"/></svg><span>Calendário pedagógico</span></button><button type="button" data-nav="turmas" onclick="abrirTurmas()"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M2 21v-3a7 7 0 0 1 14 0v3M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 4 5v2"/></svg><span>Minhas turmas</span></button><span class="nav-caption config-caption">CONFIGURAÇÕES</span><button type="button" data-nav="descobrir" onclick="abrirOportunidades()"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg><span>Descobrir</span></button><button type="button" data-nav="atelie" onclick="telaUX('atelieUX');marcarNav('atelie')"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h2a2 2 0 0 0 0-4h-1a2 2 0 0 1 0-4h5a3 3 0 0 0 3-3c0-4-4-7-9-7z"/><circle cx="7" cy="10" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="16" cy="8" r="1"/></svg><span>Galeria de Temas</span></button><button type="button" data-nav="perfil" onclick="abrirPerfil()"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Meu perfil</span></button><button type="button" data-nav="preferencias" onclick="abrirPreferencias()"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="var(--nav-surface)"/><circle cx="16" cy="12" r="2" fill="var(--nav-surface)"/><circle cx="10" cy="18" r="2" fill="var(--nav-surface)"/></svg><span>Preferências de documentos</span></button><button type="button" onclick="document.getElementById('ajudaUX').showModal()"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 1-1 2-1 2M12 17h.01"/></svg><span>Ajuda</span></button></nav><div class="sidebar-note"><strong>Planejamento inteligente</strong><p>BNCC integrada e geração assistida por IA.</p><small>Ambiente de teste privado</small></div></aside><main id="paMain" tabindex="-1">
@@ -1500,12 +1500,16 @@ let novoPlanoAssistente = null;
 function responderNovoPlanoAssistente(texto, novoPedido) {
  if (novoPedido) novoPlanoAssistente = { tema: '', serie: '', anoPendente: null, duracao: null, disciplina: '', aguardando: '' };
  const dados = novoPlanoAssistente;
- let assunto = texto.trim();
+ const dadosAnteriores = [dados.tema, dados.serie, dados.duracao, dados.disciplina];
+ let assunto = texto.trim()
+  .replace(/^(?:na verdade|corrigindo|corrija|troque|mude)\b[\s,:-]*/i, '');
  const opcoesDisciplina = [...document.getElementById('disciplina').options].filter(item => item.value);
- const disciplinaInformada = assunto.match(/\b(?:disciplina|componente curricular)\b\s*(?:de\s+|[:=]\s*)?([^,;]+?)(?=,|;|\s+(?:sobre|para|com)\b|$)/i);
+ const disciplinaInformada = assunto.match(/\b(?:disciplina|componente curricular)\b\s*(?:de\s+|[:=]\s*)?([^,;]+?)(?=,|;|\s+(?:sobre|para|com|conte[uú]do|tema|dura[cç][aã]o|\d+\s*[º°oª]?\s*ano)\b|$)/i);
  const disciplinaAvulsa = dados.aguardando === 'disciplina' ? assunto : '';
- const nomeDisciplina = normal((disciplinaInformada?.[1] || disciplinaAvulsa).trim().replace(/[.!?]+$/, ''));
- const opcaoDisciplina = opcoesDisciplina.find(item => normal(item.value) === nomeDisciplina);
+ const nomeDisciplina = normal((disciplinaInformada?.[1] || disciplinaAvulsa).trim())
+  .replace(/^(?:e|vai ser|sera|use)\s+/, '').replace(/[.!?]+$/, '');
+ const apelidosDisciplina = {ef:'educacao fisica', 'ed fisica':'educacao fisica', 'ed. fisica':'educacao fisica', portugues:'lingua portuguesa'};
+ const opcaoDisciplina = opcoesDisciplina.find(item => normal(item.value) === (apelidosDisciplina[nomeDisciplina] || nomeDisciplina));
  if (opcaoDisciplina) {
   dados.disciplina = opcaoDisciplina.value;
   assunto = disciplinaInformada ? assunto.replace(disciplinaInformada[0], '') : '';
@@ -1513,16 +1517,17 @@ function responderNovoPlanoAssistente(texto, novoPedido) {
   mensagemAssistente('Qual é o nome do componente curricular? Pode responder, por exemplo, “Educação Física” ou “Matemática”.');
   return;
  }
- const minutos = assunto.match(/\b(\d{1,3})\s*min(?:utos?|itos?)?(?:\.|\b)/i) ||
+ const tempoInformado = assunto.match(/\b(\d{1,3})\s*(?:h(?:oras?)?\s*(?:e\s+)?(\d{1,2})?(?:\s*min(?:utos?)?)?\b|min(?:utos?|itos?)?\b)/i) ||
   (dados.aguardando === 'duracao' && assunto.match(/^\s*(\d{1,3})[.!]?\s*$/));
- if (minutos) {
-  const tempo = Number(minutos[1]);
+ if (tempoInformado) {
+  const emHoras = /^\d+\s*h/i.test(tempoInformado[0]);
+  const tempo = emHoras ? Number(tempoInformado[1]) * 60 + Number(tempoInformado[2] || 0) : Number(tempoInformado[1]);
   if (tempo < 10 || tempo > 300) {
    mensagemAssistente('Informe uma duração entre 10 e 300 minutos.');
    return;
   }
   dados.duracao = tempo;
-  assunto = assunto.replace(minutos[0], '');
+  assunto = assunto.replace(tempoInformado[0], '');
  }
  const serie = assunto.match(/\b(?:(?:pra|para|pro|p[\/])\s+(?:(?:a|o)\s+)?)?(?:turma\s+(?:do|de)\s+)?([1-9])\s*(?:[º°oª]\s*)?ano\b(?:\s*(?:do|de|-)?\s*(?:ensino\s+)?(m[eé]dio|fundamental)\b)?/i);
  const etapaAvulsa = dados.anoPendente && assunto.match(/^\s*(?:ensino\s+)?(m[eé]dio|fundamental)[\s.,!?]*$/i);
@@ -1559,10 +1564,12 @@ function responderNovoPlanoAssistente(texto, novoPedido) {
   .replace(/^[\s,.;:!?-]+/, '')
   .replace(/^(?:sobre|de|para|com)\s+/i, '')
   .replace(/(?:^|[,;]\s*)dura[cç][aã]o\s*[:=]?\s*$/i, '')
-  .replace(/^conte[uú]do(?:\s+da\s+aula)?(?:\s*[=:,-]\s*|\s+)/i, '')
+  .replace(/^(?:conte[uú]do(?:\s+da\s+aula)?|tema)(?:\s*[=:,-]\s*|\s+)/i, '')
   .replace(/(?:\s+\b(?:para|pra|com|em|do|de|dura[cç][aã]o)\b\s*|[\s,.;:!?]+)+$/i, '')
   .trim();
- if (tema) dados.tema = tema;
+ const temaExplicito = /\b(?:conte[uú]do(?: da aula)?|tema)\s*(?:[:=]|\s)|\bsobre\s+\S/i.test(assunto);
+ const temaLivre = !dados.tema && (!dados.aguardando || dados.aguardando === 'tema');
+ if (tema && (temaExplicito || temaLivre)) dados.tema = tema;
  if (dados.anoPendente) {
   mensagemAssistente('Esse ' + dados.anoPendente + 'º ano é do Ensino Fundamental ou do Ensino Médio?');
   return;
@@ -1581,11 +1588,17 @@ function responderNovoPlanoAssistente(texto, novoPedido) {
   mensagemAssistente(perguntas[pendente]);
   return;
  }
+ if (dadosAnteriores.every((valor, indice) => valor === [dados.tema, dados.serie, dados.duracao, dados.disciplina][indice])) {
+  mensagemAssistente('Qual dado você quer corrigir? Pode escrever “tema: vôlei”, “60 minutos” ou indicar a série ou o componente curricular.');
+  return;
+ }
  novoPlanoAssistente = null;
  const { tema: conteudo, serie: etapa, duracao, disciplina } = dados;
  const detalhes = [conteudo, disciplina, etapa, duracao + ' minutos'].join(' · ');
+ let resumoValido = true;
  const abrir = gerar => {
-  if (!novoPlano()) return;
+  if (!resumoValido || !novoPlano()) return;
+  resumoValido = false;
   document.getElementById('conteudo').value = conteudo;
   const componente = document.getElementById('disciplina');
   componente.value = disciplina;
@@ -1599,7 +1612,13 @@ function responderNovoPlanoAssistente(texto, novoPedido) {
  };
  mensagemAssistente('Já tenho os dados da aula. ' + detalhes + '. Quer abrir o rascunho ou gerar o modelo agora?', false, [
   {rotulo:'Gerar modelo agora', executar:() => abrir(true)},
-  {rotulo:'Abrir rascunho do plano', executar:() => abrir(false)}
+  {rotulo:'Abrir rascunho do plano', executar:() => abrir(false)},
+  {rotulo:'Corrigir dados', executar:() => {
+   if (!resumoValido || novoPlanoAssistente) return;
+   resumoValido = false;
+   novoPlanoAssistente = {...dados, aguardando: ''};
+   mensagemAssistente('O que você quer corrigir? Pode escrever “tema: vôlei”, “2º ano do Ensino Médio”, “60 minutos” ou “disciplina: Educação Física”.');
+  }}
  ]);
 }
 
@@ -1741,9 +1760,9 @@ function responderAssistente(texto) {
    mostrarAtalhos && !emAndamento ? atalhosDaPipa : undefined);
   return;
  }
- const criarPlano = /\b(?:criar|crie|gerar|gere|montar|monte|fazer|faca|elaborar|elabore|preparar|prepare|quero|preciso)\b.*\bplano\b|\bnovo plano\b/.test(pedido) &&
+ const criarPlano = /\b(?:criar|crie|gerar|gere|montar|monte|fazer|faca|elaborar|elabore|preparar|prepare|planejar|planeje|quero|preciso)\b.*\bplano\b|\bnovo plano\b/.test(pedido) &&
   !/\b(?:buscar|encontrar|encontre|agendar|revisao)\b/.test(pedido);
- if (novoPlanoAssistente && /\b(cancelar|recomecar)\b/.test(pedido)) {
+ if (novoPlanoAssistente && /^(?:(?:quero|pode|vamos) )?(?:cancelar|cancele|recomecar|comecar de novo|desisti|deixa pra la)(?: (?:o plano|esse plano|tudo))?$/.test(fala)) {
   novoPlanoAssistente = null;
   mensagemAssistente('Tudo bem, deixamos isso de lado. O que você quer fazer agora?');
   return;
