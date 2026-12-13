@@ -359,6 +359,32 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}#paInstall{bott
 #assistenteProfessor #pipaSugestoes{max-height:132px;overflow-y:auto;overscroll-behavior:contain;padding:4px}
 #assistenteProfessor #assistenteMensagem{font-size:16px;min-height:44px}
 #assistenteProfessor #assistenteMensagemForm{scroll-margin-bottom:12px}
+
+/* Pipa: mobile compact layout */
+@media(max-width:700px){
+#assistenteProfessor .pa-assistant-header{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px 12px;align-items:center}
+#assistenteProfessor .pa-assistant-header>div{min-width:0;overflow-wrap:normal;word-break:normal}
+#assistenteProfessor .pa-assistant-header h2{font-size:1.35rem;line-height:1.2;white-space:nowrap}
+#assistenteProfessor .pa-assistant-header p{font-size:.82rem;overflow-wrap:normal}
+#assistenteProfessor .pa-assistant-header>button{grid-row:2;min-width:0;width:100%;padding:8px 4px;font-size:.78rem;white-space:nowrap}
+#assistenteProfessor .pa-assistant-header{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) 44px}
+#assistenteProfessor .pa-assistant-header>.pa-owl-badge{justify-self:start;width:44px;height:44px}
+#assistenteProfessor .pa-assistant-header>div{grid-column:2 / -1;margin:0}
+#assistenteProfessor .pa-assistant-header>button:first-of-type{grid-column:1 / 3}
+#assistenteProfessor .pa-assistant-header>button:last-of-type{grid-column:3 / 5}
+#assistenteProfessor .pa-assistant-chat{padding:12px;gap:8px}
+#assistenteProfessor:not(.pipa-em-conversa) #assistenteConversa{min-height:0;flex:0 1 auto}
+#assistenteProfessor #assistenteConversa{align-items:flex-start;align-content:start;justify-content:flex-start}
+#assistenteProfessor #assistenteConversa li{min-height:0;height:auto;flex:0 0 auto;align-self:flex-start;padding:10px 12px}
+#assistenteProfessor #assistenteConversa li.pa-chat-user{align-self:flex-end}
+#assistenteProfessor #assistenteConversa li p{margin:6px 0 0}
+#assistenteProfessor #assistenteMensagemForm{gap:6px}
+#assistenteProfessor #assistenteMensagemForm button{width:44px;height:44px;min-width:44px}
+#assistenteProfessor #assistenteMensagem{width:100%;min-width:0;font-size:16px}
+#assistenteProfessor #pipaPendenciasResumo{font-size:.85rem;line-height:1.45}
+#assistenteProfessor .pa-assistant-prompts button{min-height:44px;padding:8px;font-size:.85rem}
+}
+
 @media(max-width:480px){#assistenteProfessor .pa-assistant-prompts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#assistenteProfessor .pa-assistant-prompts button{padding:10px 8px;font-size:.88rem}#assistenteProfessor #pipaSugestoes{max-height:100px}}
 @media(prefers-reduced-motion:reduce){#assistenteProfessor *,#assistenteProfessor *::before,#assistenteProfessor *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style></head>
