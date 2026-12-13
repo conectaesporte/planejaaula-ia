@@ -19,6 +19,7 @@ SOURCES = (
     ("Agência Brasil · Educação", "Brasil", "https://agenciabrasil.ebc.com.br/rss/educacao/feed.xml", ("agenciabrasil.ebc.com.br",), True),
     ("Seduc Ceará", "Ceará", "https://www.seduc.ce.gov.br/feed/", ("seduc.ce.gov.br",), True),
     ("Governo do Ceará", "Ceará", "https://www.ceara.gov.br/feed/", ("ceara.gov.br",), False),
+    ("IFCE · Concursos docentes", "Ceará", "https://portal.ifce.edu.br/institucional/gestao-de-pessoas/admissao-de-servidores/concursos-publicos/", ("institutoaocp.org.br",), True),
     ("IFCE · Seleções docentes", "Ceará", "https://portal.ifce.edu.br/processos-seletivos/buscar/?subtipo=40", ("portal.ifce.edu.br",), True),
 )
 CATEGORIES = {"cursos", "vagas", "concursos", "noticias", "dicas"}
@@ -141,6 +142,26 @@ def read_ifce(feed, domains):
     return parser.rows[:30]
 
 
+class IFCEExamLinks(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag != "a":
+            return
+        href = dict(attrs).get("href") or ""
+        if re.fullmatch(r"https://(?:www\.)?institutoaocp\.org\.br/concursos/\d+/?", href):
+            self.links.append(href)
+
+
+def read_ifce_exams(feed, domains):
+    parser = IFCEExamLinks()
+    parser.feed(download_source(feed, ("portal.ifce.edu.br",)).decode("utf-8", errors="replace"))
+    return [("Concurso docente do IFCE · aviso da banca " + link.rstrip("/").rsplit("/", 1)[-1],
+             link, "concursos") for link in dict.fromkeys(parser.links)]
+
+
 def read_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -155,7 +176,8 @@ def collect():
     failures = []
     for source, region, feed, domains, education_only in SOURCES:
         try:
-            reader = read_ifce if domains == ("portal.ifce.edu.br",) else read_feed
+            readers = {("portal.ifce.edu.br",): read_ifce, ("institutoaocp.org.br",): read_ifce_exams}
+            reader = readers.get(domains, read_feed)
             rows = reader(feed, domains)
         except (OSError, ValueError, ET.ParseError) as exc:
             failure = f"{source}: {exc}"
