@@ -1107,6 +1107,23 @@ test('Teacher assistant uses saved agenda and materials to prepare a review draf
     await expect(page.locator('#planejamento')).toBeVisible();
     await expect(page.locator('#modo')).toHaveValue('avaliacao');
     await expect(page.locator('#origemPedagogica')).toHaveValue(/Revisar fundamentos do futsal/);
+    await page.evaluate(() => {
+      turmas = [{ id: 'qa-turma', serie: '1º ano', letra: 'G' }];
+      persistirBiblioteca([{ ...biblioteca[0], dados: { ...biblioteca[0].dados, turmaVinculo: 'qa-turma' } }]);
+      irInicio();
+    });
+    await page.getByRole('button', { name: 'Meu assistente', exact: true }).click();
+    await assistant.getByRole('button', { name: 'Agendar aula', exact: true }).click();
+    await assistant.getByRole('button', { name: 'Vincular à agenda', exact: true }).click();
+    await expect(page.locator('#calMaterial')).toHaveValue('qa-plano');
+    await expect(page.locator('#calTurma')).toHaveValue('qa-turma');
+    await expect(page.locator('#calAssunto')).toHaveValue('Futsal');
+    expect(await page.evaluate(() => agenda.length)).toBe(1);
+    await page.evaluate(() => irInicio());
+    await page.getByRole('button', { name: 'Meu assistente', exact: true }).click();
+    await assistant.getByRole('button', { name: 'Ver formações', exact: true }).click();
+    await expect(page.locator('#descobrir')).toBeVisible();
+    await expect(page.locator('#descobrir .pa-discover-filters select').first()).toHaveValue('cursos');
   } finally {
     await context.close();
     await new Promise(resolve => server.close(resolve));
