@@ -740,3 +740,41 @@ dialog { max-width:calc(100vw - 24px); max-height:85dvh; }
   .pa-assistant-results small { display: block; margin-top: 3px; color: var(--muted); }
   #assistenteTarefa > .actions { margin-top: 12px; }
 }
+
+@media screen {
+  .pa-assistant-chat {
+    margin-top: 12px;
+    padding: clamp(14px, 2.8vw, 24px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface);
+  }
+  .pa-assistant-chat h3 { margin: 0 0 12px; }
+  #assistenteConversa {
+    display: grid;
+    gap: 8px;
+    max-height: 280px;
+    overflow: auto;
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+    overscroll-behavior: contain;
+  }
+  #assistenteConversa li {
+    justify-self: start;
+    max-width: 92%;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: var(--soft);
+    overflow-wrap: anywhere;
+  }
+  #assistenteConversa .pa-chat-user {
+    justify-self: end;
+    background: color-mix(in srgb, var(--surface) 82%, var(--accent));
+  }
+  #assistenteConversa p { margin: 3px 0; }
+  #assistenteConversa button { margin-top: 5px; }
+  #assistenteMensagemForm { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+  #assistenteMensagemForm .field, #assistenteMensagem { min-width: 0; }
+  #assistenteMensagem { min-height: 44px; width: 100%; }
+}
