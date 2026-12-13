@@ -19,24 +19,53 @@
 })();
 
 
-/* Beta 3.2.2 — user-controlled update notice */
+/* Update the active view only after the user asks to reload. */
 (()=>{
   if(!('serviceWorker' in navigator))return;
   const start=async()=>{
     try{
       const reg=await navigator.serviceWorker.ready;
       let notice;
+      let atualizando = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (atualizando) location.reload();
+      });
       const show=()=>{
-        if(!navigator.serviceWorker.controller||notice)return;
+        if(!navigator.serviceWorker.controller||!reg.waiting||notice)return;
         notice=document.createElement('aside');
-        notice.setAttribute('role','status');
-        notice.style.cssText='position:fixed;right:12px;top:70px;z-index:1001;max-width:min(320px,calc(100vw - 24px));padding:14px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:#172554;box-shadow:0 4px 18px #0002;font:14px system-ui';
+        notice.setAttribute('role','region');
+        notice.setAttribute('aria-label','Atualização da RedeProf');
+        notice.style.cssText='position:fixed;right:12px;top:70px;z-index:1001;max-width:min(320px,calc(100vw - 24px));padding:14px;border:1px solid #cbd5e1;border-radius:12px;background:var(--surface,#fff);color:var(--dark,#172554);box-shadow:0 4px 18px #0002;font:14px system-ui';
         const msg=document.createElement('p');
-        msg.textContent='Nova versão disponível. Salve seu trabalho e feche todas as abas e janelas do PlanejaAula antes de abrir novamente.';
+        msg.setAttribute('role','status');
+        msg.textContent='Uma nova versão da RedeProf está pronta. Salve o que estiver editando antes de atualizar.';
+        const apply=document.createElement('button');
+        apply.type='button';
+        apply.className='primary';
+        apply.textContent='Atualizar agora';
+        apply.onclick=()=>{
+          const worker=reg.waiting;
+          if(!worker){location.reload();return;}
+          atualizando=true;
+          apply.disabled=true;
+          dismiss.disabled=true;
+          msg.textContent='Atualizando a RedeProf…';
+          worker.postMessage({type:'PA_APPLY_UPDATE'});
+          window.setTimeout(()=>{
+            if(!atualizando)return;
+            atualizando=false;
+            apply.disabled=false;
+            dismiss.disabled=false;
+            msg.textContent='A atualização está demorando. Tente novamente ou feche e reabra a RedeProf.';
+          }, 12000);
+        };
         const dismiss=document.createElement('button');
-        dismiss.type='button';dismiss.textContent='Entendi';dismiss.style.cssText='min-height:44px;padding:8px 16px;border:0;border-radius:8px;background:#4338ca;color:white';
+        dismiss.type='button';dismiss.textContent='Mais tarde';dismiss.className='secondary';
         dismiss.onclick=()=>{notice.remove()};
-        notice.append(msg,dismiss);document.body.append(notice);
+        const actions=document.createElement('div');
+        actions.className='actions';
+        actions.append(apply,dismiss);
+        notice.append(msg,actions);document.body.append(notice);
       };
       const watch=worker=>{if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed')show()});if(worker.state==='installed')show()};
       if(reg.waiting)show();

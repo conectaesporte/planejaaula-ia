@@ -1195,3 +1195,30 @@ test('Teacher assistant creates a local lesson plan from a chat request', async 
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('RedeProf keeps the current page until the user presses Update', async ({ browser }) => {
+  let updated = false;
+  const oldLabel = 'BETA 3.4.52';
+  const currentLabel = 'BETA 3.4.53';
+  const { server, base } = await serveBeta(file => {
+    if (updated || !['index.html', 'sw.js'].includes(file)) return undefined;
+    return fs.readFileSync(path.join(folder, file), 'utf8').replace('BETA 3.4.53', oldLabel).replace('build-3.4.53', 'build-3.4.52');
+  });
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await page.goto(base);
+    await page.waitForFunction(() => navigator.serviceWorker.controller);
+    await expect(page.locator('.version')).toContainText(oldLabel);
+    updated = true;
+    await page.evaluate(async () => (await navigator.serviceWorker.ready).update());
+    const update = page.getByRole('button', { name: 'Atualizar agora', exact: true });
+    await expect(update).toBeVisible();
+    await expect(page.locator('.version')).toContainText(oldLabel);
+    await update.click();
+    await expect(page.locator('.version')).toContainText(currentLabel);
+  } finally {
+    await context.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
