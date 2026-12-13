@@ -328,7 +328,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}#paInstall{bott
     <img class="logo" src="./redeprof-192.png" width="46" height="46" alt="">
     <div class="pa-wordmark"><h1>RedeProf</h1><p class="pa-brand-tagline">Planeje, organize e ensine</p></div>
   </div>
-  <button type="button" class="secondary" id="paBuscaAbrir" aria-label="Busca geral" aria-haspopup="dialog" aria-controls="paBusca"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>Buscar</span></button><button type="button" id="menuUX" class="secondary" aria-label="Alternar menu" aria-controls="paMobileMenu">☰ Menu</button><button type="button" id="temaUX" class="secondary" aria-label="Alternar tema" aria-pressed="false"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15a8 8 0 0 1-11-11 9 9 0 1 0 11 11z"/></svg><span id="temaTextoUX">Escuro</span></button><span class="version">TESTE ISOLADO · BETA 3.4.54</span>
+  <button type="button" class="secondary" id="paBuscaAbrir" aria-label="Busca geral" aria-haspopup="dialog" aria-controls="paBusca"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>Buscar</span></button><button type="button" id="menuUX" class="secondary" aria-label="Alternar menu" aria-controls="paMobileMenu">☰ Menu</button><button type="button" id="temaUX" class="secondary" aria-label="Alternar tema" aria-pressed="false"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15a8 8 0 0 1-11-11 9 9 0 1 0 11 11z"/></svg><span id="temaTextoUX">Escuro</span></button><span class="version">TESTE ISOLADO · BETA 3.4.55</span>
 </header>
 
 <aside class="sidebar" id="paSidebar"><button type="button" class="primary" onclick="abrirCriarUX()">+ Criar material</button><span class="nav-caption">ESPAÇO DE TRABALHO</span><nav class="nav" aria-label="Navegação"><button type="button" id="paGoogleSession" aria-haspopup="dialog"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Conta Google (Beta)</span></button><button type="button" data-nav="inicio" onclick="irInicio()"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Visão geral</span></button><button type="button" data-nav="plano" onclick="abrirBibliotecaTipo('plano')"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1v14"/></svg><span>Planos de aula</span></button><button type="button" data-nav="avaliacao" onclick="abrirBibliotecaTipo('avaliacao')"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="2" width="6" height="5" rx="1"/><path d="m8 13 2 2 5-5M8 18h8"/></svg><span>Provas e atividades</span></button><button type="button" data-nav="banco" onclick="abrirBancoQuestoes()"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg><span>Banco de questões</span></button><button type="button" data-nav="livro" onclick="abrirLivro()"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h12l3 3v15H5zM17 3v4h3M8 12h9M8 16h9"/></svg><span>Material didático</span></button><button type="button" data-nav="calendario" onclick="abrirCalendario()"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6M17 2v6M3 10h18M7 14h2M13 14h2M7 18h2"/></svg><span>Calendário pedagógico</span></button><button type="button" data-nav="turmas" onclick="abrirTurmas()"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M2 21v-3a7 7 0 0 1 14 0v3M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 4 5v2"/></svg><span>Minhas turmas</span></button><span class="nav-caption config-caption">CONFIGURAÇÕES</span><button type="button" data-nav="descobrir" onclick="abrirOportunidades()"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg><span>Descobrir</span></button><button type="button" data-nav="atelie" onclick="telaUX('atelieUX');marcarNav('atelie')"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h2a2 2 0 0 0 0-4h-1a2 2 0 0 1 0-4h5a3 3 0 0 0 3-3c0-4-4-7-9-7z"/><circle cx="7" cy="10" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="16" cy="8" r="1"/></svg><span>Galeria de Temas</span></button><button type="button" data-nav="perfil" onclick="abrirPerfil()"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Meu perfil</span></button><button type="button" data-nav="preferencias" onclick="abrirPreferencias()"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="var(--nav-surface)"/><circle cx="16" cy="12" r="2" fill="var(--nav-surface)"/><circle cx="10" cy="18" r="2" fill="var(--nav-surface)"/></svg><span>Preferências de documentos</span></button><button type="button" onclick="document.getElementById('ajudaUX').showModal()"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 1-1 2-1 2M12 17h.01"/></svg><span>Ajuda</span></button></nav><div class="sidebar-note"><strong>Planejamento inteligente</strong><p>BNCC integrada e geração assistida por IA.</p><small>Ambiente de teste privado</small></div></aside><main id="paMain" tabindex="-1">
@@ -1549,25 +1549,142 @@ function responderNovoPlanoAssistente(texto, novoPedido) {
   : '. Abra o rascunho para completar os dados do plano.'), false, atalhos);
 }
 
+const respostasDaPipa = [
+ [/^(?:tudo bem|tudo certo|tudo bom|como (?:voce esta|vai|vai voce)|como c ta|beleza|joia)(?: e (?:voce|vc))?$/, [
+  'Tudo bem por aqui! E com você?',
+  'Tudo certo! Estou por aqui para ajudar com o que você precisar no RedeProf.',
+  'Tudo ótimo! Quer me contar o que está preparando hoje?'
+ ]],
+ [/^(?:obrigad[oa]|muito obrigad[oa]|obg|valeu(?: demais| mesmo)?|vlw|agradeco|gratidao|(?:isso )?ajudou(?: muito)?|muito gentil)(?: pela ajuda)?$/, [
+  'Por nada! Se precisar de mais alguma coisa, estou por aqui.',
+  'De nada! Boa preparação para a aula.',
+  'Fico feliz em ajudar. Pode me chamar quando quiser.'
+ ]],
+ [/^(?:tchau|ate logo|ate mais|ate depois|ate amanha|nos vemos|falou|fui|vou (?:sair|dormir)|vou nessa)$/, [
+  'Até mais! Quando voltar, estarei aqui.',
+  'Até logo! Boa aula quando chegar a hora.',
+  'Combinado. A gente se fala depois!'
+ ]],
+ [/^(?:bom trabalho|boa aula|bom fim de semana|bom final de semana|boa semana|bom descanso|tenha um bom dia|tenha uma boa (?:tarde|noite))$/, [
+  'Que gentileza! Desejo o mesmo para você.',
+  'Obrigada! Que seu dia corra bem.'
+ ]],
+ [/^(?:show(?: de bola)?|legal|bacana|boa|otimo|excelente|perfeito|adorei|amei|gostei(?: muito)?|arrasou|mandou bem|parabens|voce e (?:incrivel|otima|legal))$/, [
+  'Que bom que gostou!',
+  'Fico feliz que tenha dado certo.',
+  'Que bom! Se quiser continuar, estou aqui.'
+ ]],
+ [/^(?:quem (?:e voce|voce e)|qual (?:e )?o seu nome|como (?:voce se chama|te chamo)|se apresente|quem e a pipa|seu nome)$/, [
+  'Sou a Pipa, a corujinha do RedeProf. Posso te ajudar a organizar aulas e encontrar os materiais que você já salvou.',
+  'Pode me chamar de Pipa! Eu te acompanho da consulta à agenda até o começo de um plano de aula.'
+ ]],
+ [/^(?:voce e (?:um robo|uma ia|inteligencia artificial|real|humana)|vc e (?:um robo|uma ia)|como voce funciona|voce usa ia)$/, [
+  'Sou a assistente do RedeProf. Reconheço pedidos por palavras e frases e uso as ferramentas do próprio app.',
+  'Sou uma corujinha digital! Minha conversa é guiada e posso ajudar com tarefas do RedeProf.'
+ ]],
+ [/^(?:ajuda|socorro|me ajuda(?:r)?|como funciona|como comecar|por onde (?:comeco|comecar)|o que (?:voce|vc) (?:faz|pode fazer)|o que posso (?:fazer|pedir)|pode me ajudar|preciso de ajuda|mostre os (?:comandos|atalhos))$/, [
+  'Pode contar comigo. Posso consultar sua agenda, procurar materiais, começar um plano ou abrir cursos e concursos.',
+  'O que facilitaria seu dia? Posso conferir suas aulas, buscar um material na Biblioteca ou ajudar a montar um plano.',
+  'Vamos por partes. Escolha um atalho abaixo ou me diga o que precisa com suas palavras.'
+ ], true],
+ [/^(?:como (?:criar|montar|fazer) (?:um )?plano(?: de aula)?|como planejar uma aula)$/, [
+  'Me diga o tema, a turma e a duração. Por exemplo, “Crie um plano sobre futsal para o 1º ano do Ensino Médio com 50 minutos”.',
+  'Podemos começar pelo tema. Toque em Criar um plano e eu peço os dados que faltarem.'
+ ], true],
+ [/^(?:como (?:buscar|encontrar|achar) (?:meus )?materiais|onde (?:estao|vejo) meus materiais)$/, [
+  'Seus materiais ficam na Biblioteca. Para procurar aqui comigo, diga o tema ou uma palavra do título.',
+  'Experimente dizer “Busque meu plano de futsal”. Procuro nos materiais salvos neste dispositivo.'
+ ], true],
+ [/^(?:como (?:usar|consultar) a agenda|onde (?:fica|vejo) a agenda)$/, [
+  'Você pode abrir a Agenda ou perguntar aqui “O que tenho amanhã?”.',
+  'Posso mostrar as aulas de hoje, de amanhã ou dos próximos sete dias.'
+ ], true],
+ [/^(?:voce (?:lembra de mim|guarda a conversa|salva a conversa)|tem memoria|lembra do que eu disse)$/, [
+  'Uso o contexto do pedido enquanto você conversa comigo. Se recarregar a página, a conversa recomeça.',
+  'Consigo acompanhar o pedido atual. Os materiais que você salva ficam na Biblioteca.'
+ ]],
+ [/^(?:estou (?:cansad[oa]|sem tempo|atrasad[oa]|sobrecarregad[oa]|perdid[oa])|to (?:cansad[oa]|sem tempo|atrasad[oa])|sem tempo|meu dia esta corrido|que dia corrido|dia corrido)$/, [
+  'Vamos começar por uma coisa só. Quer ver o que está na agenda ou retomar um material que já está pronto?',
+  'Posso ajudar a encurtar o caminho. Escolha uma tarefa e a gente segue por etapas.',
+  'Entendo. Se precisar preparar uma aula, pode começar me dizendo só o tema.'
+ ], true],
+ [/^(?:estou (?:animad[oa]|feliz|bem|otim[oa])|to (?:feliz|bem)|tudo otimo|meu dia foi bom)$/, [
+  'Que bom! Quer aproveitar para adiantar alguma aula?',
+  'Fico feliz em ouvir isso. Se quiser preparar algo, estou por aqui.'
+ ]],
+ [/^(?:nao entendi|entendi nada|como assim|pode explicar(?: melhor| de novo)?|pode repetir|repete|explica de novo)$/, [
+  'Posso explicar de outro jeito. Qual parte você quer retomar?',
+  'Claro. Me diga onde ficou a dúvida e eu ajudo a retomar.'
+ ]],
+ [/^(?:desculp[ae](?: me)?|foi mal|opa errei|digitei errado|escrevi errado|me confundi)$/, [
+  'Tudo bem! Pode escrever de novo com calma.',
+  'Sem problema. Pode mandar a correção.'
+ ]],
+ [/^(?:ok|certo|entendi|beleza entendi|combinado|fechado|ta bom|tudo bem entao|sim|claro|pode ser|bora|vamos la|vamos|manda|prossiga|continue|continuar)$/, [
+  'Combinado. O que você quer fazer agora?',
+  'Vamos lá! Pode escolher um atalho ou me contar o que precisa.'
+ ], true],
+ [/^(?:nao|agora nao|nao quero|deixa para depois|deixa quieto|outra hora|mais tarde|agora nao obrigado)$/, [
+  'Tudo bem. Quando quiser, é só me chamar.',
+  'Sem pressa. Podemos retomar depois.'
+ ]],
+ [/^(?:me (?:conte|conta) uma piada|conte uma piada|uma piada|diga algo engracado)$/, [
+  'Por que o livro foi ao médico? Porque estava com dor na lombada!',
+  'O que a coruja disse ao professor? “Pode deixar que eu fico de olho na turma!”',
+  'Por que o lápis foi promovido? Porque sempre chegava ao ponto.'
+ ]],
+ [/^(?:me (?:de|da) uma dica|uma dica|alguma dica|dica de aula|dica para aula|dica pedagogica)$/, [
+  'Antes de começar a aula, pergunte o que a turma já sabe sobre o tema. Use uma das respostas para introduzir a atividade.',
+  'No fim da aula, peça uma frase sobre o que ficou claro e uma pergunta sobre o que ainda gera dúvida.',
+  'Escolha um objetivo que você consiga observar durante a atividade. “Explicar uma regra ao colega” é mais fácil de acompanhar do que “entender as regras”.',
+  'Experimente dar um minuto para cada estudante pensar antes da discussão em duplas. Assim, mais gente chega à conversa com algo para dizer.'
+ ]]
+];
+
+const atalhosDaPipa = [
+ {rotulo:'Ver aulas de hoje', executar:() => enviarMensagemAssistente('O que tenho hoje?')},
+ {rotulo:'Buscar material', executar:() => enviarMensagemAssistente('Encontrar material')},
+ {rotulo:'Criar um plano', executar:() => enviarMensagemAssistente('Crie um plano de aula')}
+];
+const indicesDasRespostasDaPipa = new Map();
+
+function respostaVariadaDaPipa(opcoes) {
+ const indice = indicesDasRespostasDaPipa.get(opcoes) || 0;
+ indicesDasRespostasDaPipa.set(opcoes, (indice + 1) % opcoes.length);
+ return opcoes[indice];
+}
+
+const saudacoesDaPipa = [
+ 'Que bom falar com você. Como posso te ajudar hoje?',
+ 'Quer conferir a agenda, procurar um material ou preparar uma aula?',
+ 'Estou por aqui. O que facilitaria seu dia agora?'
+];
+const respostasPedidoDesconhecido = [
+ 'Posso te ajudar melhor se você me disser o que quer fazer. Quer consultar a agenda, procurar um material ou montar um plano?',
+ 'Me conta um pouco mais. Você está procurando algo que já salvou ou quer preparar uma aula?',
+ 'Vamos por partes. Experimente “Quais são minhas aulas de amanhã?” ou “Crie um plano de aula”.'
+];
+
 function responderAssistente(texto) {
  const pedido = normal(texto).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
  const contexto = assistenteContexto;
- const fala = pedido.replace(/^pipa\s+|\s+pipa$/g, '');
- const saudacao = /^(?:(?:oi|ola)(?: pipa)?(?: (?:bom dia|boa tarde|boa noite|tudo bem))?|bom dia|boa tarde|boa noite|tudo bem)$/.test(fala);
+ const fala = pedido.replace(/\b(?:pipa|por favor)\b/g, ' ').replace(/\s+/g, ' ').trim();
+ const emAndamento = Boolean(novoPlanoAssistente || contexto.aguardandoAssunto);
+ const saudacao = /^(?:(?:oi+|ola+|e ai|opa|alo|oie|oi oi)(?: (?:bom dia|boa tarde|boa noite))?|bom dia|boa tarde|boa noite|salve)$/.test(fala) || pedido === 'pipa';
  if (saudacao) {
   const cumprimento = fala.match(/\b(?:bom dia|boa tarde|boa noite)\b/)?.[0] || 'oi';
   const abertura = cumprimento[0].toUpperCase() + cumprimento.slice(1) + '!';
-  mensagemAssistente(abertura + (novoPlanoAssistente || contexto.aguardandoAssunto
-   ? ' Estou aqui. Podemos continuar de onde paramos.'
-   : ' Que bom falar com você. Como posso te ajudar hoje?'));
+  mensagemAssistente(abertura + ' ' + (emAndamento
+   ? 'Estou aqui. Podemos continuar de onde paramos.'
+   : respostaVariadaDaPipa(saudacoesDaPipa)));
   return;
  }
- if (/^(?:obrigad[oa]|muito obrigad[oa]|valeu|agradeco|isso ajudou)$/.test(fala)) {
-  mensagemAssistente('Por nada! Se quiser continuar, estou por aqui.');
-  return;
- }
- if (/^(?:ajuda|me ajuda|como funciona|o que voce faz|o que voce pode fazer|pode me ajudar)$/.test(fala)) {
-  mensagemAssistente('Posso te ajudar com a agenda, a biblioteca e a criação de planos. Quer experimentar? Escreva “O que tenho amanhã?” ou “Crie um plano de aula”.');
+ const respostaSocial = respostasDaPipa.find(([expressao]) => expressao.test(fala.replace(/^(?:oi+|ola+|opa|oie|bom dia|boa tarde|boa noite) /, '')));
+ if (respostaSocial) {
+  const [, respostas, mostrarAtalhos] = respostaSocial;
+  const retomada = emAndamento && mostrarAtalhos ? ' Podemos continuar de onde paramos.' : '';
+  mensagemAssistente(respostaVariadaDaPipa(respostas) + retomada, false,
+   mostrarAtalhos && !emAndamento ? atalhosDaPipa : undefined);
   return;
  }
  const criarPlano = /\b(?:criar|crie|gerar|gere|montar|monte|fazer|faca|elaborar|elabore|preparar|prepare|quero|preciso)\b.*\bplano\b|\bnovo plano\b/.test(pedido) &&
@@ -1583,7 +1700,7 @@ function responderAssistente(texto) {
   return;
  }
  const minutos = pedido.match(/\b(\d{1,3})\s*min(?:uto(?:s)?)?\b/);
- const oportunidade = /\b(formacao|formacoes|cursos?|oportunidades?|vagas?|concursos?|noticias|editais?)\b/.test(pedido);
+ const oportunidade = /\b(formacao|formacoes|cursos?|oportunidades?|vagas?|empregos?|concursos?|noticias|avisos|editais?)\b/.test(pedido);
  if (oportunidade) {
   contexto.aguardandoAssunto = false;
   const categoria = /\b(vagas?|empregos?)\b/.test(pedido) ? 'vagas' :
@@ -1594,8 +1711,9 @@ function responderAssistente(texto) {
    {rotulo: 'Abrir oportunidades', categoria});
   return;
  }
- if (/\b(agenda|compromissos|semana|tenho|programado|aulas)\b/.test(pedido) &&
-     !/\b(agendar|marcar|programar|preparar|criar)\b/.test(pedido)) {
+ const periodoAvulso = tarefaAssistente === 'agenda' && /^(?:e )?(?:hoje|amanha|esta semana|nessa semana|nos proximos dias)$/.test(fala);
+ if (periodoAvulso || (/\b(agenda|compromissos|semana|tenho|programado|aulas|horarios?)\b/.test(fala) &&
+     !/\b(agendar|marcar|programar|preparar|criar|buscar|procurar|encontrar|biblioteca|material)\b/.test(fala))) {
   contexto.aguardandoAssunto = false;
   contexto.periodo = /\bamanha\b/.test(pedido) ? 'amanha' : /\bhoje\b/.test(pedido) ? 'hoje' : 'semana';
   ativarTarefaAssistente('agenda');
@@ -1615,7 +1733,7 @@ function responderAssistente(texto) {
   /\b(preparar|prepare|criar|revisao|atividade|revisar)\b/.test(pedido) ? 'preparar' :
   /\b(buscar|busque|encontrar|encontre|procurar|procure|plano|material|biblioteca|ache)\b/.test(pedido) ? 'material' : '';
  if (!tarefa && !contexto.aguardandoAssunto) {
-  mensagemAssistente('Não consegui entender esse pedido. Quer tentar de outro jeito? Posso consultar sua agenda, buscar materiais ou ajudar a montar um plano.');
+  mensagemAssistente(respostaVariadaDaPipa(respostasPedidoDesconhecido), false, atalhosDaPipa);
   return;
  }
  const palavrasComuns = /\b(buscar|busque|encontrar|encontre|procurar|procure|ache|agendar|marcar|programar|preparar|prepare|criar|revisar|revisao|atividade|plano|material|biblioteca|aula|salvo|esse|isso|quero|preciso|pode|por|favor|um|uma|o|a|de|do|da|sobre|para|com|meu|minha|me)\b/g;
@@ -1637,7 +1755,7 @@ function responderAssistente(texto) {
   contexto.diaAgendado = dataLocal(data);
   assunto = assunto.replace(dia[0], ' ');
  }
- const tema = assunto.replace(palavrasComuns, ' ').replace(/\b(em|no|na)\b/g, ' ').replace(/\s+/g, ' ').trim();
+ const tema = assunto.replace(/^(?:(?:oi+|ola+|opa|salve|e ai|bom dia|boa tarde|boa noite|pipa)\s+)+/, '').replace(/\bpipa\b/g, ' ').replace(palavrasComuns, ' ').replace(/\b(em|no|na)\b/g, ' ').replace(/\s+/g, ' ').trim();
  if (tema) contexto.assunto = tema;
  if (!contexto.assunto) {
   contexto.aguardandoAssunto = true;
@@ -1675,9 +1793,13 @@ document.getElementById('assistenteMensagemForm').addEventListener('submit', eve
  const texto = campo.value.trim();
  if (!texto) return;
  campo.value = '';
+ enviarMensagemAssistente(texto);
+});
+
+function enviarMensagemAssistente(texto) {
  mensagemAssistente(texto, true);
  responderAssistente(texto);
-});
+}
 
 
 
