@@ -712,3 +712,31 @@ dialog { max-width:calc(100vw - 24px); max-height:85dvh; }
   #perfil { padding-bottom: 16px; }
   .pa-profile-actions { display: grid; }
 }
+
+@media screen {
+  #assistenteProfessor { padding: 0; background: transparent; border: 0; box-shadow: none; }
+  .pa-assistant-header, #assistenteTarefa {
+    padding: clamp(14px, 2.8vw, 24px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface);
+  }
+  .pa-assistant-header { border-inline-start: 4px solid var(--accent); }
+  .pa-assistant-header h2, #assistenteTarefa h3 { margin: 0 0 8px; }
+  .pa-assistant-header p { margin: 0; color: var(--muted); }
+  .pa-assistant-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+    gap: 8px;
+    margin: 12px 0;
+  }
+  #assistenteProfessor button { min-height: 44px; }
+  .pa-assistant-actions button[aria-pressed="true"] { background: var(--soft); color: var(--link); border-color: var(--link); }
+  .pa-assistant-results { padding: 0; margin: 0; list-style: none; }
+  .pa-assistant-results li {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    padding: 10px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere;
+  }
+  .pa-assistant-results small { display: block; margin-top: 3px; color: var(--muted); }
+  #assistenteTarefa > .actions { margin-top: 12px; }
+}

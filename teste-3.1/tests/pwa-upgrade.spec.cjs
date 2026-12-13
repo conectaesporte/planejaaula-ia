@@ -1082,3 +1082,33 @@ test('Discover opens from the mobile menu and filters approved opportunities', a
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('Teacher assistant uses saved agenda and materials to prepare a review draft', async ({ browser }) => {
+  const { server, base } = await serveBeta();
+  const context = await browser.newContext({ viewport: { width: 360, height: 780 }, serviceWorkers: 'block' });
+  try {
+    const page = await context.newPage();
+    await page.goto(base);
+    await page.evaluate(() => {
+      agenda = [{ id: 'qa-aula', data: dataLocal(new Date()), assunto: 'Aula de futsal', estado: 'Planejada' }];
+      persistirBiblioteca([{ id: 'qa-plano', dados: { modo: 'plano', conteudo: 'Futsal', disciplina: 'Educação Física' },
+        html: '<p>Revisar fundamentos do futsal</p>' }]);
+    });
+    await page.getByRole('button', { name: 'Meu assistente', exact: true }).click();
+    const assistant = page.locator('#assistenteProfessor');
+    await expect(assistant.getByText('Aula de futsal', { exact: true })).toBeVisible();
+    await assistant.getByRole('button', { name: 'Encontrar material', exact: true }).click();
+    await assistant.getByRole('searchbox').fill('voleibol');
+    await expect(assistant.getByText('Nenhum material encontrado.', { exact: true })).toBeVisible();
+    await assistant.getByRole('searchbox').fill('futsal');
+    await expect(assistant.getByRole('button', { name: 'Abrir material' })).toBeVisible();
+    await assistant.getByRole('button', { name: 'Preparar aula', exact: true }).click();
+    await assistant.getByRole('button', { name: 'Preparar revisão', exact: true }).click();
+    await expect(page.locator('#planejamento')).toBeVisible();
+    await expect(page.locator('#modo')).toHaveValue('avaliacao');
+    await expect(page.locator('#origemPedagogica')).toHaveValue(/Revisar fundamentos do futsal/);
+  } finally {
+    await context.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
