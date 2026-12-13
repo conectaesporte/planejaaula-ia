@@ -11,6 +11,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import date, datetime
+from html.parser import HTMLParser
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -18,7 +19,7 @@ SOURCES = (
     ("Agência Brasil · Educação", "Brasil", "https://agenciabrasil.ebc.com.br/rss/educacao/feed.xml", ("agenciabrasil.ebc.com.br",), True),
     ("Seduc Ceará", "Ceará", "https://www.seduc.ce.gov.br/feed/", ("seduc.ce.gov.br",), True),
     ("Governo do Ceará", "Ceará", "https://www.ceara.gov.br/feed/", ("ceara.gov.br",), False),
-    ("Ministério da Educação", "Brasil", "https://www.gov.br/mec/pt-br/assuntos/noticias/RSS", ("gov.br",), True),
+    ("IFCE · Seleções docentes", "Ceará", "https://portal.ifce.edu.br/processos-seletivos/buscar/?subtipo=40", ("portal.ifce.edu.br",), True),
 )
 CATEGORIES = {"cursos", "vagas", "concursos", "noticias", "dicas"}
 CATALOG = Path("teste-3.1/oportunidades.json")
@@ -70,7 +71,7 @@ def clean(value):
     return " ".join(re.sub(r"<[^>]+>", "", html.unescape(value or "")).split())
 
 
-def read_feed(feed, domains):
+def download_source(feed, domains):
     request = urllib.request.Request(feed, headers={"User-Agent": "RedeProf/1.0 (public education news reader)"})
     with urllib.request.urlopen(request, timeout=15) as response:
         final = response.geturl()
@@ -79,10 +80,65 @@ def read_feed(feed, domains):
         payload = response.read(2_000_001)
     if len(payload) > 2_000_000:
         raise ValueError("Feed excede o limite de leitura")
-    root = ET.fromstring(payload)
+    return payload
+
+
+def read_feed(feed, domains):
+    root = ET.fromstring(download_source(feed, domains))
     if root.tag.split("}")[-1].lower() not in {"rss", "feed", "rdf"}:
         raise ValueError("Resposta não é um feed RSS ou Atom")
-    return [node for node in root.iter() if node.tag.split("}")[-1] in {"item", "entry"}][:30]
+    rows = []
+    for node in root.iter():
+        if node.tag.split("}")[-1] not in {"item", "entry"}:
+            continue
+        title_node, link_node = child(node, "title"), child(node, "link")
+        if title_node is not None and link_node is not None:
+            rows.append((clean(title_node.text), link_node.get("href") or link_node.text or "", None))
+        if len(rows) == 30:
+            break
+    return rows
+
+
+class IFCEListings(HTMLParser):
+    def __init__(self, base):
+        super().__init__()
+        self.base = base
+        self.link = None
+        self.text = []
+        self.rows = []
+        self.listings_seen = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            target = urllib.parse.urljoin(self.base, dict(attrs).get("href") or "")
+            path = urllib.parse.urlsplit(target).path
+            self.link = target if re.match(r"^/campus/[^/]+/trabalhe-no-ifce/[^/]+", path) else None
+            self.text = []
+
+    def handle_data(self, data):
+        if self.link:
+            self.text.append(data)
+
+    def handle_endtag(self, tag):
+        if tag != "a" or not self.link:
+            return
+        text = " ".join(" ".join(self.text).split())
+        status = re.search(r"\b(Em andamento|Finalizado|Encerrado|Inscrições abertas)\b", text, re.I)
+        if status:
+            self.listings_seen = True
+            title = re.sub(r"^Professor Substituto\s+", "", text[:status.start()], flags=re.I).strip()
+            if title and status.group().lower() in {"em andamento", "inscrições abertas"}:
+                self.rows.append((title, self.link, "vagas"))
+        self.link = None
+
+
+def read_ifce(feed, domains):
+    parser = IFCEListings(feed)
+    text = download_source(feed, domains).decode("utf-8", errors="replace")
+    parser.feed(text)
+    if not parser.listings_seen and not re.search(r"0 processos seletivos encontrados|nenhum processo seletivo", text, re.I):
+        raise ValueError("A página do IFCE não trouxe a estrutura esperada de resultados")
+    return parser.rows[:30]
 
 
 def read_json(path):
@@ -99,19 +155,17 @@ def collect():
     failures = []
     for source, region, feed, domains, education_only in SOURCES:
         try:
-            rows = read_feed(feed, domains)
+            reader = read_ifce if domains == ("portal.ifce.edu.br",) else read_feed
+            rows = reader(feed, domains)
         except (OSError, ValueError, ET.ParseError) as exc:
             failure = f"{source}: {exc}"
             failures.append(failure)
             print(failure, file=sys.stderr)
             continue
         print(f"{source}: {len(rows)} registros recebidos")
-        for node in rows:
-            title_node, link_node = child(node, "title"), child(node, "link")
-            if title_node is None or link_node is None:
-                continue
-            title = clean(title_node.text)[:240]
-            url = official_link(link_node.get("href") or link_node.text or "", domains)
+        for raw_title, raw_url, category in rows:
+            title = raw_title[:240]
+            url = official_link(raw_url, domains)
             if not title or not url or url in published:
                 continue
             if not education_only and not re.search(
@@ -120,7 +174,7 @@ def collect():
                 continue
             key = hashlib.sha256(url.encode()).hexdigest()[:16]
             candidates.setdefault(url, {
-                "id": key, "title": title, "category": classify(title), "region": region,
+                "id": key, "title": title, "category": category or classify(title), "region": region,
                 "source": source, "url": url, "found": today()
             })
     print(f"{len(candidates)} sugestões novas para revisão")
