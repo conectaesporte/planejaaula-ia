@@ -1504,8 +1504,7 @@ function responderNovoPlanoAssistente(texto, novoPedido) {
   assunto = assunto.replace(serie[0], '');
  }
  const tema = assunto
-  .replace(/^.*?\bplano\s+de\s+aula\b/i, '')
-  .replace(/^\s*(?:novo\s+plano|um\s+plano)\b/i, '')
+  .replace(novoPedido ? /^.*?\bplano(?:\s+de\s+aula)?\b/i : /^plano\s+de\s+aula\b/i, '')
   .replace(/^\s*(?:sobre|de|para)\s+/i, '')
   .replace(/(?:\s+\b(?:para|com|em|do|de)\b\s*|[\s,.;:!?]+)+$/i, '')
   .trim();
