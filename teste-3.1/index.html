@@ -359,6 +359,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}#paInstall{bott
 #assistenteProfessor #pipaSugestoes{max-height:132px;overflow-y:auto;overscroll-behavior:contain;padding:4px}
 #assistenteProfessor #assistenteMensagem{font-size:16px;min-height:44px}
 #assistenteProfessor #assistenteMensagemForm{scroll-margin-bottom:12px}
+#assistenteProfessor:not(.pipa-em-conversa) #assistenteConversa{min-height:0;flex:0 1 auto;max-height:180px} #assistenteProfessor:not(.pipa-em-conversa) #assistenteMensagemForm{position:relative;bottom:auto}
 
 /* Pipa: mobile compact layout */
 @media(max-width:700px){
@@ -794,6 +795,17 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}#paInstall{bott
   </div>
   <dialog id="pipaHistorico"><h3>Histórico de conversas</h3><p>Conversas salvas neste dispositivo. Retome pedidos pendentes ou consulte mensagens anteriores.</p><div id="pipaHistoricoLista"></div><form method="dialog"><button>Fechar</button></form></dialog><section class="pa-assistant-chat" aria-labelledby="assistenteConversaTitulo">
     <h3 id="assistenteConversaTitulo">Olá, professor!</h3><p id="pipaSubtitulo">O que vamos preparar hoje?</p>
+    <ol id="assistenteConversa" role="log" aria-label="Conversa" aria-live="polite">
+      <li class="pa-chat-assistant"><strong>Pipa</strong><p>Oi, eu sou a Pipa! Como posso te ajudar hoje?</p></li>
+    </ol>
+    <p id="pipaVozStatus" role="status" hidden></p><div id="pipaSugestoes" role="group" aria-label="Respostas sugeridas"></div><form id="assistenteMensagemForm">
+      <div class="field">
+        <label for="assistenteMensagem">Sua mensagem</label>
+        <input id="assistenteMensagem" type="text" maxlength="600" placeholder="Converse com a Pipa..." required>
+      </div>
+      <button type="button" class="secondary" id="pipaVoz" aria-label="Ditar mensagem" aria-pressed="false" title="Ditar mensagem">🎙</button>
+      <button class="primary" type="submit" aria-label="Enviar mensagem">↑</button>
+    </form>
     <section id="pipaPendencias" aria-label="Prioridades pedagógicas" hidden style="border:1px solid currentColor;border-radius:14px;padding:12px;margin:10px 0">
  <h3 style="margin:0 0 8px">Sua rotina em foco</h3><p id="pipaPendenciasResumo" role="status"></p><div id="pipaPendenciasAcoes" class="actions"></div>
  </section><div class="pa-assistant-prompts" role="group" aria-label="Sugestões de conversa">
@@ -807,17 +819,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}#paInstall{bott
       <button type="button" class="secondary" data-assistente-prompt="Consultar BNCC">Consultar BNCC</button>
       <button type="button" class="secondary" data-assistente-prompt="Ver formações">Minha formação</button><button type="button" class="secondary" data-assistente-prompt="Relatório pedagógico">Relatórios pedagógicos</button><button type="button" class="secondary" data-assistente-prompt="O que devo priorizar?">Minhas prioridades</button><button type="button" class="secondary" data-assistente-prompt="Criar sequência didática">Sequência didática</button><button type="button" class="secondary" data-assistente-prompt="Acompanhar aprendizagem">Aprendizagem</button><button type="button" class="secondary" data-assistente-prompt="Minha rotina">Minha rotina</button><button type="button" class="secondary" data-assistente-prompt="Minhas preferências">Preferências</button>
     </div></details>
-    <ol id="assistenteConversa" role="log" aria-label="Conversa" aria-live="polite">
-      <li class="pa-chat-assistant"><strong>Pipa</strong><p>Oi, eu sou a Pipa! Como posso te ajudar hoje?</p></li>
-    </ol>
-    <p id="pipaVozStatus" role="status" hidden></p><div id="pipaSugestoes" role="group" aria-label="Respostas sugeridas"></div><form id="assistenteMensagemForm">
-      <div class="field">
-        <label for="assistenteMensagem">Sua mensagem</label>
-        <input id="assistenteMensagem" type="text" maxlength="600" placeholder="Converse com a Pipa..." required>
-      </div>
-      <button type="button" class="secondary" id="pipaVoz" aria-label="Ditar mensagem" aria-pressed="false" title="Ditar mensagem">🎙</button>
-      <button class="primary" type="submit" aria-label="Enviar mensagem">↑</button>
-    </form>
+    
   </section>
   <details><summary>Mais ferramentas</summary><div class="pa-assistant-actions" role="group" aria-label="Ações do assistente">
     <button type="button" class="secondary" data-assistente-acao="agenda" aria-pressed="false">Consultar agenda</button>
