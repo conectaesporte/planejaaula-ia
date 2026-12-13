@@ -758,6 +758,11 @@ test('The redesigned dashboard keeps its actions usable on desktop and narrow mo
     expect(Math.abs(right.y-left.y)).toBeLessThan(2);
     await page.setViewportSize({width:360,height:780});
     const account = dashboard.locator('#paHomeAccount');
+    const assistant = dashboard.getByRole('button', { name: 'Meu assistente', exact: true });
+    await expect(assistant).toBeInViewport();
+    const owl = assistant.locator('img');
+    await expect(owl).toHaveJSProperty('naturalWidth', 192);
+    expect((await assistant.boundingBox()).y).toBeLessThan((await hero.boundingBox()).y);
     await expect(account).toBeInViewport();
     expect((await account.boundingBox()).y).toBeLessThan((await hero.boundingBox()).y);
     const quick=dashboard.getByRole('region',{name:'Acesso rápido'});
