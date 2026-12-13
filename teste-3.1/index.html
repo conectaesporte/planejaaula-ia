@@ -2339,7 +2339,13 @@ document.getElementById('assistenteMensagemForm').addEventListener('submit', eve
  if(!Reconhecimento){botao.hidden=true;return;}
  botao.addEventListener('click',()=>{
   if(ativo){if(estado==='listening'){set('processing','Processando sua fala…');try{ativo.stop();}catch{parar();} }else parar();return;}
-  if(!confirm('Usar reconhecimento de voz do navegador? O áudio pode ser processado pelo fornecedor do navegador. Você poderá revisar o texto antes de enviar.'))return;
+  const chaveConsentimento='redeprof:pipa:voz-consentimento-v1';
+  let consentido=false;
+  try{consentido=localStorage.getItem(chaveConsentimento)==='sim';}catch{}
+  if(!consentido){
+   if(!confirm('Usar reconhecimento de voz do navegador? O áudio pode ser processado pelo fornecedor do navegador. Você poderá revisar o texto antes de enviar. Esta escolha será lembrada neste navegador.'))return;
+   try{localStorage.setItem(chaveConsentimento,'sim');}catch{}
+  }
   const rec=new Reconhecimento();ativo=rec;rec.lang='pt-BR';rec.continuous=false;rec.interimResults=false;
   const anterior=campo.value;
   set('starting','Ativando microfone…');
