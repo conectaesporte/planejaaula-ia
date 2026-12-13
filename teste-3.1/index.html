@@ -1496,7 +1496,7 @@ function responderNovoPlanoAssistente(texto, novoPedido) {
   dados.duracao = tempo;
   assunto = assunto.replace(minutos[0], '');
  }
- const serie = assunto.match(/\b([1-9])\s*(?:[º°o])?\s*ano\s*(?:do|de|-)?\s*(?:ensino\s+)?(m[eé]dio|fundamental)\b/i);
+ const serie = assunto.match(/\b(?:para\s+(?:o\s+)?)?([1-9])\s*(?:[º°o])?\s*ano\s*(?:do|de|-)?\s*(?:ensino\s+)?(m[eé]dio|fundamental)\b/i);
  if (serie) {
   const etapa = normal(serie[2]) === 'medio' ? 'Ensino Médio' : 'Fundamental';
   const opcao = serie[1] + 'º ano - ' + etapa;
