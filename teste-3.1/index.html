@@ -3220,5 +3220,33 @@ window.rpPainelPronto=renderPainelInteligenteRP;renderPainelInteligenteRP();</sc
 function favoritosRP(){try{const v=JSON.parse(localStorage.getItem(baseRascunho+':rp-favoritos-v1')||'null');if(Array.isArray(v))return [...new Set(v.filter(x=>catalogoFavoritosRP().some(y=>y[0]===x)))].slice(0,6);}catch{}return ['turmas','agenda','pipa'];}
 function renderFavoritosRP(){const root=document.getElementById('rpFavLista');if(!root)return;root.replaceChildren();const ids=favoritosRP();for(const id of ids){const item=catalogoFavoritosRP().find(x=>x[0]===id);if(!item)continue;const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=item[1];b.onclick=()=>item[2]();root.append(b);}if(!ids.length)root.textContent='Escolha seus atalhos favoritos.';}
 function editarFavoritosRP(){const conta=baseRascunho,d=document.createElement('dialog'),f=document.createElement('form');f.method='dialog';const h=document.createElement('h3');h.textContent='Escolha até seis favoritos';f.append(h);const atuais=favoritosRP(),campos=[];for(const [id,nome] of catalogoFavoritosRP()){const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=atuais.includes(id);l.append(c,document.createTextNode(' '+nome));f.append(l);campos.push([id,c]);}const p=document.createElement('p');p.setAttribute('role','status');f.append(p);const b=document.createElement('button');b.type='submit';b.textContent='Salvar favoritos';f.append(b);const c=document.createElement('button');c.type='button';c.textContent='Cancelar';c.onclick=()=>d.close();f.append(c);f.onsubmit=e=>{e.preventDefault();if(conta!==baseRascunho){d.close();return;}const ids=campos.filter(x=>x[1].checked).map(x=>x[0]);if(ids.length>6){p.textContent='Selecione no máximo seis ferramentas.';return;}try{localStorage.setItem(conta+':rp-favoritos-v1',JSON.stringify(ids));}catch{p.textContent='Não foi possível salvar.';return;}renderFavoritosRP();d.close();};d.append(f);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();}
-window.addEventListener('pa-local-account-change',renderFavoritosRP);renderFavoritosRP();</script></body>
+window.addEventListener('pa-local-account-change',renderFavoritosRP);renderFavoritosRP();</script><style id="rpEditorialVisual">@media screen{
+/* RedeProf editorial: restrained surfaces, consistent rhythm, preserve theme tokens. */
+:root{--rp-radius:8px;--rp-space:16px}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+body>header,.sidebar,.panel,.tool,.plano-card,.dash-kpi,.premium-welcome,.pa-assistant-entry{box-shadow:none!important}
+.panel,.tool,.plano-card,.dash-kpi,.premium-welcome,.pa-assistant-entry,.rp-criacao-card{border-radius:var(--rp-radius)!important}
+.primary,.secondary,.nav button,input,select,textarea{border-radius:6px!important}
+.primary,.secondary{font-weight:600;letter-spacing:0}
+.tool:hover{transform:none;box-shadow:none}
+.panel h2,#dashboard h2{letter-spacing:-.035em;font-weight:650}
+#dashboard .plano-card h2{font-size:1.05rem;margin:0 0 8px}
+#dashboard .plano-card .actions{margin-top:12px;gap:8px}
+#dashboard .plano-card{padding:16px}
+#rpPainelInteligente,#rpFavLista{min-width:0}
+#rpFavLista button{flex:0 1 auto}
+#redeprofAmbientes{padding-bottom:12px;border-bottom:1px solid var(--border)}
+#redeprofAmbientes button[data-rp-mode]{min-height:44px}
+#assistenteProfessor .pa-assistant-header{border-radius:8px;box-shadow:none}
+#assistenteProfessor .pa-chat-user,#assistenteProfessor .pa-chat-assistant{border-radius:10px;box-shadow:none}
+:root:not([data-arte]):not([data-disciplinar=sim]) .premium-welcome{background:var(--surface,#fff)!important;color:var(--dark)!important;border:1px solid var(--border);border-left:4px solid var(--primary)}
+:root:not([data-arte]):not([data-disciplinar=sim]) .premium-welcome :is(h2,p,.subtitle){color:var(--dark)!important}
+:root:not([data-arte]):not([data-disciplinar=sim]) .premium-welcome::before,:root:not([data-arte]):not([data-disciplinar=sim]) .premium-welcome::after{display:none!important}
+:root:not([data-arte]):not([data-disciplinar=sim]) .logo{background:var(--primary);box-shadow:none}
+:root:not([data-arte]):not([data-disciplinar=sim]) .pa-assistant-entry{background:var(--surface,#fff)!important;color:var(--dark)!important;border:1px solid var(--border)}
+:root:not([data-arte]):not([data-disciplinar=sim]) .pa-assistant-entry :is(strong,small){color:var(--dark)!important}
+button:focus-visible,a:focus-visible{outline:2px solid var(--focus,var(--primary));outline-offset:3px}
+@media(max-width:600px){#dashboard .plano-card{padding:12px}#dashboard .plano-card .actions{gap:6px}#dashboard .plano-card .actions button{min-height:44px;white-space:normal}.premium-welcome{padding:16px!important}.premium-welcome h2{font-size:22px!important}}
+@media(prefers-reduced-motion:reduce){.tool,.primary,.secondary,.pa-assistant-entry{transition:none!important}}
+}</style></body>
 </html>
