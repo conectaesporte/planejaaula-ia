@@ -443,7 +443,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}#paInstall{bott
     </span>
     <span class="pa-assistant-entry-arrow" aria-hidden="true">→</span>
   </button>
-  <section class="premium-welcome" aria-labelledby="dashSaudacao">
+  <section class="plano-card" id="rpPainelInteligente" aria-labelledby="rpPainelTitulo"><h2 id="rpPainelTitulo">Prioridades com a Pipa</h2><p class="subtitle" id="rpPainelResumo"></p><div id="rpPainelAcoes" class="actions"></div></section><section class="premium-welcome" aria-labelledby="dashSaudacao">
     <div class="pa-hero-content">
       <p class="subtitle" id="dashData"></p>
       <h2 id="dashSaudacao">Seu planejamento</h2>
@@ -1425,6 +1425,7 @@ cal('calMes').value=dataLocal(new Date()).slice(0,7);cal('calDia').value=dataLoc
 
 
 function renderDashboard(){
+ if(typeof window.rpPainelPronto==='function')window.rpPainelPronto();
  const $=id=>document.getElementById(id),hoje=dataLocal(new Date()),mes=hoje.slice(0,7);
  $('dashSaudacao').textContent=docPrefs.professor?'Olá, '+docPrefs.professor+'!':'Seu planejamento';
  $('dashData').textContent=[docPrefs.escola,new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})].filter(Boolean).join(' · ');
@@ -2902,6 +2903,7 @@ function visaoBibliotecaUX(v){document.getElementById('listaPlanos').dataset.vis
  document.getElementById('assistenteInicioAjuda').textContent=modo==='gestao'?'Organize sua rotina com a Pipa.':'Crie materiais e planeje suas aulas com a Pipa.';
  painel.querySelectorAll('[data-rp-ia]').forEach(b=>b.hidden=modo==='gestao');
  painel.querySelectorAll('[data-rp-gestao]').forEach(b=>b.hidden=modo==='ia');
+ renderPainelInteligenteRP();
 }
 </script><script>function abrirCentralTurma(id){
  const t=turmas.find(x=>x.id===id);if(!t){abrirTurmas();return;}
@@ -3201,5 +3203,18 @@ function personalizarInicioRP(){
  f.onsubmit=e=>{e.preventDefault();if(conta!==baseRascunho){d.close();return;}try{localStorage.setItem(conta+':rp-inicio-v1',sel.value);}catch{p.textContent='Não foi possível salvar.';return;}aplicarInicioRP();d.close();};d.append(f);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
 }
 window.addEventListener('pa-local-account-change',()=>aplicarInicioRP());
-aplicarInicioRP();</script></body>
+aplicarInicioRP();</script><script>function renderPainelInteligenteRP(){
+ const root=document.getElementById('rpPainelAcoes'),res=document.getElementById('rpPainelResumo');if(!root||!res)return;
+ root.replaceChildren();const modo=document.documentElement.dataset.rpWorkspace,hoje=dataLocal(new Date()),linhas=[];
+ const add=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.onclick=fn;root.append(b);};
+ const conversar=texto=>{abrirAssistenteProfessor();if(!novoPlanoAssistente&&!pipaAgendaPendente&&!assistenteContexto.aguardandoAssunto)enviarMensagemAssistente(texto);};
+ if(!agendaErro){const n=agenda.filter(a=>a.data===hoje&&a.estado==='Planejada').length;linhas.push(n+' aula(s) planejada(s) hoje');if(n)add('Agenda de hoje',()=>{abrirCalendario(false);const dia=document.getElementById('calDia');if(dia){dia.value=hoje;renderAgenda();}});}
+ const p=prioridadesPipaRP();for(const x of p.filter(x=>x.n>0))linhas.push(x.texto);
+ const n=chavesRascunhos().filter(k=>lerRascunho(k)).length;linhas.push(n+' rascunho(s) salvo(s)');
+ if(modo==='ia'){add('Criar material',abrirCentralCriacaoRP);add('Recomendações',()=>conversar('Recomendações pedagógicas'));}else{add('Minhas turmas',abrirTurmas);add('Revisar prioridades',()=>conversar('Prioridades da semana'));}
+ if(n)add('Retomar rascunhos',abrirAssistenteProfessor);
+ if(agendaErro||turmasErro||erroBiblioteca)linhas.push('Alguns registros indisponíveis');
+ res.textContent=linhas.join(' · ')+'. Confira os registros antes de agir.';
+}
+window.rpPainelPronto=renderPainelInteligenteRP;renderPainelInteligenteRP();</script></body>
 </html>
