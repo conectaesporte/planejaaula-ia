@@ -881,3 +881,59 @@ dialog { max-width:calc(100vw - 24px); max-height:85dvh; }
     border-radius: 7px;
   }
 }
+
+/* Pipa — editorial workspace, screen only */
+@media screen {
+  #assistenteProfessor .pa-assistant-header {
+    background: var(--surface);
+    border-inline-start: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: none;
+  }
+  #assistenteProfessor .pa-assistant-chat, #assistenteTarefa {
+    border-radius: 10px;
+    box-shadow: none;
+    min-width: 0;
+  }
+  #assistenteProfessor .pa-assistant-prompts button,
+  #assistenteProfessor .pa-assistant-actions button {
+    border-radius: 7px;
+    box-shadow: none;
+    white-space: normal;
+    text-align: start;
+  }
+  #assistenteConversa {
+    background: var(--surface);
+    border-radius: 0;
+    padding: 12px 2px;
+    gap: 14px;
+    scrollbar-width: thin;
+  }
+  #assistenteConversa li:not(.pa-chat-user) {
+    border: 0;
+    background: transparent;
+    padding-inline: 4px;
+    max-width: 100%;
+    line-height: 1.6;
+  }
+  #assistenteConversa .pa-chat-user {
+    border-radius: 10px 10px 3px 10px;
+    background: var(--soft);
+    line-height: 1.5;
+  }
+  #assistenteMensagemForm {
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+  }
+  #assistenteMensagem { font-size: 16px; }
+  #dashboard .pa-assistant-entry {
+    border-radius: 10px;
+    box-shadow: none;
+  }
+}
+@media screen and (max-width: 600px) {
+  #assistenteProfessor .pa-assistant-chat { padding: 12px; }
+  #assistenteConversa { max-height: min(360px, 48dvh); }
+  #assistenteMensagemForm { gap: 6px; }
+  #assistenteProfessor .pa-assistant-prompts button { min-height: 44px; }
+}
