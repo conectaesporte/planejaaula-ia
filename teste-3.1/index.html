@@ -2499,6 +2499,7 @@ function atualizarPendenciasPipa(){
  if(agendaErro||erroBiblioteca)partes.push('Alguns registros estão indisponíveis.');
  resumo.textContent=partes.join(' · ')+'. Revise os registros; ausência de vínculo não significa ausência de planejamento.';
  const botao=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.onclick=()=>{if(novoPlanoAssistente||pipaAgendaPendente){mensagemAssistente('Conclua o pedido atual antes de abrir outra tarefa.');return;}fn();};root.append(b);};
+ botao('Resumo da gestão',()=>enviarMensagemAssistente('Resumo da gestão'));
  if(!agendaErro)botao('Ver prioridades',()=>enviarMensagemAssistente('O que devo priorizar?'));
  if(atrasadas.length&&!agendaErro)botao('Revisar registros anteriores',()=>abrirCalendario());
  for(const k of rascunhos){const salvo=lerRascunho(k);if(!salvo)continue;botao('Retomar: '+(salvo.registro.dados.conteudo||'Sem título'),()=>{if(!lerRascunho(k)){atualizarPendenciasPipa();return;}salvarRascunho();chaveRascunho=k;retomarRascunho();});}
@@ -2998,6 +2999,7 @@ function visaoBibliotecaUX(v){document.getElementById('listaPlanos').dataset.vis
  sel.onchange=render;el('rpRelBim').onchange=render;el('rpRelExportar').onclick=()=>{const url=URL.createObjectURL(new Blob([el('rpRelTexto').textContent],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='redeprof-relatorio-bimestre-'+el('rpRelBim').value+'.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);el('rpRelStatus').textContent='Exportação solicitada ao navegador.';};render();telaUX('rpRelatorios');marcarNav('turmas');
 }</script><script>function responderGestaoRP(comando){
  const c=comando.replace(/^pipa[, ]+/,'');
+ if(/^(?:resumo da gestao|resumo das turmas|prioridades da gestao|painel pedagogico)$/.test(c)){resumoGestaoPipaRP();return true;}
  let tipo='';
  if(/\b(?:desempenho|rendimento|indicadores)\b/.test(c)&&/\b(?:turmas?|gestao)\b/.test(c))tipo='indicadores';
  else if(/\b(?:recuperacao|abaixo da meta|dificuldades de aprendizagem)\b/.test(c))tipo='recuperacao';
@@ -3012,5 +3014,18 @@ function visaoBibliotecaUX(v){document.getElementById('listaPlanos').dataset.vis
  const opcoes=turmas.slice(0,8).map(t=>({rotulo:turmaNome(t),executar:()=>abrir(t.id)}));
  if(turmas.length>8)opcoes.push({rotulo:'Ver todas as turmas',executar:abrirTurmas});
  mensagemAssistente(texto+' Os registros são locais e experimentais.',false,opcoes);return true;
+}</script><script>function resumoGestaoPipaRP(){
+ if(turmasErro){mensagemAssistente('Os registros locais de turmas estão indisponíveis.');return;}
+ const hoje=dataLocal(new Date());
+ const linhas=['Resumo da gestão — '+new Date().toLocaleDateString('pt-BR'),turmas.length+' turma(s) cadastrada(s).'];
+ if(!agendaErro)linhas.push(agenda.filter(a=>a.data===hoje&&a.estado==='Planejada').length+' aula(s) planejada(s) hoje.');
+ else linhas.push('Agenda indisponível.');
+ let ativos=0,pendentes=0,semLista=0,semChamada=0,abaixo=0,comNotas=0;
+ for(const t of turmas){const alunos=(t.codigosEstudantes||[]).filter(x=>x.ativo);ativos+=alunos.length;if(!alunos.length)semLista++;if(alunos.length&&!Object.keys(t.frequenciaRP||{}).length)semChamada++;const av=t.avaliacoesRP||[];for(const x of alunos){const notas=av.map(a=>a.notas?.[x.id]).filter(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=10);pendentes+=av.length-notas.length;if(notas.length){comNotas++;if(notas.reduce((a,b)=>a+b,0)/notas.length<6)abaixo++;}}}
+ linhas.push(ativos+' códigos ativos.',semLista+' turma(s) sem lista ativa.',semChamada+' turma(s) com lista ativa e sem nenhuma chamada salva.',pendentes+' lançamento(s) de nota ausente(s) nas avaliações cadastradas.',abaixo+' de '+comNotas+' estudantes com notas disponíveis têm média simples inferior a 6,0 (todos os bimestres).');
+ if(pendentes)linhas.push('Prioridade sugerida: revisar notas ausentes antes de interpretar médias.');
+ if(abaixo)linhas.push('Considere revisão diagnóstica e recuperação, conforme os critérios da escola.');
+ linhas.push('Dados locais experimentais. Ausência de registro não confirma obrigação pendente; médias não são resultados oficiais.');
+ mensagemAssistente(linhas.join('\n'),false,[{rotulo:'Abrir turmas',executar:abrirTurmas},{rotulo:'Consultar indicadores',executar:()=>enviarMensagemAssistente('Indicadores das turmas')},{rotulo:'Consultar frequência',executar:()=>enviarMensagemAssistente('Chamadas pendentes')}]);
 }</script></body>
 </html>
