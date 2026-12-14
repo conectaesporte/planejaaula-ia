@@ -2141,6 +2141,7 @@ function interpretarComandoPipa(texto){
 }
 function responderAssistente(texto) {
  const comando=normal(texto).trim().replace(/[.!?]+$/,'');
+ if(!novoPlanoAssistente&&!pipaAgendaPendente&&!assistenteContexto.aguardandoAssunto&&interpretarIntencaoRP(comando))return;
  if(!novoPlanoAssistente&&!pipaAgendaPendente&&!assistenteContexto.aguardandoAssunto&&responderGestaoRP(comando))return;
  if(/^(?:minhas preferencias|preferencias pedagogicas|configurar pipa)$/.test(comando)){editarPreferenciasPipa();return;}
  if(comando==='nova conversa'||comando==='novo chat'){
@@ -3158,5 +3159,24 @@ function visaoBibliotecaUX(v){document.getElementById('listaPlanos').dataset.vis
  if(agendaErro||turmasErro){mensagemAssistente('Agenda ou turmas indisponíveis.');return;}
  const hoje=dataLocal(new Date()),items=agenda.filter(a=>a.estado==='Ministrada'&&a.data<=hoje&&turmas.some(t=>t.id===a.turma&&!(t.diarioRP||[]).some(d=>d.agendaId===a.id))).sort((a,b)=>b.data.localeCompare(a.data));
  mensagemAssistente(items.length+' aula(s) marcada(s) como ministradas sem diário vinculado. Pode haver registros sem vínculo; confira antes de salvar.',false,[...items.slice(0,6).map(a=>({rotulo:a.data+' · '+a.assunto,executar:()=>abrirDiarioRP(a.turma,a.id)})),{rotulo:'Abrir agenda',executar:()=>abrirCalendario()}]);
+}</script><script>function classificarIntencaoRP(texto){
+ const c=texto.replace(/^pipa[, ]+/,'').replace(/[!?.,]+$/,'').trim();
+ if(/\b(?:nao|nunca|cancelar|excluir|apagar|remover)\b/.test(c))return [];
+ const regras=[
+ ['Minha rotina de hoje',/\b(?:hoje|neste dia)\b/,/\b(?:rotina|tarefas|prioridades|o que (?:tenho|preciso) fazer)\b/],
+ ['Prioridades da semana',/\b(?:semana|proximos dias)\b/,/\b(?:tarefas|pendencias|prioridades|preparar)\b/],
+ ['Recomendações pedagógicas',/\b(?:recomende|recomendar|sugira|sugerir|reaproveitar|reutilizar)\b/,/\b(?:materiais|material|recursos)\b/],
+ ['Revisar diário de aulas',/\b(?:diario|diaro|diarios)\b/,/\b(?:revisar|revisao|pendente|pendentes|sem registro)\b/],
+ ['Consultar BNCC',/\b(?:bncc|bnc)\b/,/\b(?:consultar|buscar|encontrar|quais|ver|habilidades)\b/],
+ ['Planejamento bimestral',/\b(?:bimestre|bimestral)\b/,/\b(?:planejar|planejamento|organizar)\b/],
+ ['Planejamento anual',/\b(?:anual|ano letivo)\b/,/\b(?:planejar|planejamento|organizar)\b/],
+ ['Atividades adaptadas',/\b(?:adaptada|adaptadas|adaptar|inclusiva|inclusivas)\b/,/\b(?:atividade|atividades|material|materiais)\b/],
+ ['Materiais didáticos',/\b(?:mapa mental|texto explicativo|roteiro de estudo|resumo didatico)\b/,/\b(?:criar|fazer|montar|elaborar|preparar|quero|preciso)\b/],
+ ['Comparar notas',/\b(?:comparar|comparacao|evolucao)\b/,/\b(?:notas|avaliacoes|aprendizagem)\b/]
+ ];return regras.filter(x=>x[1].test(c)&&x[2].test(c)).map(x=>x[0]);
+}
+function interpretarIntencaoRP(c){
+ const op=classificarIntencaoRP(c);if(!op.length)return false;
+ mensagemAssistente(op.length===1?'Entendi que você quer acessar esta ferramenta. Confirme para continuar; os detalhes serão preenchidos nela.':'Identifiquei mais de uma intenção. Qual você quer atender primeiro?',false,op.map(rotulo=>({rotulo,executar:()=>responderGestaoRP(normal(rotulo))})));return true;
 }</script></body>
 </html>
