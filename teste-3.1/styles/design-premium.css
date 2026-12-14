@@ -937,3 +937,29 @@ dialog { max-width:calc(100vw - 24px); max-height:85dvh; }
   #assistenteMensagemForm { gap: 6px; }
   #assistenteProfessor .pa-assistant-prompts button { min-height: 44px; }
 }
+
+/* Dashboard refinement — restrained default identity, preserving custom palettes */
+@media screen {
+ #dashboard .premium-welcome { min-height:160px; border-radius:12px; box-shadow:none; }
+ :root:is(:not([data-arte]),[data-arte=""]):not([data-disciplinar="sim"]):not([data-intensidade="sem"]) #dashboard .premium-welcome { background:#103b34; }
+ :root:is(:not([data-arte]),[data-arte=""]):not([data-disciplinar="sim"]):not([data-intensidade="sem"]) #dashboard .premium-welcome::after { content:none; }
+ #dashboard #dashSaudacao { font-size:clamp(26px,3vw,38px); letter-spacing:-.035em; margin-bottom:16px; }
+ #dashboard .dash-bloco,#dashboard .pa-metrics,#dashboard #rascunhoInicio { border-radius:10px; box-shadow:none; }
+ #dashboard .pa-quick-item { border-radius:8px; box-shadow:none; min-height:72px; }
+ #dashboard .pa-quick-num { border-radius:7px; }
+ #dashboard .dash-kpi { background:var(--surface); border-color:var(--border); border-radius:7px; box-shadow:none; }
+ #dashboard .dash-kpi strong { font-weight:700; }
+ #paSidebar .nav button { border-radius:6px; min-height:44px; }
+ #paSidebar .nav button[aria-current="page"] { font-weight:700; }
+ #paSidebar .nav button:focus-visible { outline-offset:-3px; }
+}
+@media screen and (max-width:700px) {
+ #dashboard .premium-welcome { padding:18px!important; min-height:0; border-radius:10px; }
+ #dashboard #dashSaudacao { font-size:clamp(25px,6vw,32px)!important; }
+ #dashboard .pa-quick-item { min-height:76px; }
+ #dashboard .dash-bloco,#dashboard .pa-metrics { padding:14px; }
+}
+@media screen and (max-width:380px) {
+ #dashboard .pa-quick-grid { grid-template-columns:minmax(0,1fr); }
+ #dashboard #dashIndicadores { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
