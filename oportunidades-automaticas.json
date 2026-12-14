@@ -1,12 +1,21 @@
 [
   {
+    "id": "91308d4ce33b0bef",
+    "title": "Doutor Cria quer ser professor e ajudar mais pessoas “das quebradas”",
+    "category": "noticias",
+    "region": "Brasil",
+    "source": "Agência Brasil · Educação",
+    "url": "https://agenciabrasil.ebc.com.br/educacao/noticia/2026-12/doutor-cria-quer-ser-professor-e-ajudar-mais-pessoas-das-quebradas",
+    "found": "2026-12-14"
+  },
+  {
     "id": "7cc702f322671d9b",
     "title": "Presença de negros na pós-graduação chega a 35%; brancos são maioria",
     "category": "noticias",
     "region": "Brasil",
     "source": "Agência Brasil · Educação",
     "url": "https://agenciabrasil.ebc.com.br/educacao/noticia/2026-12/presenca-de-negros-na-pos-graduacao-chega-35-brancos-sao-maioria",
-    "found": "2026-12-13"
+    "found": "2026-12-14"
   },
   {
     "id": "eaff21e06c9bbbf4",
@@ -15,7 +24,7 @@
     "region": "Brasil",
     "source": "Agência Brasil · Educação",
     "url": "https://agenciabrasil.ebc.com.br/educacao/noticia/2026-12/pos-graduacao-brasileira-quase-triplica-em-pouco-mais-de-duas-decadas",
-    "found": "2026-12-13"
+    "found": "2026-12-14"
   },
   {
     "id": "9882d5f25e55887e",
@@ -24,7 +33,7 @@
     "region": "Brasil",
     "source": "Agência Brasil · Educação",
     "url": "https://agenciabrasil.ebc.com.br/educacao/noticia/2026-12/censo-54-dos-alunos-na-pos-graduacao-sao-mulheres",
-    "found": "2026-12-13"
+    "found": "2026-12-14"
   },
   {
     "id": "75693b9dcddca78f",
@@ -33,7 +42,7 @@
     "region": "Brasil",
     "source": "Agência Brasil · Educação",
     "url": "https://agenciabrasil.ebc.com.br/educacao/noticia/2026-12/enade-81-dos-alunos-de-ead-e-tecnologicos-sao-1o-da-familia-no-curso",
-    "found": "2026-12-13"
+    "found": "2026-12-14"
   },
   {
     "id": "63f6b7f5b1935032",
@@ -42,7 +51,7 @@
     "region": "Brasil",
     "source": "Agência Brasil · Educação",
     "url": "https://agenciabrasil.ebc.com.br/educacao/noticia/2026-12/mec-livros-libera-retrospectiva-para-usuario-rever-leituras-do-ano",
-    "found": "2026-12-13"
+    "found": "2026-12-14"
   },
   {
     "id": "e852afe7dec083d6",
@@ -51,7 +60,7 @@
     "region": "Brasil",
     "source": "Agência Brasil · Educação",
     "url": "https://agenciabrasil.ebc.com.br/educacao/noticia/2026-12/mec-anuncia-mais-135-mil-vagas-para-professor-e-tecnico-de-federais",
-    "found": "2026-12-13"
+    "found": "2026-12-14"
   },
   {
     "id": "741374f87c3f00ac",
@@ -60,7 +69,7 @@
     "region": "Brasil",
     "source": "Agência Brasil · Educação",
     "url": "https://agenciabrasil.ebc.com.br/educacao/noticia/2026-12/conflitos-politicos-em-universidades-quase-triplicam-em-ano-eleitoral",
-    "found": "2026-12-13"
+    "found": "2026-12-14"
   },
   {
     "id": "67672858f7270aae",
@@ -69,7 +78,7 @@
     "region": "Brasil",
     "source": "Agência Brasil · Educação",
     "url": "https://agenciabrasil.ebc.com.br/educacao/noticia/2026-12/estudantes-usam-tecnologia-para-enfrentar-problemas-locais",
-    "found": "2026-12-13"
+    "found": "2026-12-14"
   },
   {
     "id": "6d28bccdba7f3442",
@@ -78,16 +87,7 @@
     "region": "Brasil",
     "source": "Agência Brasil · Educação",
     "url": "https://agenciabrasil.ebc.com.br/educacao/noticia/2026-12/politicas-integradas-sao-fundamentais-para-formar-gestores-escolares",
-    "found": "2026-12-13"
-  },
-  {
-    "id": "d931dcb02262593c",
-    "title": "Enamed 2026: resultados individuais serão divulgados nesta sexta",
-    "category": "noticias",
-    "region": "Brasil",
-    "source": "Agência Brasil · Educação",
-    "url": "https://agenciabrasil.ebc.com.br/educacao/noticia/2026-12/enamed-2026-resultados-individuais-serao-divulgados-nesta-sexta",
-    "found": "2026-12-13"
+    "found": "2026-12-14"
   },
   {
     "id": "5e716a2ac10c06e9",
@@ -96,7 +96,7 @@
     "region": "Ceará",
     "source": "IFCE · Concursos docentes",
     "url": "https://www.institutoaocp.org.br/concursos/685",
-    "found": "2026-12-13"
+    "found": "2026-12-14"
   },
   {
     "id": "69cf9013cdfab0ff",
@@ -105,7 +105,7 @@
     "region": "Ceará",
     "source": "IFCE · Concursos docentes",
     "url": "https://www.institutoaocp.org.br/concursos/686",
-    "found": "2026-12-13"
+    "found": "2026-12-14"
   },
   {
     "id": "0ee4aba999826a5a",
@@ -114,6 +114,6 @@
     "region": "Ceará",
     "source": "IFCE · Seleções docentes",
     "url": "https://portal.ifce.edu.br/campus/crato/trabalhe-no-ifce/crato-processo-seletivo-simplificado-para-professora-substitutoa-de-lingua-espanhola",
-    "found": "2026-12-13"
+    "found": "2026-12-14"
   }
 ]
