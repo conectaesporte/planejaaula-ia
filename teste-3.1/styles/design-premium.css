@@ -963,3 +963,28 @@ dialog { max-width:calc(100vw - 24px); max-height:85dvh; }
  #dashboard .pa-quick-grid { grid-template-columns:minmax(0,1fr); }
  #dashboard #dashIndicadores { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+/* Planning editor — restrained, accessible screen layout */
+@media screen {
+ #planejamento .pa-studio-top { background:var(--surface); border-radius:10px; border-inline-start:1px solid var(--border); box-shadow:none; }
+ #planejamento .pa-studio-top h2 { font-size:clamp(24px,3vw,34px); letter-spacing:-.03em; }
+ #planejamento .pa-studio-top >button.primary { border-radius:8px; }
+ #planejamento #passosUX { border-radius:8px; padding:5px; gap:5px; }
+ #planejamento #passosUX button { border-radius:5px; box-shadow:none; }
+ #planejamento #passosUX button[aria-current="step"] { box-shadow:inset 0 -2px var(--accent); }
+ #planejamento #formPlano { border-radius:10px; box-shadow:none; }
+ #planejamento #formPlano .etapa-titulo { border-top:1px solid var(--border); padding-top:18px; }
+ #planejamento #formPlano .etapa-titulo h3 { font-size:17px; font-weight:700; }
+ #planejamento #formPlano :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) { border-radius:6px; min-width:0; }
+ #planejamento #formPlano :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea):focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+ #planejamento #formPlano .curricular-box { border-radius:8px; box-shadow:none; }
+ #planejamento #origemPedagogicaCampo:not([hidden]) { border-inline-start-width:2px; }
+ #planejamento #formPlano textarea { line-height:1.55; }
+ #planejamento #formPlano label { line-height:1.45; }
+}
+@media screen and (max-width:650px) {
+ #planejamento #formPlano { padding:12px; gap:16px; }
+ #planejamento #formPlano :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) { font-size:16px; max-width:100%; }
+ #planejamento #passosUX button { min-height:56px; overflow-wrap:anywhere; }
+ #planejamento .pa-studio-top { padding:14px; }
+}
