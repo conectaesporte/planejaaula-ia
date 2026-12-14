@@ -2141,6 +2141,7 @@ function interpretarComandoPipa(texto){
 }
 function responderAssistente(texto) {
  const comando=normal(texto).trim().replace(/[.!?]+$/,'');
+ if(!novoPlanoAssistente&&!pipaAgendaPendente&&!assistenteContexto.aguardandoAssunto&&validarPedidoPipaRP(comando))return;
  if(!novoPlanoAssistente&&!pipaAgendaPendente&&!assistenteContexto.aguardandoAssunto&&interpretarIntencaoRP(comando))return;
  if(!novoPlanoAssistente&&!pipaAgendaPendente&&!assistenteContexto.aguardandoAssunto&&responderGestaoRP(comando))return;
  if(/^(?:minhas preferencias|preferencias pedagogicas|configurar pipa)$/.test(comando)){editarPreferenciasPipa();return;}
@@ -3178,5 +3179,17 @@ function visaoBibliotecaUX(v){document.getElementById('listaPlanos').dataset.vis
 function interpretarIntencaoRP(c){
  const op=classificarIntencaoRP(c);if(!op.length)return false;
  mensagemAssistente(op.length===1?'Entendi que você quer acessar esta ferramenta. Confirme para continuar; os detalhes serão preenchidos nela.':'Identifiquei mais de uma intenção. Qual você quer atender primeiro?',false,op.map(rotulo=>({rotulo,executar:()=>responderGestaoRP(normal(rotulo))})));return true;
+}</script><script>function motivoBloqueioPipaRP(c){
+ c=c.replace(/^pipa[, ]+/,'').trim();
+ if(/^(?:nao (?:quero|preciso|desejo|faca|crie|abra|registre|exclua|apague)|nunca (?:faca|crie|registre))\b/.test(c))return 'negacao';
+ if(/^(?:(?:quero|preciso) (?:de )?ajuda|me ajude|ajuda|o que voce faz|como funciona)$/.test(c))return 'ajuda';
+ if(/^(?:(?:quero|preciso) )?(?:excluir|apagar|remover) (?:tudo|todos os dados|todas as turmas|todos os registros)\b/.test(c))return 'exclusao';
+ return '';
+}
+function validarPedidoPipaRP(c){
+ const motivo=motivoBloqueioPipaRP(c);if(!motivo)return false;
+ if(motivo==='negacao'){mensagemAssistente('Entendido. Não vou iniciar essa ação. O que você prefere fazer?');return true;}
+ if(motivo==='exclusao'){mensagemAssistente('Não realizo exclusões em massa pela conversa. Revise os registros individualmente nas ferramentas correspondentes.');return true;}
+ mensagemAssistente('Posso ajudar com gestão de turmas, planejamento, materiais e organização da rotina. Escolha por onde começar.',false,[{rotulo:'Minhas turmas',executar:abrirTurmas},{rotulo:'Central de criação',executar:abrirCentralCriacaoRP},{rotulo:'Minha rotina',executar:rotinaContextualPipaRP}]);return true;
 }</script></body>
 </html>
