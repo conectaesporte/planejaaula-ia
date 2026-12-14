@@ -805,7 +805,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}#paInstall{bott
     <p>Sua assistente pedagógica</p></div><button type="button" class="secondary" id="pipaNovaConversa">Nova conversa</button><button type="button" class="secondary" id="pipaHistoricoAbrir">Histórico</button>
   </div>
   <dialog id="pipaHistorico"><h3>Histórico de conversas</h3><p>Conversas salvas neste dispositivo. Retome pedidos pendentes ou consulte mensagens anteriores.</p><div id="pipaHistoricoLista"></div><form method="dialog"><button>Fechar</button></form></dialog><section class="pa-assistant-chat" aria-labelledby="assistenteConversaTitulo">
-    <h3 id="assistenteConversaTitulo">Olá, professor!</h3><p id="pipaSubtitulo">O que vamos preparar hoje?</p>
+    <h3 id="assistenteConversaTitulo">Olá, professor!</h3><p id="pipaSubtitulo">Planejamento e rotina pedagógica.</p>
     <ol id="assistenteConversa" role="log" aria-label="Conversa" aria-live="polite">
       <li class="pa-chat-assistant"><strong>Pipa</strong><p>Oi, eu sou a Pipa! Como posso te ajudar hoje?</p></li>
     </ol>
@@ -818,12 +818,12 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}#paInstall{bott
       <button class="primary" type="submit" aria-label="Enviar mensagem">↑</button>
     </form>
     <section id="pipaPendencias" aria-label="Prioridades pedagógicas" hidden style="border:1px solid currentColor;border-radius:14px;padding:12px;margin:10px 0">
- <details id="pipaRotinaDetalhes"><summary style="cursor:pointer;font-weight:600;padding:8px 0">Vamos organizar a rotina?</summary><p id="pipaPendenciasResumo" role="status"></p><div id="pipaPendenciasAcoes" class="actions"></div></details>
- </section><div class="pa-assistant-prompts" role="group" aria-label="Sugestões de conversa">
+ <details id="pipaRotinaDetalhes"><summary style="cursor:pointer;font-weight:600;padding:8px 0">Prioridades da rotina</summary><p id="pipaPendenciasResumo" role="status"></p><div id="pipaPendenciasAcoes" class="actions"></div></details>
+ </section><details id="rpPipaAtalhos"><summary>Atalhos de conversa</summary><div class="pa-assistant-prompts" role="group" aria-label="Sugestões de conversa">
       <button type="button" class="secondary" data-assistente-prompt="O que tenho hoje?">Minhas aulas de hoje</button>
       <button type="button" class="secondary" data-assistente-prompt="Crie um plano de aula">Criar um plano</button>
       <button type="button" class="secondary" data-assistente-prompt="Encontrar material">Meus materiais</button><button type="button" class="secondary" data-assistente-prompt="Criar avaliação">Criar avaliação</button>
-    </div><details id="pipaMaisAtalhos"><summary>Mais atalhos pedagógicos</summary><div class="pa-assistant-prompts" role="group" aria-label="Outros atalhos pedagógicos">
+    </div></details><details id="pipaMaisAtalhos"><summary>Mais atalhos pedagógicos</summary><div class="pa-assistant-prompts" role="group" aria-label="Outros atalhos pedagógicos">
       <button type="button" class="secondary" data-assistente-prompt="Organizar minha semana">Organizar semana</button>
       <button type="button" class="secondary" data-assistente-prompt="Agendar aula">Agendar aula</button>
       <button type="button" class="secondary" data-assistente-prompt="Adaptar material">Adaptar materiais</button>
@@ -3261,5 +3261,26 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--focus,var(--primary
 #dashboard #rpFavLista{margin-bottom:12px}
 #dashboard .pa-home-account{display:flex;flex-wrap:wrap;gap:8px}
 @media(max-width:760px){#dashboard .pa-dashboard-grid{grid-template-columns:minmax(0,1fr);gap:12px}#dashboard .pa-dashboard-grid>*{grid-column:1/-1}#dashboard .pa-home-account{gap:6px}}
-}</style><style id="rpNavEditorial">@media screen{#paSidebar .nav{gap:2px}#paSidebar .nav-caption.rp-nav-group{font-size:11px;letter-spacing:.02em;text-transform:none;padding:14px 12px 5px;margin:0;color:var(--nav-text);opacity:.8}#paSidebar .nav button{padding:10px 12px;min-height:42px;font-size:14px;gap:10px}#paSidebar .sidebar-note{background:transparent;border:0;padding:12px;box-shadow:none}#paMobileNav .pa-mobile-create{box-shadow:none!important;border-radius:6px!important}#paMobileNav button{min-height:44px}#paMobileMenu [data-menu-links] button{border-radius:6px;box-shadow:none}#paMobileMenu [data-menu-links]{gap:4px}}</style></body>
+}</style><style id="rpNavEditorial">@media screen{#paSidebar .nav{gap:2px}#paSidebar .nav-caption.rp-nav-group{font-size:11px;letter-spacing:.02em;text-transform:none;padding:14px 12px 5px;margin:0;color:var(--nav-text);opacity:.8}#paSidebar .nav button{padding:10px 12px;min-height:42px;font-size:14px;gap:10px}#paSidebar .sidebar-note{background:transparent;border:0;padding:12px;box-shadow:none}#paMobileNav .pa-mobile-create{box-shadow:none!important;border-radius:6px!important}#paMobileNav button{min-height:44px}#paMobileMenu [data-menu-links] button{border-radius:6px;box-shadow:none}#paMobileMenu [data-menu-links]{gap:4px}}</style><style id="rpPipaEditorial">@media screen{
+#assistenteProfessor:not([hidden]){max-width:860px;gap:12px;padding:16px}
+#assistenteProfessor .pa-assistant-header{background:transparent!important;border:0!important;border-bottom:1px solid var(--border)!important;border-radius:0!important;padding:8px 0 14px}
+#assistenteProfessor .pa-assistant-header h2{font-size:21px;margin:0;line-height:1.2;color:var(--dark)}
+#assistenteProfessor .pa-assistant-header p{font-size:12px;margin:3px 0;color:var(--muted)}
+#assistenteProfessor .pa-assistant-header .pa-owl-badge{width:42px;height:42px;flex:none;background:transparent;box-shadow:none}
+#assistenteProfessor .pa-assistant-header img{width:40px;height:40px;object-fit:contain}
+#assistenteProfessor .pa-assistant-chat{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;gap:10px}
+#assistenteConversa{max-height:clamp(240px,48vh,540px)!important;min-height:120px;gap:12px;padding:8px 2px!important;scrollbar-width:thin}
+#assistenteProfessor #assistenteConversa .pa-chat-assistant{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--dark)!important;max-width:95%;padding:8px 4px!important}
+#assistenteProfessor #assistenteConversa .pa-chat-user{background:var(--soft)!important;color:var(--dark)!important;border:1px solid var(--border)!important;max-width:85%}
+#assistenteConversa li p{line-height:1.6;overflow-wrap:anywhere}
+#assistenteConversa li strong{font-size:12px;color:var(--muted)}
+#assistenteConversa li button,#pipaSugestoes button{font-size:13px;min-height:36px;padding:7px 10px!important;white-space:normal}
+#assistenteMensagemForm{border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--surface);box-shadow:none!important;align-items:end}
+#assistenteMensagemForm input{min-width:0;font-size:16px}
+#assistenteProfessor details{border:0!important;border-top:1px solid var(--border)!important;border-radius:0!important;padding:8px 0!important}
+#assistenteProfessor details summary{font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+#assistenteProfessor #pipaPendencias{border:0!important;padding:0!important;margin:0!important}
+#assistenteProfessor.pipa-teclado #assistenteConversa{max-height:var(--pipa-chat-altura,180px)!important;min-height:0}
+@media(max-width:600px){#assistenteProfessor:not([hidden]){padding:10px;gap:8px}#assistenteProfessor .pa-assistant-header{gap:6px}#assistenteProfessor .pa-assistant-header button{font-size:12px;padding:6px!important;min-height:40px}#assistenteConversa{max-height:42vh!important}}
+}</style></body>
 </html>
