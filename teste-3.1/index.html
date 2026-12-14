@@ -2139,6 +2139,7 @@ function interpretarComandoPipa(texto){
 }
 function responderAssistente(texto) {
  const comando=normal(texto).trim().replace(/[.!?]+$/,'');
+ if(!novoPlanoAssistente&&!pipaAgendaPendente&&!assistenteContexto.aguardandoAssunto&&responderGestaoRP(comando))return;
  if(/^(?:minhas preferencias|preferencias pedagogicas|configurar pipa)$/.test(comando)){editarPreferenciasPipa();return;}
  if(comando==='nova conversa'||comando==='novo chat'){
   if((novoPlanoAssistente||pipaAgendaPendente)&&!confirm('Encerrar o pedido atual?'))return;
@@ -2995,5 +2996,21 @@ function visaoBibliotecaUX(v){document.getElementById('listaPlanos').dataset.vis
  const fmt=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:2});
  function render(){const bim=el('rpRelBim').value,av=(t.avaliacoesRP||[]).filter(x=>String(x.periodo)===bim),ch=Object.values(t.frequenciaRP||{}),selecionados=alunos.filter(x=>sel.value?x.id===sel.value:x.ativo);const linhas=['RELATÓRIO PEDAGÓGICO EXPERIMENTAL',turmaNome(t),'Emitido em '+new Date().toLocaleDateString('pt-BR'),'Notas: '+bim+'º bimestre | Frequência: todas as datas registradas','Avaliações cadastradas: '+av.length+' | Chamadas registradas: '+ch.length,''];let medias=[],pTotal=0,fTotal=0,jTotal=0;for(const x of selecionados){const ns=av.map(a=>a.notas?.[x.id]).filter(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=10),f=ch.map(c=>c[x.id]).filter(v=>['P','F','J'].includes(v)),p=f.filter(v=>v==='P').length,j=f.filter(v=>v==='J').length,m=ns.length?ns.reduce((a,b)=>a+b,0)/ns.length:null;if(m!==null)medias.push(m);pTotal+=p;fTotal+=f.length;jTotal+=j;linhas.push('Estudante '+String(x.numero).padStart(3,'0')+' | Média: '+(m===null?'Sem dados':fmt(m))+' ('+ns.length+'/'+av.length+' notas) | Presenças: '+p+' | Faltas: '+(f.length-p-j)+' | Justificadas: '+j+' | Presença: '+(f.length?fmt(100*p/f.length)+'%':'Sem dados'));}linhas.splice(5,0,'Estudantes incluídos: '+selecionados.length,'Média das médias disponíveis: '+(medias.length?fmt(medias.reduce((a,b)=>a+b,0)/medias.length):'Sem dados'),'Presença nos registros disponíveis: '+(fTotal?fmt(100*pTotal/fTotal)+'%':'Sem dados'),'Justificativas: '+jTotal);linhas.push('','Critérios: médias aritméticas simples, sem pesos ou recuperação. Notas ausentes não são zeros. Justificativas não contam como presença. Não utilizar como resultado oficial.');el('rpRelTexto').textContent=linhas.join('\n');el('rpRelStatus').textContent='';}
  sel.onchange=render;el('rpRelBim').onchange=render;el('rpRelExportar').onclick=()=>{const url=URL.createObjectURL(new Blob([el('rpRelTexto').textContent],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='redeprof-relatorio-bimestre-'+el('rpRelBim').value+'.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);el('rpRelStatus').textContent='Exportação solicitada ao navegador.';};render();telaUX('rpRelatorios');marcarNav('turmas');
+}</script><script>function responderGestaoRP(comando){
+ const c=comando.replace(/^pipa[, ]+/,'');
+ let tipo='';
+ if(/\b(?:desempenho|rendimento|indicadores)\b/.test(c)&&/\b(?:turmas?|gestao)\b/.test(c))tipo='indicadores';
+ else if(/\b(?:recuperacao|abaixo da meta|dificuldades de aprendizagem)\b/.test(c))tipo='recuperacao';
+ else if(/\b(?:chamadas? pendentes?|frequencia pendente|faltas da turma)\b/.test(c))tipo='frequencia';
+ else if(/\b(?:conselho de classe|relatorios? (?:da|das|de) turmas?)\b/.test(c))tipo='relatorios';
+ else if(/\b(?:diario de classe|registrar aula ministrada)\b/.test(c))tipo='diario';
+ else if(/^(?:gestao pedagogica|minhas turmas|pipa gestao)$/.test(c))tipo='turmas';
+ if(!tipo)return false;
+ if(!turmas.length){mensagemAssistente('Ainda não há turmas cadastradas neste navegador.',false,{rotulo:'Cadastrar turma',executar:abrirTurmas});return true;}
+ const abrir={indicadores:abrirIndicadoresRP,recuperacao:abrirIndicadoresRP,frequencia:abrirFrequenciaRP,relatorios:abrirRelatoriosRP,diario:abrirDiarioRP,turmas:abrirCentralTurma}[tipo];
+ const texto={indicadores:'Consulte as médias disponíveis e a frequência nos indicadores da turma.',recuperacao:'Use os indicadores para revisar notas abaixo da referência e definir recuperação. Notas incompletas não são resultados finais.',frequencia:'Escolha a turma para consultar ou registrar a chamada. Ainda não consigo confirmar quais chamadas são obrigatórias ou estão pendentes.',relatorios:'Escolha a turma e o bimestre para gerar o relatório experimental.',diario:'Escolha a turma para registrar o conteúdo ministrado.',turmas:'Escolha a turma para abrir sua central.'}[tipo];
+ const opcoes=turmas.slice(0,8).map(t=>({rotulo:turmaNome(t),executar:()=>abrir(t.id)}));
+ if(turmas.length>8)opcoes.push({rotulo:'Ver todas as turmas',executar:abrirTurmas});
+ mensagemAssistente(texto+' Os registros são locais e experimentais.',false,opcoes);return true;
 }</script></body>
 </html>
