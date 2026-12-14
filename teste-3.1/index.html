@@ -2459,7 +2459,7 @@ function sugestoesDuracaoPipa(d){
 }
 function atualizarSugestoesPipa(){
  const area=document.getElementById('pipaSugestoes');area.replaceChildren();
- const d=novoPlanoAssistente;if(!d)return;
+ const d=novoPlanoAssistente;if(!d){if(pipaAgendaPendente||assistenteContexto.aguardandoAssunto)return;const modo=document.documentElement.dataset.rpWorkspace;for(const texto of modo==='ia'?['Planejamento bimestral','Materiais didáticos','Consultar BNCC']:['Minha rotina de hoje','Resumo da gestão','Minhas turmas']){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=texto;b.onclick=()=>enviarMensagemAssistente(texto);area.append(b);}return;}
  if(d.turmaId&&!turmas.some(t=>t.id===d.turmaId))d.turmaId='';
  let opcoes=d.anoPendente?['Ensino Fundamental','Ensino Médio']:d.confirmar?(d.modo==='avaliacao'?['Abrir rascunho','Corrigir dados']:['Abrir rascunho','Gerar modelo','Corrigir dados']):d.aguardando==='duracao'?sugestoesDuracaoPipa(d):d.aguardando==='disciplina'&&perfilDisciplina?[perfilDisciplina,'Outra disciplina']:[];
  if(d.aguardando==='serie'||d.anoPendente){for(const t of turmas.filter(t=>!d.anoPendente||t.serie.startsWith(d.anoPendente+'º')).slice(0,8)){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=turmaNome(t);b.onclick=()=>enviarMensagemAssistente('turma: '+turmaNome(t));area.append(b);}}
@@ -2501,6 +2501,7 @@ function atualizarPendenciasPipa(){
  if(agendaErro||erroBiblioteca)partes.push('Alguns registros estão indisponíveis.');
  resumo.textContent=partes.join(' · ')+'. Revise os registros; ausência de vínculo não significa ausência de planejamento.';
  const botao=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.onclick=()=>{if(novoPlanoAssistente||pipaAgendaPendente){mensagemAssistente('Conclua o pedido atual antes de abrir outra tarefa.');return;}fn();};root.append(b);};
+ botao('Minha rotina de hoje',()=>enviarMensagemAssistente('Minha rotina de hoje'));
  botao('Resumo da gestão',()=>enviarMensagemAssistente('Resumo da gestão'));
  if(!agendaErro)botao('Ver prioridades',()=>enviarMensagemAssistente('O que devo priorizar?'));
  if(atrasadas.length&&!agendaErro)botao('Revisar registros anteriores',()=>abrirCalendario());
@@ -3006,6 +3007,7 @@ function visaoBibliotecaUX(v){document.getElementById('listaPlanos').dataset.vis
  if(/^(?:inclusao pedagogica|atividade adaptada|atividades adaptadas|central de inclusao)$/.test(c)){mensagemAssistente('Vamos escolher os apoios pedagógicos adequados.',false,{rotulo:'Abrir central de inclusão',executar:abrirInclusaoRP});return true;}
  if(/^(?:materiais didaticos|criar material didatico|texto explicativo|mapa mental|roteiro de estudo)$/.test(c)){mensagemAssistente('Escolha o tipo de material e informe o conteúdo.',false,{rotulo:'Abrir materiais didáticos',executar:abrirMateriaisRP});return true;}
  if(/^(?:consultar bncc|habilidades da bncc|consulta curricular)$/.test(c)){mensagemAssistente('Consulte as habilidades disponíveis na base curricular.',false,{rotulo:'Consultar BNCC',executar:abrirConsultaCurricularRP});return true;}
+ if(/^(?:minha rotina de hoje|rotina de hoje|prioridades de hoje)$/.test(c)){rotinaContextualPipaRP();return true;}
  let tipo='';
  if(/\b(?:evolucao da aprendizagem|comparar avaliacoes|comparar notas)\b/.test(c))tipo='evolucao';
  else if(/\b(?:intervencoes pedagogicas|organizar intervencoes|plano de recuperacao)\b/.test(c))tipo='intervencoes';
@@ -3117,5 +3119,13 @@ function visaoBibliotecaUX(v){document.getElementById('listaPlanos').dataset.vis
  form.onsubmit=async e=>{e.preventDefault();const token=++seq;root.replaceChildren();status.textContent='Consultando base curricular…';const d=el('rpCurDisc').value,g=el('rpCurSerie').value,t=el('rpCurTema').value.trim();try{await cargaBNCC;if(token!==seq)return;if(!globalThis.BNCCFiltro?.filtrar)throw Error();const rows=globalThis.BNCCFiltro.filtrar(baseAmpliada.length?baseAmpliada:baseBNCC,d,g,t);status.textContent=rows.length?rows.length+' candidatas; exibindo até 40. Confira a pertinência.':'Nenhuma habilidade encontrada na base disponível.';for(const x of rows.slice(0,40)){const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=linhaBNCC(x);l.append(c,document.createTextNode(' '+c.value));root.append(l);}}catch{if(token===seq)status.textContent='Base curricular indisponível. Consulte a fonte oficial.';}};
  form.onchange=()=>{seq++;root.replaceChildren();status.textContent='Consulte novamente após alterar os filtros.';};
  el('rpCurCopiar').onclick=async()=>{const v=[...root.querySelectorAll('input:checked')].map(c=>c.value).join('\n');if(!v){status.textContent='Selecione pelo menos uma habilidade.';return;}try{await navigator.clipboard.writeText(v);status.textContent='Habilidades copiadas para uso nos materiais.';}catch{status.textContent='Não foi possível copiar; selecione o texto manualmente.';}};telaUX('rpCurricular');
+}</script><script>function rotinaContextualPipaRP(){
+ const hoje=dataLocal(new Date()),linhas=['Sua rotina de hoje — '+new Date().toLocaleDateString('pt-BR')],acoes=[];
+ if(!agendaErro){const aulas=agenda.filter(a=>a.data===hoje&&a.estado==='Planejada');linhas.push(aulas.length+' registro(s) planejado(s) para hoje.');if(aulas.length)acoes.push({rotulo:'Abrir agenda',executar:()=>abrirCalendario()});}else linhas.push('Agenda indisponível.');
+ if(!turmasErro){const pend=turmas.flatMap(t=>(t.intervencoesRP||[]).filter(i=>!i.concluida&&i.data&&i.data<=hoje).map(i=>({t,i})));linhas.push(pend.length+' intervenção(ões) não concluída(s) com data até hoje.');for(const t of [...new Map(pend.map(x=>[x.t.id,x.t])).values()].slice(0,3))acoes.push({rotulo:'Intervenções: '+turmaNome(t),executar:()=>abrirIntervencoesRP(t.id)});}else linhas.push('Turmas indisponíveis.');
+ const n=chavesRascunhos().filter(k=>lerRascunho(k)).length;linhas.push(n+' rascunho(s) disponível(is).');
+ if(n)linhas.push('Retome os rascunhos pelo painel de rotina.');
+ linhas.push('Sugestões baseadas nos registros locais disponíveis; confira datas e obrigações antes de agir.');
+ acoes.push({rotulo:'Central de criação',executar:abrirCentralCriacaoRP});mensagemAssistente(linhas.join('\n'),false,acoes);
 }</script></body>
 </html>
