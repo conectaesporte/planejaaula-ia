@@ -2438,7 +2438,7 @@ function mostrarHistoricoPipa(){
 }
 document.getElementById('pipaHistoricoAbrir').onclick=()=>{salvarConversaPipa();mostrarHistoricoPipa();document.getElementById('pipaHistorico').showModal();};
 function validarPreferenciasPipa(p){
- const n=Number(p?.duracao);return {duracao:Number.isInteger(n)&&n>=10&&n<=300?n:null};
+ const n=Number(p?.duracao);return {duracao:Number.isInteger(n)&&n>=10&&n<=300?n:null,metodologia:['Expositiva dialogada','Aprendizagem colaborativa','Aprendizagem baseada em problemas','Prática orientada'].includes(p?.metodologia)?p.metodologia:'',formato:['Prova','Atividade de revisão','Simulado'].includes(p?.formato)?p.formato:''};
 }
 function preferenciasPipa(){try{return validarPreferenciasPipa(JSON.parse(localStorage.getItem(baseRascunho+':pipa-preferencias-v1')||'{}'));}catch{return {duracao:null};}}
 function editarPreferenciasPipa(){
@@ -2446,10 +2446,12 @@ function editarPreferenciasPipa(){
  const h=document.createElement('h3');h.textContent='Preferências pedagógicas da Pipa';f.append(h);
  const label=document.createElement('label');label.textContent='Duração habitual das aulas (minutos; deixe vazio para perguntar sempre)';
  const n=document.createElement('input');n.type='number';n.min=10;n.max=300;n.step=1;n.value=preferenciasPipa().duracao??'';label.append(n);f.append(label);
+ const atual=preferenciasPipa();const campo=(nome,opcoes,v)=>{const l=document.createElement('label'),sel=document.createElement('select');l.textContent=nome;sel.add(new Option('Sem preferência',''));for(const o of opcoes)sel.add(new Option(o,o));sel.value=v||'';l.append(sel);f.append(l);return sel;};const metodo=campo('Metodologia preferida',['Expositiva dialogada','Aprendizagem colaborativa','Aprendizagem baseada em problemas','Prática orientada'],atual.metodologia),formato=campo('Formato habitual de avaliação',['Prova','Atividade de revisão','Simulado'],atual.formato);
  const info=document.createElement('p');info.textContent='A disciplina do perfil continua sendo utilizada quando disponível. A duração preferida será sugerida nos planejamentos, mas você poderá escolher outra.';f.append(info);
  const b=document.createElement('button');b.type='submit';b.textContent='Salvar preferências';f.append(b);
+ const limpar=document.createElement('button');limpar.type='button';limpar.textContent='Limpar preferências';limpar.onclick=()=>{n.value='';metodo.value='';formato.value='';};f.append(limpar);
  const c=document.createElement('button');c.type='button';c.textContent='Cancelar';c.onclick=()=>d.close();f.append(c);
- f.onsubmit=e=>{e.preventDefault();if(conta!==baseRascunho){d.close();return;}const p=validarPreferenciasPipa({duracao:n.value});if(n.value&&!p.duracao){info.textContent='Informe uma duração entre 10 e 300 minutos.';return;}try{localStorage.setItem(conta+':pipa-preferencias-v1',JSON.stringify(p));}catch{info.textContent='Não foi possível salvar as preferências.';return;}d.close();mensagemAssistente('Preferências atualizadas. '+(p.duracao?'Vou sugerir '+p.duracao+' minutos nos planejamentos.':'Vou continuar perguntando a duração.'));salvarConversaPipa();};
+ f.onsubmit=e=>{e.preventDefault();if(conta!==baseRascunho){d.close();return;}const p=validarPreferenciasPipa({duracao:n.value,metodologia:metodo.value,formato:formato.value});if(n.value&&!p.duracao){info.textContent='Informe uma duração entre 10 e 300 minutos.';return;}try{localStorage.setItem(conta+':pipa-preferencias-v1',JSON.stringify(p));}catch{info.textContent='Não foi possível salvar as preferências.';return;}d.close();mensagemAssistente('Preferências atualizadas. '+(p.duracao?'Vou sugerir '+p.duracao+' minutos nos planejamentos.':'Vou continuar perguntando a duração.'));salvarConversaPipa();};
  d.append(f);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
 }
 function sugestoesDuracaoPipa(d){
@@ -2502,6 +2504,7 @@ function atualizarPendenciasPipa(){
  resumo.textContent=partes.join(' · ')+'. Revise os registros; ausência de vínculo não significa ausência de planejamento.';
  const botao=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.onclick=()=>{if(novoPlanoAssistente||pipaAgendaPendente){mensagemAssistente('Conclua o pedido atual antes de abrir outra tarefa.');return;}fn();};root.append(b);};
  botao('Minha rotina de hoje',()=>enviarMensagemAssistente('Minha rotina de hoje'));
+ botao('Preferências da Pipa',editarPreferenciasPipa);
  botao('Resumo da gestão',()=>enviarMensagemAssistente('Resumo da gestão'));
  if(!agendaErro)botao('Ver prioridades',()=>enviarMensagemAssistente('O que devo priorizar?'));
  if(atrasadas.length&&!agendaErro)botao('Revisar registros anteriores',()=>abrirCalendario());
@@ -2746,7 +2749,7 @@ function iniciarRascunho(modo){
   return false;
  }
  chaveRascunho=livre;
- limparFormularioRascunho(modo);abrirPlano();return true;
+ limparFormularioRascunho(modo);abrirPlano();const pref=preferenciasPipa();if(pref.duracao)document.getElementById('duracao').value=String(pref.duracao);if(modo==='avaliacao'&&pref.formato)document.getElementById('formato').value=pref.formato;if(modo==='plano'&&pref.metodologia)document.getElementById('iaContexto').value='Preferência metodológica (ajustável): '+pref.metodologia;salvarRascunho();return true;
 }
 function criarMaterialDerivado(registro=materialAtual,adaptacao=null){
  if(!registro?.dados||typeof registro.html!=='string')return false;
