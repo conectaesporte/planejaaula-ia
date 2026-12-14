@@ -2896,7 +2896,7 @@ function visaoBibliotecaUX(v){document.getElementById('listaPlanos').dataset.vis
  const t=turmas.find(x=>x.id===id);if(!t){abrirTurmas();return;}
  const el=id=>document.getElementById(id);
  const aulas=agenda.filter(x=>x.turma===t.id&&x.estado!=='Cancelada');
- const proximas=aulas.filter(x=>x.data>=dataLocal(new Date())&&x.estado!=='Realizada').sort((a,b)=>(a.data+(a.hora||'')).localeCompare(b.data+(b.hora||'')));
+ const proximas=aulas.filter(x=>x.data>=dataLocal(new Date())&&x.estado!=='Ministrada').sort((a,b)=>(a.data+(a.hora||'')).localeCompare(b.data+(b.hora||'')));
  const materiais=biblioteca.filter(x=>x.dados&&(x.dados.turmaId===t.id||x.dados.turmaVinculo===t.id));
  el('rpTurmaTitulo').textContent=t.serie+' · '+t.letra;
  el('rpTurmaMeta').textContent=[t.disciplina,t.turno,t.escola].filter(Boolean).join(' · ');
@@ -3035,7 +3035,16 @@ function visaoBibliotecaUX(v){document.getElementById('listaPlanos').dataset.vis
  const salvar=next=>persistirTurmas(turmas.map(x=>x.id===id?{...x,intervencoesRP:next}:x));
  el('rpIntTitulo').textContent='Intervenções · '+turmaNome(atual());el('rpIntVoltar').onclick=()=>abrirCentralTurma(id);
  form.reset();el('rpIntData').value=dataLocal(new Date());
- const render=()=>{const root=el('rpIntLista');root.replaceChildren();if(!registros().length)root.textContent='Nenhuma intervenção registrada.';for(const x of [...registros()].sort((a,b)=>a.data.localeCompare(b.data))){const card=document.createElement('article');card.className='plano-card';const h=document.createElement('h3');h.textContent=x.tipo+' · '+dataCal(x.data).toLocaleDateString('pt-BR');const p=document.createElement('p');p.textContent=x.descricao;const status=document.createElement('p');status.textContent=x.concluida?'Concluída':'Planejada';const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=x.concluida?'Reabrir':'Marcar concluída';b.onclick=()=>{if(salvar(registros().map(y=>y.id===x.id?{...y,concluida:!y.concluida}:y)))render();else el('rpIntStatus').textContent='Não foi possível salvar.';};card.append(h,p,status,b);root.append(card);}};
+ const render=()=>{const root=el('rpIntLista');root.replaceChildren();if(!registros().length)root.textContent='Nenhuma intervenção registrada.';for(const x of [...registros()].sort((a,b)=>a.data.localeCompare(b.data))){const card=document.createElement('article');card.className='plano-card';const h=document.createElement('h3');h.textContent=x.tipo+' · '+dataCal(x.data).toLocaleDateString('pt-BR');const p=document.createElement('p');p.textContent=x.descricao;const status=document.createElement('p');status.textContent=x.concluida?'Concluída':'Planejada';const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=x.concluida?'Reabrir':'Marcar concluída';b.onclick=()=>{if(salvar(registros().map(y=>y.id===x.id?{...y,concluida:!y.concluida}:y)))render();else el('rpIntStatus').textContent='Não foi possível salvar.';};const ag=document.createElement('button');ag.type='button';ag.className='secondary';ag.textContent=agenda.some(z=>z.id==='rp-int-'+x.id)?'Ver na agenda':'Adicionar à agenda';ag.onclick=()=>agendarIntervencaoRP(id,x.id);card.append(h,p,status,b,ag);root.append(card);}};
  form.onsubmit=e=>{e.preventDefault();const descricao=el('rpIntDescricao').value.trim(),data=el('rpIntData').value;if(!atual()||!descricao||!data)return;const item={id:crypto.randomUUID(),tipo:el('rpIntTipo').value,data,descricao,concluida:false};if(salvar([...registros(),item])){form.reset();el('rpIntData').value=dataLocal(new Date());render();el('rpIntStatus').textContent='Ação salva neste navegador.';}else el('rpIntStatus').textContent='Não foi possível salvar.';};render();telaUX('rpIntervencoes');marcarNav('turmas');
+}</script><script>function agendarIntervencaoRP(tid,iid){
+ const t=turmas.find(x=>x.id===tid),x=t?.intervencoesRP?.find(y=>y.id===iid);if(!x)return;
+ const status=document.getElementById('rpIntStatus'),aid='rp-int-'+iid;
+ if(agendaErro){status.textContent='Agenda indisponível.';return;}
+ const existente=agenda.find(y=>y.id===aid);
+ if(!existente){if(x.concluida){status.textContent='A ação já foi concluída. Reabra antes de agendar.';return;}
+ if(!confirm('Adicionar esta intervenção à agenda na data prevista?'))return;
+ if(!calPersistir([...agenda,{id:aid,data:x.data,hora:'',turma:tid,turmaNome:turmaNome(t),material:'',assunto:x.tipo,estado:'Planejada',notas:x.descricao}])){status.textContent='Não foi possível salvar na agenda.';return;}}
+ const dia=existente?.data||x.data;abrirCalendario(false);cal('calMes').value=dia.slice(0,7);cal('calDia').value=dia;cal('calFiltro').value=tid;renderAgenda();cal('calStatus').textContent='Intervenção vinculada. O estado da agenda e o da intervenção são independentes.';
 }</script></body>
 </html>
