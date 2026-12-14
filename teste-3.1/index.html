@@ -3282,5 +3282,26 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--focus,var(--primary
 #assistenteProfessor #pipaPendencias{border:0!important;padding:0!important;margin:0!important}
 #assistenteProfessor.pipa-teclado #assistenteConversa{max-height:var(--pipa-chat-altura,180px)!important;min-height:0}
 @media(max-width:600px){#assistenteProfessor:not([hidden]){padding:10px;gap:8px}#assistenteProfessor .pa-assistant-header{gap:6px}#assistenteProfessor .pa-assistant-header button{font-size:12px;padding:6px!important;min-height:40px}#assistenteConversa{max-height:42vh!important}}
-}</style></body>
+}</style><style id="rpFormsEditorial">@media screen{
+main .form-grid,main .pa-profile-fields{gap:16px 20px}
+main .field{gap:6px;min-width:0}
+main .field>label,main .pa-profile-field-label{font-size:13px;font-weight:600;line-height:1.45;color:var(--dark)}
+main .field>small{font-size:12px;line-height:1.5;color:var(--muted)}
+main :is(input,select,textarea):not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]){min-height:44px;border:1px solid var(--border);background:var(--surface);color:var(--dark);padding:10px 12px;box-shadow:none}
+main textarea{line-height:1.55;resize:vertical}
+main :is(input,select,textarea):focus-visible{outline:2px solid var(--focus,var(--primary));outline-offset:1px}
+main :is(input,select,textarea)[aria-invalid=true]{border-color:#b45309!important}
+main input[type=checkbox],main input[type=radio],dialog input[type=checkbox]{width:auto;min-height:0;accent-color:var(--primary);flex:none}
+main .etapa-titulo{margin-top:8px;padding:16px 0 0;border-top:1px solid var(--border)}
+main .etapa-titulo h3,main .pa-profile-group h3{font-size:16px;letter-spacing:-.015em;font-weight:650}
+main .curricular-box,main .pa-profile-group{box-shadow:none!important;border-radius:8px!important}
+main form .actions,main .pa-profile-actions{gap:8px}
+main form button[type=submit]{min-height:44px}
+main .field>button{min-height:44px}
+main [role=status]{overflow-wrap:anywhere}
+#formTurma{padding-bottom:20px;margin-bottom:20px;border-bottom:1px solid var(--border)}
+#formPlano #opcoesAvaliacao{padding:14px;border:1px solid var(--border);border-radius:8px}
+@media(max-width:600px){main .form-grid,main .pa-profile-fields{grid-template-columns:minmax(0,1fr);gap:14px}main .field :is(input,select,textarea):not([type=checkbox]):not([type=radio]){font-size:16px}main .etapa-titulo{padding-top:12px}#formPlano #opcoesAvaliacao{padding:10px}}
+}</style><script>function marcarObrigatoriosRP(){for(const f of document.querySelectorAll('main form'))for(const l of f.querySelectorAll('label[for]')){const c=document.getElementById(l.htmlFor);if(!c||!c.required||c.type==='hidden'||l.querySelector('.rp-required'))continue;const span=document.createElement('span');span.className='rp-required';span.textContent=' *';span.setAttribute('aria-hidden','true');span.style.color='var(--muted)';l.append(span);}}
+marcarObrigatoriosRP();</script></body>
 </html>
