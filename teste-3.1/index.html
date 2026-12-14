@@ -2506,6 +2506,7 @@ function atualizarPendenciasPipa(){
  botao('Minha rotina de hoje',()=>enviarMensagemAssistente('Minha rotina de hoje'));
  botao('Preferências da Pipa',editarPreferenciasPipa);
  botao('Recomendações pedagógicas',()=>enviarMensagemAssistente('Recomendações pedagógicas'));
+ const prioridades=prioridadesPipaRP();resumo.textContent+=' '+prioridades.map(x=>x.texto).join(' · ');for(const p of prioridades.filter(x=>x.n>0))botao(p.rotulo,p.abrir);
  botao('Resumo da gestão',()=>enviarMensagemAssistente('Resumo da gestão'));
  if(!agendaErro)botao('Ver prioridades',()=>enviarMensagemAssistente('O que devo priorizar?'));
  if(atrasadas.length&&!agendaErro)botao('Revisar registros anteriores',()=>abrirCalendario());
@@ -3013,6 +3014,7 @@ function visaoBibliotecaUX(v){document.getElementById('listaPlanos').dataset.vis
  if(/^(?:consultar bncc|habilidades da bncc|consulta curricular)$/.test(c)){mensagemAssistente('Consulte as habilidades disponíveis na base curricular.',false,{rotulo:'Consultar BNCC',executar:abrirConsultaCurricularRP});return true;}
  if(/^(?:minha rotina de hoje|rotina de hoje|prioridades de hoje)$/.test(c)){rotinaContextualPipaRP();return true;}
  if(/^(?:recomendacoes pedagogicas|recomendar materiais|minhas recomendacoes)$/.test(c)){recomendarMateriaisPipaRP();return true;}
+ if(/^(?:antecipar tarefas|prioridades da semana|pendencias pedagogicas)$/.test(c)){const p=prioridadesPipaRP();mensagemAssistente('Prioridades sugeridas para revisão:\n'.replace(/\n/g,' ')+p.map(x=>x.texto).join(' · ')+'. Confira os registros; ausência de lançamento não comprova atraso.',false,p.filter(x=>x.n>0).map(x=>({rotulo:x.rotulo,executar:x.abrir})));return true;}
  let tipo='';
  if(/\b(?:evolucao da aprendizagem|comparar avaliacoes|comparar notas)\b/.test(c))tipo='evolucao';
  else if(/\b(?:intervencoes pedagogicas|organizar intervencoes|plano de recuperacao)\b/.test(c))tipo='intervencoes';
@@ -3145,5 +3147,10 @@ function visaoBibliotecaUX(v){document.getElementById('listaPlanos').dataset.vis
  const p=preferenciasPipa();if(p.duracao)linhas.push('Duração preferida: '+p.duracao+' minutos.');if(p.metodologia)linhas.push('Metodologia preferida: '+p.metodologia+'.');
  linhas.push('As sugestões usam correspondência textual, não confirmam adequação curricular e não alteram registros automaticamente.');
  acoes.push({rotulo:'Abrir biblioteca',executar:()=>abrirBibliotecaTipo('')},{rotulo:'Abrir agenda',executar:()=>abrirCalendario()});mensagemAssistente(linhas.join('\n'),false,acoes);
+}</script><script>function prioridadesPipaRP(){
+ const hoje=dataLocal(new Date()),fim=new Date();fim.setDate(fim.getDate()+6);const limite=dataLocal(fim),p=[];
+ if(!agendaErro&&!erroBiblioteca){const n=agenda.filter(a=>a.estado==='Planejada'&&a.data>=hoje&&a.data<=limite&&!biblioteca.some(m=>m.id===a.material)).length;p.push({n,texto:n+' aula(s) próximas sem material vinculado',rotulo:'Revisar preparação da semana',abrir:()=>enviarMensagemAssistente('Recomendações pedagógicas')});}
+ if(!turmasErro){let notas=0,interv=0;for(const t of turmas){const ativos=(t.codigosEstudantes||[]).filter(x=>x.ativo);for(const av of t.avaliacoesRP||[])for(const x of ativos){const v=av.notas?.[x.id];if(typeof v!=='number'||!Number.isFinite(v)||v<0||v>10)notas++;}interv+=(t.intervencoesRP||[]).filter(i=>!i.concluida&&i.data&&i.data<=limite).length;}p.push({n:notas,texto:notas+' lançamento(s) de nota ausente(s)',rotulo:'Revisar notas',abrir:()=>enviarMensagemAssistente('Resumo da gestão')},{n:interv,texto:interv+' intervenção(ões) abertas com data até o fim dos próximos sete dias',rotulo:'Revisar intervenções',abrir:()=>enviarMensagemAssistente('Intervenções pedagógicas')});}
+ return p;
 }</script></body>
 </html>
