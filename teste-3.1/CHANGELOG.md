@@ -1,5 +1,12 @@
 # Histórico da Beta
 
+## 4.7.1
+
+- Memória pedagógica opcional por conta e por navegador: aprende duração e formato de avaliação a partir de escolhas confirmadas, separando disciplina, série e turma.
+- Atalhos de rotina ajustáveis após uso repetido; prioridades reais da agenda e rascunhos continuam à frente.
+- Reconhece pedidos explícitos para guardar uma duração, metodologia ou formato de avaliação, sempre com confirmação.
+- Painel Memória e preferências para ativar, pausar, consultar e apagar hábitos; não registra mensagens ou informações de estudantes na memória. Preferências manuais e dados pedagógicos são preservados.
+
 ## 4.7.0
 
 - Interpreta pedidos compostos e mantém cada tarefa separada até o professor escolher.

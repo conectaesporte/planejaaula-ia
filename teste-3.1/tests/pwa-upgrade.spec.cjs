@@ -1319,3 +1319,65 @@ test('Pipa personaliza sugestões e resolve turmas abreviadas sem perder os dado
     expect(await page.evaluate(()=>agenda.length)).toBe(1);
   }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
+
+test('Pipa aprende hábitos confirmados com opt-in, por turma, e permite esquecer ou pausar', async ({ browser }) => {
+  const {server,base}=await serveBeta();
+  const context=await browser.newContext({viewport:{width:360,height:780},serviceWorkers:'block'});
+  try{
+    const page=await context.newPage();
+    page.on('dialog',d=>d.accept());
+    await page.goto(base,{waitUntil:'domcontentloaded'});
+    await page.evaluate(()=>{
+      turmas=[
+        {id:'qa-mem-g',serie:'2º ano - Ensino Médio',letra:'G',disciplina:'Educação Física',turno:'Manhã',escola:'Escola fictícia'},
+        {id:'qa-mem-h',serie:'2º ano - Ensino Médio',letra:'H',disciplina:'Educação Física',turno:'Manhã',escola:'Escola fictícia'}
+      ];turmasErro=false;
+    });
+    const pipa=page.locator('#assistenteProfessor'),log=pipa.locator('#assistenteConversa'),ultima=()=>log.locator('li.pa-chat-assistant').last();
+    const abrir=()=>page.evaluate(()=>abrirAssistenteProfessor());
+    const enviar=async(texto)=>{await pipa.locator('#assistenteMensagem').fill(texto);await pipa.getByRole('button',{name:'Enviar mensagem',exact:true}).click();};
+    const painel=page.locator('#pipaMemoriaDialogo'),toggle=painel.locator('#pipaMemoriaAtiva');
+    await abrir();
+    await pipa.getByRole('button',{name:'Memória e preferências'}).click();
+    await expect(toggle).not.toBeChecked();
+    await toggle.check();
+    await expect(painel).toContainText('Aprendizado ativado');
+    await painel.getByRole('button',{name:'Fechar',exact:true}).click();
+    for(const tema of ['Futsal','Vôlei']){
+      await enviar('Crie um plano de aula sobre '+tema+' para o 2º G com 60 minutos');
+      await expect(ultima()).toContainText('60 minutos');
+      await ultima().getByRole('button',{name:'Abrir rascunho',exact:true}).click();
+      await expect(page.locator('#planejamento')).toBeVisible();
+      await abrir();
+      await pipa.getByRole('button',{name:'Nova conversa'}).click();
+    }
+    expect(await page.evaluate(()=>memoriaPipa().eventos.filter(e=>e.tipo==='escolha').length)).toBe(2);
+    await enviar('Crie um plano de aula sobre Dança para o 2º G');
+    await expect(ultima()).toContainText('costuma usar 60 minutos');
+    await expect(pipa.locator('#pipaSugestoes').getByRole('button',{name:'60 minutos',exact:true})).toBeVisible();
+    await enviar('Cancelar');
+    await enviar('Crie um plano de aula sobre Dança para o 2º H');
+    await expect(ultima()).toContainText('Quanto tempo');
+    await expect(pipa.locator('#pipaSugestoes').getByRole('button',{name:'60 minutos',exact:true})).toHaveCount(0);
+    await enviar('Cancelar');
+    await pipa.getByRole('button',{name:'Memória e preferências'}).click();
+    await expect(painel).toContainText('G · Manhã · Plano: 60 min');
+    await toggle.uncheck();await expect(painel).toContainText('Aprendizado desativado');
+    await toggle.check();await painel.getByRole('button',{name:'Fechar',exact:true}).click();
+    await page.reload({waitUntil:'domcontentloaded'});
+    expect(await page.evaluate(()=>memoriaPipa().eventos.filter(e=>e.tipo==='escolha').length)).toBe(2);
+    await abrir();await pipa.getByRole('button',{name:'Memória e preferências'}).click();
+    await expect(toggle).toBeChecked();
+    // A mudança de conta fecha o painel antigo e não herda os hábitos da conta anterior.
+    await page.evaluate(()=>window.dispatchEvent(new CustomEvent('pa-local-account-change',{detail:{uid:'qa-mem-outro'}})));
+    await expect(painel).toHaveCount(0);
+    await pipa.getByRole('button',{name:'Memória e preferências'}).click();await expect(toggle).not.toBeChecked();
+    await painel.getByRole('button',{name:'Fechar',exact:true}).click();
+    await page.evaluate(()=>window.dispatchEvent(new CustomEvent('pa-local-account-change',{detail:{uid:null}})));
+    await pipa.getByRole('button',{name:'Memória e preferências'}).click();await expect(toggle).toBeChecked();
+    await painel.getByRole('button',{name:'Apagar hábitos aprendidos'}).click();
+    await expect(painel).toContainText('Hábitos apagados');
+    expect(await page.evaluate(()=>memoriaPipa().eventos.length)).toBe(0);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});

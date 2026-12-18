@@ -105,7 +105,7 @@ test('planejador real preserva tema, duração e quantidades enquanto resolve um
   normal:s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),
   novoPlanoAssistente:null,perfilDisciplina:'',turmaNome:t=>[t.serie,t.letra,t.disciplina,t.turno].join(' · '),
   document:{getElementById:k=>({options:(k==='disciplina'?['Educação Física','Matemática']:['2º ano - Ensino Médio','2º ano - Fundamental']).map(value=>({value}))})},
-  mensagemAssistente:(texto,usuario,acoes)=>respostas.push({texto,acoes}),salvarConversaPipa:()=>{},erroBiblioteca:false,modeloHabitualPipa:()=>null,biblioteca:[]});
+  mensagemAssistente:(texto,usuario,acoes)=>respostas.push({texto,acoes}),salvarConversaPipa:()=>{},erroBiblioteca:false,habitosPipa:()=>({}),biblioteca:[]});
  vm.runInContext(html.slice(html.indexOf('function vincularTurmaPedidoPipa('),html.indexOf('const respostasDaPipa =')),ctx);
  ctx.responderNovoPlanoAssistente('Crie um plano de aula sobre Futsal para o 2º G com 50 minutos',true);
  assert.match(respostas.at(-1).texto,/mais de uma turma/);
