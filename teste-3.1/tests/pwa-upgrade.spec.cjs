@@ -13,7 +13,7 @@ const legacy = new Map(['index.html', 'sw.js'].map(file => [
   file, execFileSync('git', ['show', previous + ':teste-3.1/' + file]),
 ]));
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json',
-  '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+  '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.webp': 'image/webp' };
 
 async function serveBeta(assetOverride = () => undefined) {
   const server = http.createServer((req, res) => {
@@ -78,6 +78,15 @@ test('Beta update keeps a saved plan and replaces only its old cache', async ({ 
     assert.deepEqual(await newPage.evaluate(() => biblioteca.find(item => item.id === 'qa-upgrade')), plan);
     const marca=newPage.locator('body > header .brand img');
     await expect.poll(()=>marca.evaluate(img=>img.naturalWidth)).toBe(192);
+    const pipa = newPage.locator('#dashboard .pa-assistant-entry img');
+    await expect(pipa).toHaveAttribute('src','./pipa-assistente-v2.webp');
+    await expect(pipa).toHaveJSProperty('naturalWidth', 1254);
+    await newPage.locator('#dashboard .pa-assistant-entry').click();
+    await expect(newPage.locator('#assistenteProfessor')).toBeVisible();
+    for (const avatar of await newPage.locator('#assistenteProfessor img[src*="pipa-assistente"]').all()) {
+      await expect(avatar).toHaveAttribute('src','./pipa-assistente-v2.webp');
+      await expect(avatar).toHaveJSProperty('naturalWidth',1254);
+    }
     const manifest=await newPage.evaluate(async()=>{
       const url=document.querySelector('link[rel=manifest]').href;
       return (await fetch(url)).json();
@@ -762,7 +771,7 @@ test('The redesigned dashboard keeps its actions usable on desktop and narrow mo
     const assistant = dashboard.getByRole('button', { name: 'Converse com a Pipa', exact: true });
     await expect(assistant).toBeInViewport();
     const owl = assistant.locator('img');
-    await expect(owl).toHaveJSProperty('naturalWidth', 192);
+    await expect(owl).toHaveJSProperty('naturalWidth', 1254);
     expect((await assistant.boundingBox()).y).toBeLessThan((await hero.boundingBox()).y);
     await expect(account).toBeInViewport();
     expect((await account.boundingBox()).y).toBeLessThan((await hero.boundingBox()).y);

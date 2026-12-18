@@ -1,5 +1,10 @@
 # Histórico da Beta
 
+## 4.6.7
+
+- Aplica a arte aprovada da Pipa, com antenas e detalhes amarelos, no início e na conversa.
+- Atualiza o cache offline para distribuir a nova imagem sem modificar os dados locais.
+
 ## 3.4.21
 
 - Agenda mais compacta no celular, com seletores da marca e navegação entre os períodos.
