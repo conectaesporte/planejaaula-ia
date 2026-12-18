@@ -1,5 +1,9 @@
 # Histórico da Beta
 
+## 4.6.9
+
+- Oculta o painel da consulta anterior ao começar um plano ou avaliação na conversa da Pipa.
+
 ## 4.6.8
 
 - Respostas diretas para consultas reconhecidas, atalhos contextuais e reconhecimento de abreviações e frases usuais.

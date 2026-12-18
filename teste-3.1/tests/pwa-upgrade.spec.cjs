@@ -1264,6 +1264,9 @@ test('Pipa answers routine and agenda directly, uses follow-ups, and does not du
     await send('e amanhã?');
     await expect(ultima()).toContainText('10:00 · Vôlei de teste');
     await expect(ultima()).not.toContainText('Cancelada fictícia');
+    await send('Quero planejar uma aula de Futsal para o 2º ano do Ensino Médio com 50 minutos');
+    await expect(pipa.locator('#assistenteTarefa')).toBeHidden();
+    await send('Cancelar');
     await send('me mostre o material de futsal');
     await expect(ultima()).toContainText('Encontrei um material');
     await send('Não agende uma aula');
