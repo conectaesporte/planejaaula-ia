@@ -1469,16 +1469,22 @@ test('Preventive audit: session recovery after observer error and reconnection',
   await account.click();
   const dialog=page.getByRole('dialog',{name:'Conta Google'});
   await expect(dialog).toContainText('agenda, as turmas e o perfil legado são compartilhados');
-  await dialog.getByRole('button',{name:'Tentar novamente'}).click();
+  // Opening the dialog retries a failed connection once automatically.
   await expect(dialog).toContainText('Conta conectada');
   expect(await page.evaluate(()=>window.qaAuthSubscriptions)).toBe(2);
+  // If an observer fails with the dialog already open, the explicit retry is available.
+  await page.evaluate(()=>window.dispatchEvent(new Event('qa-auth-error')));
+  await expect(dialog.getByRole('button',{name:'Tentar novamente'})).toBeVisible();
+  await dialog.getByRole('button',{name:'Tentar novamente'}).click();
+  await expect(dialog).toContainText('Conta conectada');
+  expect(await page.evaluate(()=>window.qaAuthSubscriptions)).toBe(3);
   await dialog.getByRole('button',{name:'Fechar janela da conta'}).click();
   await context.setOffline(true);
   await page.evaluate(()=>window.dispatchEvent(new Event('qa-auth-error')));
   await expect(account).toContainText('Conexão indisponível');
   await context.setOffline(false);
   await expect(account).toContainText('Google conectado');
-  expect(await page.evaluate(()=>window.qaAuthSubscriptions)).toBe(3);
+  expect(await page.evaluate(()=>window.qaAuthSubscriptions)).toBe(4);
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
 
