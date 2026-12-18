@@ -1,5 +1,12 @@
 # Histórico da Beta
 
+## 4.7.2 — Estabilização
+
+- Corrige a ordem de inicialização do painel de ambiente e mantém a navegação acessível nas centrais Gestão e IA.
+- Exibe o aviso de atualização no fluxo da página, sem encobrir controles do professor.
+- Impede que ações de rascunhos antigos em outra conta sejam executadas por controles desatualizados.
+- Alinha testes de interface ao menu, central de criação, retomada de rascunhos, tema, Pipa e mecanismo de atualização atuais, mantendo as verificações funcionais.
+
 ## 4.7.1
 
 - Memória pedagógica opcional por conta e por navegador: aprende duração e formato de avaliação a partir de escolhas confirmadas, separando disciplina, série e turma.

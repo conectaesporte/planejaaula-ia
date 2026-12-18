@@ -259,7 +259,7 @@ test('Mobile menu exposes sections and moves focus to the destination', async ({
     await page.goto(base);
     const quick = page.getByRole('navigation', { name: 'Navegação rápida' });
     const menuButton = quick.getByRole('button', { name: 'Menu', exact: true });
-    const menu = page.getByRole('dialog', { name: 'Menu', exact: true });
+    const menu = page.getByRole('dialog', { name: /^Menu · Gestão$/ });
     await expect(quick.getByRole('button', { name: 'Início' })).toHaveAttribute('aria-current', 'page');
     await menuButton.click();
     await expect(menu).toBeVisible();
@@ -277,6 +277,9 @@ test('Mobile menu exposes sections and moves focus to the destination', async ({
     await quick.getByRole('button', { name: 'Agenda', exact: true }).click();
     await expect(quick.getByRole('button', { name: 'Agenda', exact: true })).toHaveAttribute('aria-current', 'page');
 
+    await quick.getByRole('button', { name: 'Minhas turmas', exact: true }).click();
+    await expect(page.locator('#turmas')).toBeVisible();
+    await expect(quick.getByRole('button', { name: 'Minhas turmas', exact: true })).toHaveAttribute('aria-current','page');
     await page.setViewportSize({ width: 1280, height: 900 });
     await expect(quick).toBeHidden();
     const headerMenu = page.getByRole('button', { name: 'Alternar menu' });
@@ -410,13 +413,15 @@ test('Mobile planner keeps step and generation actions above the bottom menu', a
     const page = await context.newPage();
     await page.goto(base);
     const quick = page.getByRole('navigation', { name: 'Navegação rápida' });
-    const create = () => quick.getByRole('button', { name: 'Criar', exact: true }).click();
+    await page.locator('#redeprofAmbientes').getByRole('button',{name:'IA e criação',exact:true}).click();
+    const create = () => quick.getByRole('button', { name: 'Criar material', exact: true }).click();
     await create();
-    await page.getByRole('dialog', { name: /criar material/i }).getByRole('button', { name: 'Plano de aula', exact: true }).click();
+    await expect(page.locator('#rpCriacao')).toBeVisible();
+    await expect(quick.getByRole('button',{name:'Criar material',exact:true})).toHaveAttribute('aria-current','page');
+    await page.locator('#rpCriacao').getByRole('button', { name: /^Plano de aula/ }).click();
     const nav = page.locator('#uxWizardNav');
     const steps = page.locator('#passosUX');
     const next = nav.getByRole('button', { name: /Continuar/ });
-    await next.click();
     await expect(steps.getByRole('button', { name: /Informações/ })).toHaveAttribute('aria-current','step');
     await page.locator('#disciplina').selectOption('Educação Física');
     await page.locator('#serie').selectOption({ index: 1 });
@@ -437,7 +442,7 @@ test('Mobile planner keeps step and generation actions above the bottom menu', a
     await nav.getByRole('button', { name: /Gerar plano demonstrativo/ }).click();
     await expect(page.locator('#painelResultado')).toBeVisible();
     await create();
-    await page.getByRole('dialog', { name: /criar material/i }).getByRole('button', { name: 'Prova ou atividade', exact: true }).click();
+    await page.locator('#rpCriacao').getByRole('button', { name: /^Provas e atividades/ }).click();
     await steps.getByRole('button', { name: /Revisar/ }).click();
     await expect(nav.getByRole('button', { name: /Gerar avaliação com Gemini/ })).toBeVisible();
     await expect(nav.getByRole('button', { name: /Gerar plano demonstrativo/ })).toBeHidden();
@@ -461,9 +466,14 @@ test('Local planner drafts resume their fields and step without storing input se
     await page.goto(base);
     const dashboard = page.locator('#dashboard');
     const steps = page.locator('#passosUX');
-    const resume = dashboard.getByRole('button', { name: 'Continuar rascunho' });
+    const resume = dashboard.locator('#rascunhoResumo').getByRole('button', { name: 'Retomar', exact:true });
+    const create = async tipo=>{
+      await dashboard.locator('#redeprofAmbientes').getByRole('button',{name:'IA e criação',exact:true}).click();
+      await dashboard.locator('.premium-actions').getByRole('button',{name:'+ Criar material',exact:true}).click();
+      await page.getByRole('dialog',{name:'Criar material',exact:true}).getByRole('button',{name:tipo,exact:true}).click();
+    };
     await expect(resume).toBeHidden();
-    await dashboard.getByRole('button', { name:/Plano de aula Planejar/ }).click();
+    await create('Plano de aula');
     await page.locator('#disciplina').selectOption('Educação Física');
     await page.locator('#serie').selectOption({ index: 1 });
     await page.locator('#conteudo').fill('Atletismo em rascunho');
@@ -492,10 +502,13 @@ test('Local planner drafts resume their fields and step without storing input se
       window.dispatchEvent(new CustomEvent('qa-auth',{detail:value?{uid:value,displayName:value}:null}));
     },uid);
     await goHome();
+    const stale=await resume.elementHandle();
     await switchAccount('qa-draft-a');
     await expect(resume).toBeHidden();
-    await dashboard.getByRole('button', { name:/Plano de aula Planejar/ }).click();
-    await page.locator('#modo').selectOption('avaliacao');
+    await stale.evaluate(button=>button.click());
+    await expect(dashboard).toBeVisible();
+    await create('Prova ou atividade');
+    await expect(page.locator('#modo')).toHaveValue('avaliacao');
     await page.locator('#conteudo').fill('Avaliação da conta de teste');
     await goHome();
     await expect(dashboard.locator('#rascunhoResumo')).toContainText('Avaliação da conta de teste');
@@ -757,21 +770,21 @@ test('The redesigned dashboard keeps its actions usable on desktop and narrow mo
   const context=await browser.newContext({viewport:{width:1280,height:900},serviceWorkers:'block'});
   try{
     const page=await context.newPage();
+    const startupErrors=[];page.on('pageerror',err=>startupErrors.push(err.message));
     await page.goto(base);
     const dashboard=page.locator('#dashboard');
     const hero=dashboard.getByRole('region',{name:'Seu planejamento',exact:true});
     const progress=dashboard.getByRole('region',{name:'Aulas neste mês'});
-    const create=hero.getByRole('button',{name:'+ Criar material',exact:true});
-    await expect(create).toBeVisible();
+    await expect(hero.getByRole('button',{name:'Gerenciar turmas',exact:true})).toBeVisible();
+    expect(startupErrors).not.toContain('renderPainelInteligenteRP is not defined');
     const left=await hero.boundingBox(),right=await progress.boundingBox();
-    expect(right.x).toBeGreaterThan(left.x+left.width);
-    expect(Math.abs(right.y-left.y)).toBeLessThan(2);
+    expect(right.y).toBeGreaterThanOrEqual(left.y+left.height);
     await page.setViewportSize({width:360,height:780});
     const account = dashboard.locator('#paHomeAccount');
     const assistant = dashboard.getByRole('button', { name: 'Converse com a Pipa', exact: true });
     await expect(assistant).toBeInViewport();
     const owl = assistant.locator('img');
-    await expect(owl).toHaveJSProperty('naturalWidth', 1254);
+    await expect.poll(()=>owl.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
     expect((await assistant.boundingBox()).y).toBeLessThan((await hero.boundingBox()).y);
     await expect(account).toBeInViewport();
     expect((await account.boundingBox()).y).toBeLessThan((await hero.boundingBox()).y);
@@ -781,7 +794,8 @@ test('The redesigned dashboard keeps its actions usable on desktop and narrow mo
     const theme=page.locator('#temaUX');
     await theme.click();
     await expect(page.locator('html')).toHaveAttribute('data-tema','escuro');
-    await create.click();
+    await dashboard.locator('#redeprofAmbientes').getByRole('button',{name:'IA e criação',exact:true}).click();
+    await hero.getByRole('button',{name:'+ Criar material',exact:true}).click();
     await expect(page.getByRole('dialog',{name:'Criar material'})).toBeVisible();
   }finally{
     await context.close();
@@ -825,7 +839,7 @@ test('A saved plan and its derived activity can each seed a new material', async
     await expect(page.locator('#disciplina')).toHaveValue('Educação Física');
     await expect(page.locator('#origemPedagogica')).toHaveValue(/revezamento/);
     await page.reload();
-    await page.getByRole('button',{name:'Continuar rascunho',exact:true}).click();
+    await page.locator('#rascunhoResumo').getByRole('button',{name:'Retomar',exact:true}).click();
     await expect(page.locator('#origemPedagogica')).toHaveValue(/revezamento/);
     await page.locator('#objetivas').fill('0');
     await page.locator('#discursivas').fill('1');
@@ -1003,10 +1017,13 @@ test('A discipline theme colors the dashboard surfaces and keeps its text clean 
     expect(await background()).not.toBe(standard);
     const hero = page.locator('#dashboard .premium-welcome');
     await expect(hero.locator('h2')).toHaveCSS('text-shadow', 'none');
-    await expect(hero).toHaveCSS('background-size', '100% 100%, auto 75%');
+    await expect.poll(()=>hero.evaluate(el=>getComputedStyle(el,'::after').backgroundImage)).not.toBe('none');
+    await expect.poll(()=>hero.evaluate(el=>Number(getComputedStyle(el,'::after').opacity))).toBeGreaterThan(0);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
     await page.evaluate(() => localStorage.setItem('planejaaula-teste212-temas-intensidade', 'sem'));
     await page.reload();
-    await expect(hero).toHaveCSS('background-image', 'none');
+    await expect(page.locator('html')).toHaveAttribute('data-decor','sem');
+    await expect.poll(()=>hero.evaluate(el=>Number(getComputedStyle(el,'::after').opacity))).toBe(0);
   } finally {
     await context.close();
     await new Promise(resolve => server.close(resolve));
@@ -1111,35 +1128,42 @@ test('Teacher assistant uses saved agenda and materials to prepare a review draf
     });
     await page.getByRole('button', { name: 'Converse com a Pipa', exact: true }).click();
     const assistant = page.locator('#assistenteProfessor');
-    await expect(assistant.getByRole('log')).toContainText('Oi, eu sou a Pipa!');
-    await expect(assistant.getByText('Aula de futsal', { exact: true })).toBeVisible();
+    await expect(assistant.getByRole('heading',{name:'Olá, professor!',exact:true})).toBeVisible();
     const message = assistant.getByRole('textbox', { name: 'Sua mensagem' });
-    const send = assistant.getByRole('button', { name: 'Enviar', exact: true });
+    const send = assistant.getByRole('button', { name: 'Enviar mensagem', exact: true });
+    const log=assistant.locator('#assistenteConversa');
+    const last=()=>log.locator('li.pa-chat-assistant').last();
+    const tarefa=assistant.locator('#assistenteTarefa');
+    const abrirFerramentas=async()=>{const details=assistant.locator('details').filter({has:page.locator('[data-assistente-acao=material]')});if(!await details.evaluate(e=>e.open))await details.locator('summary').click();};
+    await message.fill('Agenda de hoje');await send.click();
+    await expect(tarefa.getByText('Aula de futsal',{exact:true})).toBeVisible();
     await message.fill('Encontrar material');
     await send.click();
-    await expect(assistant.getByRole('log')).toContainText('Qual conteúdo');
+    await expect(log).toContainText('Qual conteúdo');
     await message.fill('Obrigada, Pipa!');
     await send.click();
-    await expect(assistant.getByRole('log')).toContainText('Por nada!');
+    await expect(last()).toContainText(/Por nada|De nada|Fico feliz/);
+    expect(await page.evaluate(()=>assistenteContexto.aguardandoAssunto)).toBe(true);
     await message.fill('futsal');
     await send.click();
     await expect(assistant.getByRole('button', { name: 'Abrir material' })).toBeVisible();
     await message.fill('Preparar revisão');
     await send.click();
     await expect(assistant.getByRole('searchbox')).toHaveValue('futsal');
-    await expect(assistant.getByRole('button', { name: 'Preparar revisão' })).toBeVisible();
+    await expect(tarefa.getByRole('button', { name: 'Preparar revisão' })).toBeVisible();
     await message.fill('O que tenho hoje?');
     await send.click();
     await expect(assistant.getByRole('heading', { name: 'Aulas de hoje' })).toBeVisible();
     await expect(assistant.getByText('Aula de futsal', { exact: true })).toBeVisible();
-    await assistant.getByRole('button', { name: 'Encontrar material', exact: true }).click();
+    await abrirFerramentas();
+    await assistant.locator('[data-assistente-acao=material]').click();
     await assistant.getByRole('searchbox').fill('voleibol');
     await expect(assistant.getByText('Nenhum material encontrado.', { exact: true })).toBeVisible();
     await assistant.getByRole('searchbox').fill('futsal');
     await expect(assistant.getByRole('button', { name: 'Abrir material' })).toBeVisible();
     await message.fill('Preparar revisão de futsal em 20 minutos');
     await send.click();
-    await assistant.getByRole('button', { name: 'Preparar revisão', exact: true }).click();
+    await tarefa.getByRole('button', { name: 'Preparar revisão', exact: true }).click();
     await expect(page.locator('#duracao')).toHaveValue('20');
     await expect(page.locator('#planejamento')).toBeVisible();
     await expect(page.locator('#modo')).toHaveValue('avaliacao');
@@ -1150,7 +1174,8 @@ test('Teacher assistant uses saved agenda and materials to prepare a review draf
       irInicio();
     });
     await page.getByRole('button', { name: 'Converse com a Pipa', exact: true }).click();
-    await assistant.getByRole('button', { name: 'Agendar aula', exact: true }).click();
+    await abrirFerramentas();
+    await assistant.locator('[data-assistente-acao=agendar]').click();
     await assistant.getByRole('button', { name: 'Vincular à agenda', exact: true }).click();
     await expect(page.locator('#calMaterial')).toHaveValue('qa-plano');
     await expect(page.locator('#calTurma')).toHaveValue('qa-turma');
@@ -1158,6 +1183,7 @@ test('Teacher assistant uses saved agenda and materials to prepare a review draf
     expect(await page.evaluate(() => agenda.length)).toBe(1);
     await page.evaluate(() => irInicio());
     await page.getByRole('button', { name: 'Converse com a Pipa', exact: true }).click();
+    await abrirFerramentas();
     await assistant.getByRole('button', { name: 'Ver formações', exact: true }).click();
     await expect(page.locator('#descobrir')).toBeVisible();
     await expect(page.locator('#descobrir .pa-discover-filters select').first()).toHaveValue('cursos');
@@ -1177,13 +1203,13 @@ test('Teacher assistant creates a local lesson plan from a chat request', async 
     await page.getByRole('button', { name: 'Converse com a Pipa', exact: true }).click();
     const assistant = page.locator('#assistenteProfessor');
     const message = assistant.getByRole('textbox', { name: 'Sua mensagem' });
-    const send = assistant.getByRole('button', { name: 'Enviar', exact: true });
+    const send = assistant.getByRole('button', { name: 'Enviar mensagem', exact: true });
     await message.fill('Crie um plano de aula');
     await send.click();
     await expect(assistant.getByRole('log')).toContainText('Qual é o conteúdo');
     await message.fill('Futsal para o 1º ano do Ensino Médio com 50 minutos');
     await send.click();
-    await assistant.getByRole('button', { name: 'Abrir rascunho do plano' }).click();
+    await assistant.locator('#assistenteConversa').getByRole('button', { name: 'Abrir rascunho',exact:true }).click();
     await expect(page.locator('#conteudo')).toHaveValue('Futsal');
     await expect(page.locator('#serie')).toHaveValue('1º ano - Ensino Médio');
     await expect(page.locator('#duracao')).toHaveValue('50');
@@ -1194,7 +1220,8 @@ test('Teacher assistant creates a local lesson plan from a chat request', async 
     await expect(page.locator('#resultado')).toContainText('Conteúdo: Futsal');
     await page.evaluate(() => irInicio());
     await page.getByRole('button', { name: 'Converse com a Pipa', exact: true }).click();
-    await assistant.getByRole('button', { name: 'Criar um plano', exact: true }).click();
+    await assistant.getByRole('button',{name:'Nova conversa',exact:true}).click();
+    await message.fill('Crie um plano de aula');await send.click();
     await message.fill('Voleibol para o 2º ano do Ensino Médio em 40 minutos');
     await send.click();
     await assistant.getByRole('button', { name: 'Gerar modelo agora', exact: true }).last().click();
@@ -1208,11 +1235,13 @@ test('Teacher assistant creates a local lesson plan from a chat request', async 
 
 test('RedeProf keeps the current page until the user presses Update', async ({ browser }) => {
   let updated = false;
-  const oldLabel = 'BETA 3.4.52';
-  const currentLabel = 'BETA 3.4.53';
+  const currentVersion=JSON.parse(fs.readFileSync(path.join(folder,'release.json'),'utf8')).version;
+  const oldVersion='0.0.0'; // Synthetic fixture, independent of future release numbers.
+  const oldLabel='BETA '+oldVersion;
+  const currentLabel='BETA '+currentVersion;
   const { server, base } = await serveBeta(file => {
     if (updated || !['index.html', 'sw.js'].includes(file)) return undefined;
-    return fs.readFileSync(path.join(folder, file), 'utf8').replace('BETA 3.4.53', oldLabel).replace('build-3.4.53', 'build-3.4.52');
+    return fs.readFileSync(path.join(folder, file), 'utf8').replace(currentLabel, oldLabel).replace('build-'+currentVersion,'build-'+oldVersion);
   });
   const context = await browser.newContext();
   try {
@@ -1220,10 +1249,18 @@ test('RedeProf keeps the current page until the user presses Update', async ({ b
     await page.goto(base);
     await page.waitForFunction(() => navigator.serviceWorker.controller);
     await expect(page.locator('.version')).toContainText(oldLabel);
+    await page.getByRole('button',{name:'Converse com a Pipa',exact:true}).click();
+    await page.locator('#assistenteMensagem').fill('Mensagem de teste ainda não enviada');
     updated = true;
     await page.evaluate(async () => (await navigator.serviceWorker.ready).update());
     const update = page.getByRole('button', { name: 'Atualizar agora', exact: true });
     await expect(update).toBeVisible();
+    await expect(page.locator('#assistenteProfessor')).toBeVisible();
+    await expect(page.locator('#assistenteMensagem')).toHaveValue('Mensagem de teste ainda não enviada');
+    const aviso=page.locator('#paUpdateNotice'),header=page.locator('#assistenteProfessor .pa-assistant-header');
+    await expect(aviso).toHaveCSS('position','static');
+    const a=await aviso.boundingBox(),h=await header.boundingBox();
+    expect(a.y+a.height).toBeLessThanOrEqual(h.y);
     await expect(page.locator('.version')).toContainText(oldLabel);
     await update.click();
     await expect(page.locator('.version')).toContainText(currentLabel);

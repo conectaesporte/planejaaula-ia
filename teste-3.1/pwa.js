@@ -35,7 +35,8 @@
         notice=document.createElement('aside');
         notice.setAttribute('role','region');
         notice.setAttribute('aria-label','Atualização da RedeProf');
-        notice.style.cssText='position:fixed;right:12px;top:70px;z-index:1001;max-width:min(320px,calc(100vw - 24px));padding:14px;border:1px solid #cbd5e1;border-radius:12px;background:var(--surface,#fff);color:var(--dark,#172554);box-shadow:0 4px 18px #0002;font:14px system-ui';
+        notice.id='paUpdateNotice';
+        notice.style.cssText='width:100%;max-width:900px;margin:0 auto 12px;padding:12px;border:1px solid var(--border,#cbd5e1);border-radius:12px;background:var(--surface,#fff);color:var(--dark,#172554);font:14px system-ui;overflow-wrap:anywhere';
         const msg=document.createElement('p');
         msg.setAttribute('role','status');
         msg.textContent='Uma nova versão da RedeProf está pronta. Salve o que estiver editando antes de atualizar.';
@@ -65,7 +66,7 @@
         const actions=document.createElement('div');
         actions.className='actions';
         actions.append(apply,dismiss);
-        notice.append(msg,actions);document.body.append(notice);
+        notice.append(msg,actions);document.getElementById('paMain').prepend(notice);
       };
       const watch=worker=>{if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed')show()});if(worker.state==='installed')show()};
       if(reg.waiting)show();
@@ -136,9 +137,11 @@
     function sync(){
       const route=document.documentElement.dataset.currentPage;
       const inLibrary=!document.getElementById('biblioteca').hidden;
+      const workspace=document.documentElement.dataset.rpWorkspace;
       const quickActive=route==='inicio'?home:route==='calendario'?calendar:
-        route==='biblioteca'||(inLibrary&&['plano','avaliacao'].includes(route))?library:null;
-      for(const button of [home,library,calendar]){
+        route==='biblioteca'||(inLibrary&&['plano','avaliacao'].includes(route))?library:
+        (workspace==='gestao'&&route==='turmas')||(workspace==='ia'&&route==='rpCriacao')?create:null;
+      for(const button of [home,library,create,calendar]){
         if(button===quickActive)button.setAttribute('aria-current','page');
         else button.removeAttribute('aria-current');
       }
@@ -146,7 +149,6 @@
         if(source.dataset.nav&&source.dataset.nav===route)button.setAttribute('aria-current','page');
         else button.removeAttribute('aria-current');
       }
-      create.setAttribute('aria-pressed',String(createDialog.open));
       header.setAttribute('aria-controls',mobile.matches?menu.id:sidebar.id);
       if(mobile.matches)header.setAttribute('aria-haspopup','dialog');
       else header.removeAttribute('aria-haspopup');
@@ -165,9 +167,8 @@
     menu.querySelector('[data-menu-close]').addEventListener('click',()=>menu.close());
     menu.addEventListener('close',sync);
     mobile.addEventListener('change',()=>{if(!mobile.matches&&menu.open)menu.close();sync();});
-    create.setAttribute('aria-haspopup','dialog');
     const observer=new MutationObserver(sync);
-    observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-current-page']});
+    observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-current-page','data-rp-workspace']});
     observer.observe(document.getElementById('biblioteca'),{attributes:true,attributeFilter:['hidden']});
     observer.observe(createDialog,{attributes:true,attributeFilter:['open']});
     document.querySelector('.pa-skip').addEventListener('click',event=>{
