@@ -1282,3 +1282,40 @@ test('Pipa answers routine and agenda directly, uses follow-ups, and does not du
     await context.close();await new Promise(resolve=>server.close(resolve));
   }
 });
+
+test('Pipa personaliza sugestões e resolve turmas abreviadas sem perder os dados do pedido', async ({ browser }) => {
+  const {server,base}=await serveBeta();
+  const context=await browser.newContext({viewport:{width:390,height:780},serviceWorkers:'block'});
+  try{
+    const page=await context.newPage();
+    await page.goto(base);
+    await page.evaluate(()=>{
+      turmas=[
+        {id:'qa-medio-g',serie:'2º ano - Ensino Médio',letra:'G',disciplina:'Educação Física',turno:'Manhã',escola:'Escola fictícia'},
+        {id:'qa-fund-g',serie:'2º ano - Fundamental',letra:'G',disciplina:'Matemática',turno:'Tarde',escola:'Escola fictícia'}
+      ];
+      agenda=[{id:'qa-aula-pipa',data:dataLocal(new Date()),hora:'08:00',assunto:'Futsal de teste',turma:'qa-medio-g',estado:'Planejada',material:''}];
+    });
+    await page.getByRole('button',{name:'Converse com a Pipa',exact:true}).click();
+    const pipa=page.locator('#assistenteProfessor'), log=pipa.locator('#assistenteConversa');
+    const ultima=()=>log.locator('li.pa-chat-assistant').last();
+    const enviar=async(texto)=>{await pipa.locator('#assistenteMensagem').fill(texto);await pipa.getByRole('button',{name:'Enviar mensagem',exact:true}).click();};
+    await pipa.locator('#pipaSugestoes').getByRole('button',{name:/Preparar: Futsal de teste/}).click();
+    await expect(ultima()).toContainText(/Quanto tempo/);
+    expect(await page.evaluate(()=>novoPlanoAssistente.turmaId)).toBe('qa-medio-g');
+    await enviar('Cancelar');
+    await enviar('Crie um plano de aula sobre Futsal para o 2º G com 50 minutos');
+    await expect(ultima()).toContainText('mais de uma turma');
+    await ultima().getByRole('button',{name:/Ensino Médio.*G.*Educação Física/}).click();
+    await expect(ultima()).toContainText('Futsal');
+    await expect(ultima()).toContainText('50 minutos');
+    expect(await page.evaluate(()=>novoPlanoAssistente.turmaId)).toBe('qa-medio-g');
+    await enviar('Cancelar');
+    await enviar('Consulte minha agenda de amanhã e encontre material de vôlei');
+    await expect(ultima()).toContainText('2 tarefas');
+    await ultima().getByRole('button',{name:'Consultar agenda',exact:true}).click();
+    await expect(ultima()).toContainText('amanhã');
+    await expect(pipa.locator('#pipaSugestoes').getByRole('button',{name:'Continuar: Buscar material',exact:true})).toBeVisible();
+    expect(await page.evaluate(()=>agenda.length)).toBe(1);
+  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});

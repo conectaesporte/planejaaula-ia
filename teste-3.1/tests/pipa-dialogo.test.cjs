@@ -59,3 +59,63 @@ test('roteamento real da página responde intenção única e pede escolha apena
  assert.equal(respostas[0].acoes.length,2);
  assert.equal(ctx.interpretarIntencaoRP('nao quero comparar notas'),false);
 });
+
+const TURMAS_TESTE=[
+ {id:'medio-g',serie:'2º ano - Ensino Médio',letra:'G',disciplina:'Educação Física',turno:'Manhã'},
+ {id:'fund-g',serie:'2º ano - Fundamental',letra:'G',disciplina:'Matemática',turno:'Tarde'}
+];
+test('separa tarefas complexas sem quebrar conteúdo com conjunções',()=>{
+ assert.deepEqual(pipa.pedidosCompostos('Consulte minha agenda de amanhã e encontre material de vôlei'),[
+  {rotulo:'Consultar agenda',comando:'Consulte minha agenda de amanhã'},
+  {rotulo:'Buscar material',comando:'encontre material de vôlei'}]);
+ assert.deepEqual(pipa.pedidosCompostos('Crie um plano e uma avaliação sobre Futsal').map(x=>x.comando),['Crie um plano de aula sobre Futsal','Crie uma avaliação sobre Futsal']);
+ assert.equal(pipa.pedidosCompostos('Crie um plano de dança e expressão corporal').length,0);
+ assert.equal(pipa.pedidosCompostos('Não crie um plano e encontre material').length,0);
+});
+test('turmas abreviadas preservam contexto e não presumem etapa ou turno',()=>{
+ const r=pipa.referenciaTurma('Futsal para o 2º G com 50 minutos',TURMAS_TESTE);
+ assert.deepEqual(r.ids,['medio-g','fund-g']);assert.equal(r.restante,'Futsal com 50 minutos');
+ assert.deepEqual(pipa.referenciaTurma('2G',TURMAS_TESTE,{avulsa:true}).ids,['medio-g','fund-g']);
+ assert.deepEqual(pipa.referenciaTurma('turma 2º ano G da manhã',TURMAS_TESTE).ids,['medio-g']);
+ assert.deepEqual(pipa.referenciaTurma('para o 2º G do Fundamental',TURMAS_TESTE).ids,['fund-g']);
+ assert.deepEqual(pipa.referenciaTurma('turma 3º C',TURMAS_TESTE).ids,[]);
+ assert.equal(pipa.referenciaTurma('para o 2º ano do Ensino Médio',TURMAS_TESTE),null);
+ assert.equal(pipa.referenciaTurma('para 2 a 3 semanas',TURMAS_TESTE),null);
+});
+test('personalização prioriza aulas reais, rascunhos e disciplina, exclui canceladas e materiais vinculados',()=>{
+ const aulas=[{id:'cancelada',data:'2026-12-18',estado:'Cancelada',assunto:'Não sugerir'},
+ {id:'vinculada',data:'2026-12-18',estado:'Planejada',assunto:'Já tem material',material:'m'},
+ {id:'aula',data:'2026-12-19',estado:'Planejada',assunto:'Futsal',turma:'medio-g'},
+ {id:'distante',data:'2027-01-01',estado:'Planejada',assunto:'Fora do período'}];
+ const dados={modo:'gestao',disciplina:'Educação Física',turmas:TURMAS_TESTE,aulas,materiais:[{id:'m'}],hoje:'2026-12-18',limite:'2026-12-24',rascunhos:2};
+ const s=pipa.personalizar(dados);
+ assert.equal(s[0].comando,'Minha rotina de hoje');
+ assert.equal(s[1].id,'aula');assert.match(s[1].rotulo,/Futsal/);
+ assert.equal(s[2].tipo,'rascunhos');
+ assert.equal(pipa.personalizar({...dados,agendaDisponivel:false,rascunhos:0})[1].comando,'Buscar material de Educação Física');
+ assert.ok(!pipa.personalizar({...dados,bibliotecaDisponivel:false,rascunhos:0}).some(x=>x.tipo==='aula'));
+ assert.equal(pipa.personalizar({modo:'ia',turmas:[TURMAS_TESTE[0]]})[1].tipo,'turma');
+ assert.equal(pipa.personalizar({modo:'gestao'})[0].rotulo,'Minha rotina de hoje');
+});
+test('planejador real preserva tema, duração e quantidades enquanto resolve uma turma ambígua',()=>{
+ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+ const html=fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8');
+ const respostas=[];
+ const ctx=vm.createContext({PipaDialogo:pipa,turmas:TURMAS_TESTE,turmasErro:false,
+  normal:s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),
+  novoPlanoAssistente:null,perfilDisciplina:'',turmaNome:t=>[t.serie,t.letra,t.disciplina,t.turno].join(' · '),
+  document:{getElementById:k=>({options:(k==='disciplina'?['Educação Física','Matemática']:['2º ano - Ensino Médio','2º ano - Fundamental']).map(value=>({value}))})},
+  mensagemAssistente:(texto,usuario,acoes)=>respostas.push({texto,acoes}),salvarConversaPipa:()=>{},erroBiblioteca:false,modeloHabitualPipa:()=>null,biblioteca:[]});
+ vm.runInContext(html.slice(html.indexOf('function vincularTurmaPedidoPipa('),html.indexOf('const respostasDaPipa =')),ctx);
+ ctx.responderNovoPlanoAssistente('Crie um plano de aula sobre Futsal para o 2º G com 50 minutos',true);
+ assert.match(respostas.at(-1).texto,/mais de uma turma/);
+ assert.equal(ctx.novoPlanoAssistente.tema,'Futsal');assert.equal(ctx.novoPlanoAssistente.duracao,50);assert.equal(ctx.novoPlanoAssistente.turmaId,'');
+ respostas.at(-1).acoes[0].executar();
+ assert.equal(ctx.novoPlanoAssistente.turmaId,'medio-g');assert.equal(ctx.novoPlanoAssistente.disciplina,'Educação Física');
+ assert.match(respostas.at(-1).texto,/50 minutos/);assert.equal(typeof ctx.novoPlanoAssistente.confirmar,'function');
+ ctx.novoPlanoAssistente={tema:'',serie:'',anoPendente:null,duracao:null,disciplina:'',aguardando:'tema',modo:'avaliacao'};
+ ctx.responderNovoPlanoAssistente('de Atletismo para o 2º G da manhã com 50 minutos, 5 objetivas e 2 discursivas, nível fácil, valor 10',false);
+ assert.equal(ctx.novoPlanoAssistente.tema,'Atletismo');assert.equal(ctx.novoPlanoAssistente.turmaId,'medio-g');
+ assert.equal(ctx.novoPlanoAssistente.config.objetivas,5);assert.equal(ctx.novoPlanoAssistente.config.discursivas,2);
+ assert.equal(ctx.novoPlanoAssistente.config.dificuldade,'Fácil');assert.equal(ctx.novoPlanoAssistente.config.avValor,10);
+});

@@ -68,6 +68,61 @@
   assunto=assunto.replace(/^(?:sobre|de)\s+/i,'').trim();
   return {assunto,dia,hora};
  }
+ // Separa pedidos independentes apenas quando cada parte tem uma intenção clara.
+ function pedidosCompostos(texto){
+  const c=chave(texto);
+  if(/\b(?:nao|nunca|cancelar|excluir|apagar|remover)\b/.test(c))return [];
+  const tipo=parte=>{
+   const x=chave(parte);
+   if(/\b(?:buscar|busque|encontrar|encontre|procurar|procure|ache|achar)\b.*\b(?:material|materiais|plano|planos|atividade|atividades)\b/.test(x))return 'Buscar material';
+   if(/\b(?:criar|crie|montar|monte|monta|fazer|faca|faz|elaborar|elabore|preparar|prepare|planejar|planeje|quero|preciso)\b.*\b(?:prova|avaliacao|atividade)\b/.test(x))return 'Criar avaliação';
+   if(/\b(?:criar|crie|montar|monte|monta|fazer|faca|faz|elaborar|elabore|preparar|prepare|planejar|planeje|quero|preciso)\b.*\b(?:plano|aula)\b/.test(x))return 'Criar plano';
+   if(/\b(?:agenda|horarios|compromissos|aulas de hoje|aulas de amanha)\b/.test(x)&&!/\b(?:agendar|marcar|programar)\b/.test(x))return 'Consultar agenda';
+   if(/\b(?:comparar|compare)\b.*\b(?:notas|avaliacoes)\b/.test(x))return 'Comparar notas';
+   return '';
+  };
+  const partes=String(texto).trim().split(/\s*(?:;|,?\s+e\s+(?:depois\s+)?|,?\s+depois\s+|,?\s+tamb[eé]m\s+)(?=(?:quero|preciso|consultar|consulte|ver|veja|buscar|busque|encontrar|encontre|procurar|procure|criar|crie|montar|monte|monta|planejar|planeje|preparar|prepare|fazer|faça|faz|elaborar|elabore|comparar|compare)\b)/i);
+  if(partes.length>1&&partes.length<=4&&partes.every(p=>tipo(p))){
+   return partes.map((comando,i)=>({rotulo:(partes.filter(p=>tipo(p)===tipo(comando)).length>1?'Pedido '+(i+1)+' · ':'')+tipo(comando),comando:comando.trim()}));
+  }
+  const m=String(texto).trim().match(/^(?:pipa[, ]+)?(?:(?:quero|preciso)\s+)?(?:criar|crie|montar|monte|fazer|faça|elaborar|prepare|preparar)\s+(?:um\s+)?plano(?:\s+de\s+aula)?\s+e\s+(?:uma\s+)?(prova|avaliação|avaliacao|atividade)(?:\s+(.*))?$/i);
+  if(!m)return [];
+  const complemento=(m[2]||'').trim();
+  return [{rotulo:'Criar plano',comando:'Crie um plano de aula'+(complemento?' '+complemento:'')},{rotulo:'Criar avaliação',comando:'Crie uma '+m[1]+(complemento?' '+complemento:'')}];
+ }
+ // Reconhece abreviações escolares, sem presumir disciplina, turno ou etapa não informados.
+ function referenciaTurma(texto,turmas=[],{avulsa=false}={}){
+  const original=String(texto||'');
+  const corpo=String.raw`([1-9])\s*([º°oª]\s*)?(ano\s*)?(?:(?:do|de|-)?\s*(?:ensino\s+)?(m[eé]dio|fundamental)\s+)?(?:turma\s+)?([A-Za-z])(?=\s|[.,;!?]|$)(?:\s+(?:do|de|-)?\s*(?:ensino\s+)?(m[eé]dio|fundamental)\b)?(?:\s+(?:(?:da|de|do)\s+)?(?:turno\s+(?:da|de|do)?\s*)?(manh[ãa]|tarde|noite)(?=\s|[.,;!?]|$))?`;
+  const prefixo=String.raw`(?:\b(?:para|pra|pro|na|da|do)\s+(?:(?:a|o)\s+)?(?:turma\s*(?:(?:do|de)\s+|:\s*)?)?|\bturma\s*(?:(?:do|de)\s+|:\s*)?)`;
+  let m=original.match(new RegExp(prefixo+corpo,'i'));
+  if(!m&&avulsa)m=original.match(new RegExp('^\\s*'+corpo+'[\\s.,!?]*$','i'));
+  if(!m)return null;
+  if(!m[2]&&!m[3]&&!/turma/i.test(m[0])&&!new RegExp(m[1]+m[5],'i').test(m[0])&&!avulsa)return null;
+  const ano=Number(m[1]),letra=m[5].toUpperCase(),etapa=normalizar(m[4]||m[6]||''),turno=normalizar(m[7]||'');
+  const ids=turmas.filter(t=>t&&typeof t.id==='string'&&Number(normalizar(t.serie).match(/^([1-9])(?=\s|[º°oª]|$)/)?.[1])===ano&&normalizar(t.letra)===normalizar(letra)&&(!etapa||normalizar(t.serie).includes(etapa))&&(!turno||normalizar(t.turno)===turno)).map(t=>t.id);
+  return {rotulo:ano+'º '+letra+(etapa?' - '+(etapa==='medio'?'Ensino Médio':'Fundamental'):'')+(turno?' - '+turno:''),ids,restante:(original.slice(0,m.index)+' '+original.slice(m.index+m[0].length)).replace(/\s+/g,' ').trim()};
+ }
+ // Sugestões locais, baseadas apenas em registros disponíveis; nunca cria ou salva um material.
+ function personalizar({modo='',disciplina='',turmas=[],aulas=[],materiais=[],hoje='',limite='',rascunhos=0,agendaDisponivel=true,bibliotecaDisponivel=true}={}){
+  const apenasTexto=v=>String(v||'').trim().slice(0,65);
+  const base=sugestoes({modo});
+  const prioridades=[];
+  if(agendaDisponivel&&bibliotecaDisponivel&&hoje&&limite){
+   const pendentes=aulas.filter(a=>a&&a.estado==='Planejada'&&a.data>=hoje&&a.data<=limite&&a.assunto&&typeof a.id==='string'&&!materiais.some(m=>m.id===a.material))
+    .sort((a,b)=>a.data.localeCompare(b.data)||String(a.hora||'').localeCompare(String(b.hora||'')));
+   const a=pendentes[0];
+   if(a){const t=turmas.find(t=>t.id===a.turma);const classe=t?[t.serie,t.letra].filter(Boolean).join(' '):'';prioridades.push({rotulo:'Preparar: '+apenasTexto(a.assunto)+(classe?' · '+apenasTexto(classe):''),tipo:'aula',id:a.id});}
+  }
+  if(rascunhos>0)prioridades.push({rotulo:'Retomar rascunhos ('+rascunhos+')',tipo:'rascunhos'});
+  if(turmas.length===1&&typeof turmas[0]?.id==='string'){
+   const t=turmas[0];prioridades.push({rotulo:(modo==='ia'?'Planejar: ':'Minha turma: ')+apenasTexto([t.serie,t.letra].filter(Boolean).join(' ')),tipo:modo==='ia'?'turma':'centralTurma',id:t.id});
+  }
+  if(disciplina&&bibliotecaDisponivel)prioridades.push({rotulo:'Materiais de '+apenasTexto(disciplina),tipo:'comando',comando:'Buscar material de '+disciplina});
+  if(!prioridades.length)return base;
+  const principal=modo==='ia'?{rotulo:'Criar um plano',comando:'Crie um plano de aula'}:{rotulo:'Minha rotina de hoje',comando:'Minha rotina de hoje'};
+  return [principal,...prioridades,...base.filter(x=>x.comando!==principal.comando)].slice(0,3);
+ }
  // Atalhos só de contexto, e nunca duplicados junto a ações da resposta.
  function sugestoes({topico='',modo='',periodo='',temAcoes=false,emPedido=false}={}){
   if(temAcoes||emPedido)return [];
@@ -76,7 +131,7 @@
   if(topico==='rotina')return [{rotulo:'Ver agenda',comando:'Agenda de hoje'},{rotulo:'Prioridades da semana',comando:'Prioridades da semana'},{rotulo:'Criar um plano',comando:'Crie um plano de aula'}];
   return (modo==='ia'?['Criar um plano','Criar avaliação','Consultar BNCC']:['Minha rotina de hoje','Resumo da gestão','Minhas turmas']).map(rotulo=>({rotulo,comando:rotulo==='Criar um plano'?'Crie um plano de aula':rotulo}));
  }
- const api=Object.freeze({chave,interpretar,agendamento,sugestoes});
+ const api=Object.freeze({chave,interpretar,agendamento,pedidosCompostos,referenciaTurma,personalizar,sugestoes});
  if(typeof module==='object'&&module.exports)module.exports=api;
  else root.PipaDialogo=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

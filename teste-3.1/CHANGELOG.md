@@ -1,5 +1,11 @@
 # Histórico da Beta
 
+## 4.7.0
+
+- Interpreta pedidos compostos e mantém cada tarefa separada até o professor escolher.
+- Reconhece turmas abreviadas, exige escolha em caso de ambiguidade e preserva os demais dados do planejamento.
+- Sugere preparação de aulas registradas, retomada de rascunhos e materiais da disciplina, usando apenas informações locais disponíveis.
+
 ## 4.6.9
 
 - Oculta o painel da consulta anterior ao começar um plano ou avaliação na conversa da Pipa.
