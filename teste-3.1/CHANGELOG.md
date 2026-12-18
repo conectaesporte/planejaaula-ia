@@ -1,5 +1,11 @@
 # Histórico da Beta
 
+## 4.6.8
+
+- Respostas diretas para consultas reconhecidas, atalhos contextuais e reconhecimento de abreviações e frases usuais.
+- Agenda na conversa, continuidade de consultas e busca de materiais por novo tema, sem repetir ações.
+- Mantém a revisão dos dados antes de gerar ou salvar registros, sem serviços de IA externos.
+
 ## 4.6.7
 
 - Aplica a arte aprovada da Pipa, com antenas e detalhes amarelos, no início e na conversa.

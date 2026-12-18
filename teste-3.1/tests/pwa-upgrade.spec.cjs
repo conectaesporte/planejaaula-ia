@@ -1232,3 +1232,50 @@ test('RedeProf keeps the current page until the user presses Update', async ({ b
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('Pipa answers routine and agenda directly, uses follow-ups, and does not duplicate actions', async ({ browser }) => {
+  const { server, base } = await serveBeta();
+  const context = await browser.newContext({ viewport: { width: 390, height: 780 }, serviceWorkers: 'block' });
+  try {
+    const page = await context.newPage();
+    await page.goto(base);
+    await page.evaluate(() => {
+      const hoje=new Date(), amanha=new Date(hoje);
+      amanha.setDate(amanha.getDate()+1);
+      agenda=[
+        {id:'qa-hoje',data:dataLocal(hoje),hora:'08:00',assunto:'Futsal de teste',turmaNome:'2º A',estado:'Planejada'},
+        {id:'qa-amanha',data:dataLocal(amanha),hora:'10:00',assunto:'Vôlei de teste',turmaNome:'2º B',estado:'Planejada'},
+        {id:'qa-cancelada',data:dataLocal(amanha),hora:'14:00',assunto:'Cancelada fictícia',estado:'Cancelada'}
+      ];
+      persistirBiblioteca([{id:'qa-material',dados:{modo:'plano',conteudo:'Futsal',disciplina:'Educação Física'},html:'<p>Plano fictício</p>'}]);
+    });
+    await page.getByRole('button',{name:'Converse com a Pipa'}).click();
+    const pipa=page.locator('#assistenteProfessor');
+    const log=pipa.locator('#assistenteConversa');
+    const input=pipa.locator('#assistenteMensagem');
+    const send=async(texto)=>{await input.fill(texto);await pipa.getByRole('button',{name:'Enviar mensagem',exact:true}).click();};
+    await pipa.locator('#pipaSugestoes').getByRole('button',{name:'Minha rotina de hoje'}).click();
+    const ultima=()=>log.locator('li.pa-chat-assistant').last();
+    await expect(ultima()).toContainText('Futsal de teste');
+    await expect(ultima()).not.toContainText('Confirme para continuar');
+    await expect(pipa.locator('#pipaSugestoes button')).toHaveCount(0);
+    await send('oq tenho hj?');
+    await expect(ultima()).toContainText('08:00 · Futsal de teste');
+    await send('e amanhã?');
+    await expect(ultima()).toContainText('10:00 · Vôlei de teste');
+    await expect(ultima()).not.toContainText('Cancelada fictícia');
+    await send('me mostre o material de futsal');
+    await expect(ultima()).toContainText('Encontrei um material');
+    await send('Não agende uma aula');
+    await expect(ultima()).toContainText('Não vou iniciar essa ação');
+    expect(await page.evaluate(()=>agenda.length)).toBe(3);
+    await send('Agende uma aula de Dança amanhã às 8h');
+    await expect(ultima()).toContainText(/turma/i);
+    expect(await page.evaluate(()=>agenda.length)).toBe(3);
+    await send('Cancelar');
+    await expect(ultima()).toContainText('não salvei nenhuma aula');
+    expect(await page.evaluate(()=>agenda.length)).toBe(3);
+  } finally {
+    await context.close();await new Promise(resolve=>server.close(resolve));
+  }
+});
