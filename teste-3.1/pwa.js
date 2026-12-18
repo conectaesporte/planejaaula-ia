@@ -7,8 +7,8 @@
     status.id='paConnectionStatus';
     status.setAttribute('role','status');
     status.setAttribute('aria-live','polite');
-    status.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:1000;max-width:90vw;padding:8px 14px;border-radius:12px;background:#78350f;color:#fff;font:600 13px system-ui;text-align:center;pointer-events:none';
-    document.body.append(status);
+    status.style.cssText='width:100%;max-width:900px;margin:0 auto 12px;padding:10px;border-radius:12px;background:#78350f;color:#fff;font:600 13px system-ui;text-align:center;overflow-wrap:anywhere';
+    document.getElementById('paMain').prepend(status);
     const refresh=()=>{status.hidden=navigator.onLine;status.textContent=navigator.onLine?'':'Sem conexão — recursos online podem estar indisponíveis.'};
     window.addEventListener('online',refresh);
     window.addEventListener('offline',refresh);

@@ -24,3 +24,27 @@ test('create-only account isolation',async()=>{
  await assertFails(setDoc(doc(alice,'users/alice/unknown/m1'),record()));
  }finally{await env.cleanup();}
 });
+
+test('discovery preferences remain owner-only and validate both creates and updates',async()=>{
+ const env=await initializeTestEnvironment({projectId:'demo-planejaaula',firestore:{host:'127.0.0.1',port:8080,rules:readFileSync(new URL('./firestore.rules',import.meta.url),'utf8')}});
+ try{
+  const alice=env.authenticatedContext('audit-alice').firestore(),bob=env.authenticatedContext('audit-bob').firestore(),guest=env.unauthenticatedContext().firestore(),path='users/audit-alice/discovery/preferences';
+  const record=(extra={})=>({schemaVersion:1,favorites:['demo'],region:'Ceará',interests:['cursos'],updatedAt:serverTimestamp(),...extra});
+  await assertFails(setDoc(doc(bob,path),record()));
+  await assertFails(setDoc(doc(guest,path),record()));
+  await assertFails(setDoc(doc(alice,path),record({region:'inválida'})));
+  await assertSucceeds(setDoc(doc(alice,path),record()));
+  await assertSucceeds(getDoc(doc(alice,path)));
+  await assertFails(getDoc(doc(bob,path)));
+  await assertFails(getDoc(doc(guest,path)));
+  await assertFails(setDoc(doc(bob,path),record({region:'Brasil'})));
+  await assertFails(setDoc(doc(alice,path),record({role:'admin'})));
+  await assertFails(setDoc(doc(alice,path),record({favorites:Array(101).fill('demo')})));
+  await assertFails(setDoc(doc(alice,path),record({interests:['não permitido']})));
+  await assertFails(setDoc(doc(alice,path),record({updatedAt:new Date(0)})));
+  await assertSucceeds(setDoc(doc(alice,path),record({region:'Brasil'})));
+  await assertFails(getDocs(collection(alice,'users/audit-alice/discovery')));
+  await assertFails(deleteDoc(doc(bob,path)));
+  await assertSucceeds(deleteDoc(doc(alice,path)));
+ }finally{await env.cleanup();}
+});

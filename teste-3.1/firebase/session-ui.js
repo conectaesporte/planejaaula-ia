@@ -11,7 +11,7 @@ export function mountSessionDialog(trigger){
  if(!trigger||trigger.dataset.sessionMounted)return;
  trigger.dataset.sessionMounted='true';
  const dialog=document.createElement('dialog');
- dialog.innerHTML='<header class="pa-account-heading"><div><span class="pa-account-beta">Beta</span><h2 id="paSessionTitle">Conta Google</h2></div><button type="button" data-close autofocus aria-label="Fechar janela da conta">×</button></header><div class="pa-account-summary"><p role="status" aria-live="polite" data-status></p><p data-profile></p><div class="pa-account-actions"><button type="button" class="primary" data-login aria-describedby="paAccountAccessHelp" disabled>Entrar com Google</button><button type="button" class="secondary" data-retry hidden>Tentar novamente</button><button type="button" class="secondary" data-logout hidden>Sair da conta</button><button type="button" class="secondary" data-open-backup hidden>Backup e sincronização</button></div><p id="paAccountAccessHelp" data-access-help></p><p class="pa-account-local">Os materiais da biblioteca geral ficam neste dispositivo e podem ser acessados neste navegador, mesmo sem entrar.</p></div>';
+ dialog.innerHTML='<header class="pa-account-heading"><div><span class="pa-account-beta">Beta</span><h2 id="paSessionTitle">Conta Google</h2></div><button type="button" data-close autofocus aria-label="Fechar janela da conta">×</button></header><div class="pa-account-summary"><p role="status" aria-live="polite" data-status></p><p data-profile></p><div class="pa-account-actions"><button type="button" class="primary" data-login aria-describedby="paAccountAccessHelp" disabled>Entrar com Google</button><button type="button" class="secondary" data-retry hidden>Tentar novamente</button><button type="button" class="secondary" data-logout hidden>Sair da conta</button><button type="button" class="secondary" data-open-backup hidden>Backup e sincronização</button></div><p id="paAccountAccessHelp" data-access-help></p><p class="pa-account-local">A biblioteca geral, a agenda, as turmas e o perfil legado são compartilhados neste navegador, mesmo sem entrar. Use um perfil de navegador exclusivo se o dispositivo for compartilhado. As cópias individuais e a memória da Pipa ficam separadas por conta neste dispositivo.</p></div>';
  dialog.setAttribute('aria-labelledby','paSessionTitle');
  dialog.classList.add('pa-account-hub');
  const style=document.createElement('style');
@@ -164,7 +164,7 @@ export function mountSessionDialog(trigger){
   catch{if(privateSession===session)privateStatus.textContent='Não foi possível salvar. Verifique a sessão ou conflito de versões.';}
   finally{if(privateSession===session){privateText.contentEditable='true';privateSave.disabled=false;}}
  };
- let api,user=null,busy=false,loading=false,account=null,sessionReady=false,authFailed=false;
+ let api,user=null,busy=false,loading=false,account=null,sessionReady=false,authFailed=false,authEpoch=0,unsubscribeAuth;
  function refreshMaterialSelect(){
   const select=find('material-select');select.replaceChildren(new Option('Selecione um material',''));find('copy-selected').disabled=true;
   if(!account)return;
@@ -495,7 +495,8 @@ export function mountSessionDialog(trigger){
   }catch{find('sync-counts').replaceChildren();find('sync-pending').textContent='Não foi possível consultar os dados locais.';}
  }
  find('sync-refresh').onclick=renderSync;
- for (const event of ['online', 'offline']) window.addEventListener(event, () => { if(dialog.open||backupDialog.open) render(); });
+ window.addEventListener('online',()=>{if(authFailed&&!loading)open(false);else render();});
+ window.addEventListener('offline',render);
  const homeAccount = document.getElementById('paHomeAccount');
  homeAccount?.addEventListener('click', () => open());
  function renderHomeAccount() {
@@ -533,9 +534,16 @@ export function mountSessionDialog(trigger){
   if(loading)return;
   loading=true;authFailed=false;accountStatus.textContent='Preparando autenticação…';render();
   try{
+   const epoch=++authEpoch;
    api=await prepareAuth({enabled:true});
-   api.subscribe(value=>{sessionReady=true;changeUser(value);accountStatus.textContent=user?'Conta conectada.':'Nenhuma conta conectada.';render();},()=>{sessionReady=false;authFailed=true;changeUser(null);accountStatus.textContent='Não foi possível verificar a sessão. Acesso individual encerrado.';render();});
-  }catch{authFailed=true;accountStatus.textContent='A conexão com o Google está indisponível.';}
+   const subscription=api.subscribe(value=>{if(epoch!==authEpoch)return;sessionReady=true;authFailed=false;changeUser(value);accountStatus.textContent=user?'Conta conectada.':'Nenhuma conta conectada.';render();},()=>{
+    if(epoch!==authEpoch)return;
+    authEpoch++;unsubscribeAuth?.();unsubscribeAuth=undefined;api=undefined;sessionReady=false;authFailed=true;changeUser(null);
+    accountStatus.textContent='Não foi possível verificar a sessão. Acesso individual encerrado.';render();
+   });
+   if(epoch===authEpoch)unsubscribeAuth=typeof subscription==='function'?subscription:undefined;
+   else if(typeof subscription==='function')subscription();
+  }catch{authEpoch++;unsubscribeAuth?.();unsubscribeAuth=undefined;api=undefined;sessionReady=false;authFailed=true;accountStatus.textContent='A conexão com o Google está indisponível.';}
   finally{loading=false;render();}
  }
  async function action(fn){

@@ -1,6 +1,13 @@
 name: Beta Firestore security
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'teste-3.1/firebase/firestore.rules'
+      - 'teste-3.1/firebase/firestore.rules.test.mjs'
+      - 'teste-3.1/firebase/package.json'
+      - 'teste-3.1/firebase/emulator.json'
+      - '.github/workflows/beta-firestore-tests.yml'
   pull_request:
     paths:
       - 'teste-3.1/firebase/**'

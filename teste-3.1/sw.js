@@ -1,7 +1,7 @@
 // Versioned, public static assets only. Never cache account or API responses.
 const PREFIX='planejaaula-beta31-offline-';
-const CACHE=PREFIX+'build-4.7.2';
-const FILES=['./index.html','./offline.html','./oportunidades.json','./modules/descobrir.js?v=3.4.42','./direitos-autorais.html','./styles/descobrir.css','./manifest.webmanifest?v=4.6.6','./redeprof-192.png?v=4.6.6','./pipa-assistente-v2.webp','./redeprof-512.png?v=4.6.6','./pwa.js?v=4.7.2','./styles/banco-questoes.css','./styles/design-premium.css?v=3.4.50','./styles/pwa.css?v=3.4.26','./modules/bncc-filtro.js','./modules/pipa-dialogo.js?v=4.7.0','./modules/pipa-memoria.js?v=4.7.1','./modules/questoes-db.js','./modules/questoes-ia.js','./modules/questoes-importacao.js','./modules/questoes-ui.js','./modules/busca-geral.js','./modules/seletor.js','./modules/backup.js','./bncc-curricular-extraida.json','./bncc-educacao-fisica.json','./firebase/session-ui.js?v=3.4.32','./firebase/auth.js','./firebase/config.js','./firebase/account-storage.js','./firebase/legacy-import.js','./firebase/legacy-import-extra.js','./firebase/offline-queue.js','./firebase/cloud-storage.js','./firebase/conflicts.js','./firebase/usage-budget.js','./firebase/sync-coordinator.js'];
+const CACHE=PREFIX+'build-4.7.3';
+const FILES=['./index.html','./offline.html','./oportunidades.json','./modules/descobrir.js?v=3.4.42','./direitos-autorais.html','./styles/descobrir.css','./manifest.webmanifest?v=4.6.6','./redeprof-192.png?v=4.6.6','./pipa-assistente-v2.webp','./redeprof-512.png?v=4.6.6','./pwa.js?v=4.7.3','./styles/banco-questoes.css','./styles/design-premium.css?v=3.4.50','./styles/pwa.css?v=3.4.26','./modules/bncc-filtro.js','./modules/pipa-dialogo.js?v=4.7.0','./modules/pipa-memoria.js?v=4.7.1','./modules/questoes-db.js','./modules/questoes-ia.js','./modules/questoes-importacao.js','./modules/questoes-ui.js','./modules/busca-geral.js','./modules/seletor.js','./modules/backup.js','./bncc-curricular-extraida.json','./bncc-educacao-fisica.json','./firebase/session-ui.js?v=4.7.3','./firebase/auth.js','./firebase/config.js','./firebase/account-storage.js','./firebase/legacy-import.js','./firebase/legacy-import-extra.js','./firebase/offline-queue.js','./firebase/cloud-storage.js','./firebase/conflicts.js','./firebase/usage-budget.js','./firebase/sync-coordinator.js'];
 const url=p=>new URL(p,self.registration.scope).href;
 const allowed=new Set(FILES.map(url));
 self.addEventListener('install',e=>e.waitUntil((async()=>{
@@ -21,7 +21,9 @@ self.addEventListener('fetch',e=>{
  const u=new URL(req.url);
  if(u.origin!==self.location.origin)return;
  if(req.mode==='navigate'&&(u.pathname===new URL(self.registration.scope).pathname||u.pathname===new URL(url('./index.html')).pathname)){
-  e.respondWith((async()=>{const c=await caches.open(CACHE);try{const response=await fetch(req,{cache:'no-cache'});if(response.ok)return response;}catch{}return await c.match(url('./index.html'))||await c.match(url('./offline.html'))||Response.error();})());return;
+  // Serve the shell from the active worker's own build. A fresh network shell
+  // may belong to the waiting worker and request incompatible modules.
+  e.respondWith((async()=>{const c=await caches.open(CACHE),shell=await c.match(url('./index.html'));if(shell)return shell;try{const response=await fetch(req,{cache:'no-cache'});if(response.ok)return response;}catch{}return await c.match(url('./offline.html'))||Response.error();})());return;
  }
  if(u.pathname===new URL(url('./oportunidades.json')).pathname){
   e.respondWith((async()=>{

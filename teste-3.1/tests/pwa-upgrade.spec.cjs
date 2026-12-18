@@ -1262,6 +1262,9 @@ test('RedeProf keeps the current page until the user presses Update', async ({ b
     const a=await aviso.boundingBox(),h=await header.boundingBox();
     expect(a.y+a.height).toBeLessThanOrEqual(h.y);
     await expect(page.locator('.version')).toContainText(oldLabel);
+    const second=await context.newPage();await second.goto(base);
+    await expect(second.locator('.version')).toContainText(oldLabel);
+    await second.close();
     await update.click();
     await expect(page.locator('.version')).toContainText(currentLabel);
   } finally {
@@ -1417,4 +1420,106 @@ test('Pipa aprende hábitos confirmados com opt-in, por turma, e permite esquece
     expect(await page.evaluate(()=>memoriaPipa().eventos.length)).toBe(0);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
+
+test('Preventive audit: stale tabs cannot overwrite pedagogical records',async({browser})=>{
+ const {server,base}=await serveBeta();
+ const context=await browser.newContext({serviceWorkers:'block'});
+ try{
+  const a=await context.newPage(),b=await context.newPage();
+  await a.goto(base);await b.goto(base);
+  const save=page=>page.evaluate(id=>{
+   const t={id:'turma-'+id,serie:'2º ano - Ensino Médio',letra:id,disciplina:'Educação Física',turno:'Manhã',escola:'Escola fictícia'};
+   const m={id:'plano-'+id,dados:{modo:'plano',conteudo:'Futsal',serie:t.serie,disciplina:t.disciplina,turmaVinculo:t.id},html:'<p>Material fictício</p>'};
+   const x={id:'agenda-'+id,data:dataLocal(new Date()),hora:'08:00',assunto:'Aula fictícia',estado:'Planejada',turma:t.id,turmaNome:turmaNome(t),material:m.id};
+   return [persistirTurmas([...turmas,t]),persistirBiblioteca([...biblioteca,m]),calPersistir([...agenda,x])];
+  },page===a?'A':'B');
+  expect(await save(a)).toEqual([true,true,true]);
+  expect(await save(b)).toEqual([false,false,false]);
+  await expect(b.locator('#paDataConflict')).toContainText('salvamento foi bloqueado');
+  await b.reload();
+  expect(await save(b)).toEqual([true,true,true]);
+  await a.reload();
+  const records=await a.evaluate(()=>({turmas:turmas.map(t=>t.id),materiais:biblioteca.map(m=>m.id),agenda:agenda.map(x=>[x.id,x.turma,x.material])}));
+  expect(records).toEqual({turmas:['turma-A','turma-B'],materiais:['plano-A','plano-B'],agenda:[['agenda-A','turma-A','plano-A'],['agenda-B','turma-B','plano-B']]});
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
+
+test('Preventive audit: session recovery after observer error and reconnection',async({browser})=>{
+ // Controlled adapter: verifies application recovery, not real Google authentication.
+ const auth=`let subscribers=0;
+ export async function prepareAuth(){return {subscribe(onUser,onError){
+  subscribers++;window.qaAuthSubscriptions=subscribers;
+  const fail=()=>onError(new Error('simulated error'));
+  window.addEventListener('qa-auth-error',fail);
+  onUser({uid:'qa-session',displayName:'Professor fictício'});
+  return ()=>window.removeEventListener('qa-auth-error',fail);
+ },synchronizationEnabled(){return false;}};}`;
+ const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
+ const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:780}});
+ try{
+  const page=await context.newPage();await page.goto(base);
+  const account=page.locator('#paHomeAccount');
+  await expect(account).toContainText('Professor fictício');
+  await page.reload();
+  await expect(account).toContainText('Google conectado');
+  await page.evaluate(()=>window.dispatchEvent(new Event('qa-auth-error')));
+  await expect(account).toContainText('Conexão indisponível');
+  expect(await page.evaluate(()=>baseRascunho)).toBe('planejaaula-rascunho-v1:visitante');
+  await account.click();
+  const dialog=page.getByRole('dialog',{name:'Conta Google'});
+  await expect(dialog).toContainText('agenda, as turmas e o perfil legado são compartilhados');
+  await dialog.getByRole('button',{name:'Tentar novamente'}).click();
+  await expect(dialog).toContainText('Conta conectada');
+  expect(await page.evaluate(()=>window.qaAuthSubscriptions)).toBe(2);
+  await dialog.getByRole('button',{name:'Fechar janela da conta'}).click();
+  await context.setOffline(true);
+  await page.evaluate(()=>window.dispatchEvent(new Event('qa-auth-error')));
+  await expect(account).toContainText('Conexão indisponível');
+  await context.setOffline(false);
+  await expect(account).toContainText('Google conectado');
+  expect(await page.evaluate(()=>window.qaAuthSubscriptions)).toBe(3);
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
+
+test('Preventive audit: offline local planning, agenda linkage and mobile layout',async({browser})=>{
+ const auth=`export async function prepareAuth(){return {subscribe(listener){listener(null);},synchronizationEnabled(){return false;}};}`;
+ const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
+ const context=await browser.newContext({viewport:{width:390,height:844}});
+ try{
+  const page=await context.newPage();await page.goto(base);
+  await page.waitForFunction(()=>navigator.serviceWorker.controller);
+  await page.evaluate(()=>{
+   const t={id:'qa-offline-turma',serie:'2º ano - Ensino Médio',letra:'G',disciplina:'Educação Física',turno:'Manhã',escola:'Escola fictícia'};
+   if(!persistirTurmas([t])||!persistirBiblioteca([{id:'qa-offline-plano',dados:{modo:'plano',conteudo:'Futsal offline',serie:t.serie,disciplina:t.disciplina,turmaVinculo:t.id},html:'<p>Plano fictício</p>'}]))throw Error('Fixture');
+   PipaMemoria.ativar(localStorage,baseRascunho,true);
+  });
+  await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});
+  await expect(page.locator('#paConnectionStatus')).toBeVisible();
+  await expect(page.locator('#paConnectionStatus')).toHaveCSS('position','static');
+  expect(await page.evaluate(()=>memoriaPipa().ativo)).toBe(true);
+  // Link a real saved plan to its class using the existing assistant workflow.
+  await page.evaluate(()=>agendarMaterialAssistente(biblioteca.find(m=>m.id==='qa-offline-plano')));
+  await expect(page.locator('#calendario')).toBeVisible();
+  await expect(page.locator('#calTurma')).toHaveValue('qa-offline-turma');
+  await expect(page.locator('#calMaterial')).toHaveValue('qa-offline-plano');
+  await expect(page.locator('#calAssunto')).toHaveValue('Futsal offline');
+  await page.locator('#calForm').locator('button[type=submit]').click();
+  await expect(page.locator('#calStatus')).toContainText('Aula salva');
+  await page.reload({waitUntil:'domcontentloaded'});
+  const linked=await page.evaluate(()=>agenda.map(a=>[a.turma,a.material,a.assunto]));
+  expect(linked).toEqual([['qa-offline-turma','qa-offline-plano','Futsal offline']]);
+  await page.getByRole('button',{name:'Converse com a Pipa'}).click();
+  await page.locator('#assistenteMensagem').fill('Agenda de hoje');
+  await page.getByRole('button',{name:'Enviar mensagem',exact:true}).click();
+  await expect(page.locator('#assistenteConversa li.pa-chat-assistant').last()).toContainText('Futsal offline');
+  for(const viewport of [{width:320,height:568},{width:390,height:844},{width:768,height:1024}]){
+   await page.setViewportSize(viewport);
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+   await expect(page.locator('#assistenteMensagem')).toBeVisible();
+  }
+  const keys=await page.evaluate(async()=>{const name=(await caches.keys()).find(k=>k.startsWith('planejaaula-beta31-offline-build-'));return (await (await caches.open(name)).keys()).map(r=>r.url);});
+  expect(keys.every(url=>url.startsWith(base))).toBe(true);
+  expect(keys.some(url=>/token|firebaseio|googleapis|identitytoolkit/.test(url))).toBe(false);
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });

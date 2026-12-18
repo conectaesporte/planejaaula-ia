@@ -1,5 +1,12 @@
 # Histórico da Beta
 
+## 4.7.3 — Auditoria preventiva
+
+- Bloqueia salvamentos de lista desatualizada em agenda, turmas e biblioteca, preservando registros de outra aba.
+- Recupera a autenticação após falha da observação da sessão e tenta novamente ao reconectar. Informa quais registros legados são compartilhados no navegador.
+- Mantém a interface e seus recursos da mesma versão enquanto uma atualização aguarda ativação; o aviso offline não sobrepõe o cabeçalho.
+- Protege as ações do histórico da Pipa contra mudança de conta e inclui testes de memória no CI. Amplia a cobertura de segurança do Firestore no emulador, sem publicar regras.
+
 ## 4.7.2 — Estabilização
 
 - Corrige a ordem de inicialização do painel de ambiente e mantém a navegação acessível nas centrais Gestão e IA.
