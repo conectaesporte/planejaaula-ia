@@ -8,6 +8,7 @@ let acervo=[],sessaoBusca=0,buscaParcial=false,carregando=false;
 function indexar(registro,colecao,conta){
  const dados=colecao==='questions'?registro:registro?.dados;
  if(!dados||registro.id==null)return;
+ if(colecao==='materials'&&acervo.some(x=>x.colecao===colecao&&String(x.id)===String(registro.id)))return;
  const categoria=colecao==='questions'?'questao':dados.modo==='plano'||dados.modo==='avaliacao'?dados.modo:'material';
  const titulo=String(categoria==='questao'?dados.enunciado||'Questão sem enunciado':
   registro.tituloIndividual||dados.conteudo||registro.titulo||'Material sem título');

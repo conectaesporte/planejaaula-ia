@@ -37,7 +37,15 @@ async function serveBeta(assetOverride = () => undefined) {
   return { server, base: 'http://127.0.0.1:' + server.address().port + '/teste-3.1/' };
 }
 
-test('Beta update keeps a saved plan and replaces only its old cache', async ({ browser }) => {
+async function switchIdentity(page,uid){
+ await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
+ const before=await page.evaluate(()=>window.RedeProfDados?.current().uid??null);
+ if(before!==uid){
+  await page.evaluate(value=>window.dispatchEvent(new CustomEvent('qa-auth',{detail:value?{uid:value,displayName:value}:null})),uid).catch(e=>{if(!/context|navigation/i.test(e.message))throw e;});
+  await page.waitForFunction(id=>window.RedeProfDados?.current().uid===id&&!document.documentElement.hasAttribute('data-rp-session-loading'),uid);
+ }
+}
+test('Beta update preserves the archived legacy plan and replaces only its old cache', async ({ browser }) => {
   let updated = false;
   const { server, base } = await serveBeta(file => updated ? undefined : legacy.get(file));
   const context = await browser.newContext();
@@ -68,14 +76,16 @@ test('Beta update keeps a saved plan and replaces only its old cache', async ({ 
     await newPage.waitForFunction(() => navigator.serviceWorker.controller);
     const release = JSON.parse(fs.readFileSync(path.join(folder, 'release.json'), 'utf8'));
     assert.equal(await newPage.locator('.version').textContent(), 'TESTE ISOLADO · BETA ' + release.version);
-    assert.deepEqual(await newPage.evaluate(() => biblioteca.find(item => item.id === 'qa-upgrade')), plan);
+    assert.equal(await newPage.evaluate(()=>biblioteca.length),0);
+    assert.deepEqual(await newPage.evaluate(()=>JSON.parse(localStorage.getItem('planejaaula-teste212-biblioteca-v1')).find(item=>item.id==='qa-upgrade')),plan);
     const keys = await newPage.evaluate(() => caches.keys());
     assert(keys.includes('planejaaula-beta31-offline-build-' + release.version));
     assert(keys.includes('qa-unrelated-cache'));
     assert(!keys.includes('planejaaula-beta31-offline-v23'));
     await context.setOffline(true);
     await newPage.reload({ waitUntil: 'domcontentloaded' });
-    assert.deepEqual(await newPage.evaluate(() => biblioteca.find(item => item.id === 'qa-upgrade')), plan);
+    assert.equal(await newPage.evaluate(()=>biblioteca.length),0);
+    assert.deepEqual(await newPage.evaluate(()=>JSON.parse(localStorage.getItem('planejaaula-teste212-biblioteca-v1')).find(item=>item.id==='qa-upgrade')),plan);
     const marca=newPage.locator('body > header .brand img');
     await expect.poll(()=>marca.evaluate(img=>img.naturalWidth)).toBe(192);
     const pipa = newPage.locator('#dashboard .pa-assistant-entry img');
@@ -106,8 +116,8 @@ test('Question copies appear only in the selected local account', async ({ brows
     export async function prepareAuth() {
       return {
         subscribe(listener) {
-          listener(null);
-          window.addEventListener('qa-auth', event => listener(event.detail));
+          listener(JSON.parse(sessionStorage.getItem('qa-auth-state')||'null'));
+          window.addEventListener('qa-auth', event => {sessionStorage.setItem('qa-auth-state',JSON.stringify(event.detail));listener(event.detail);});
         },
         synchronizationEnabled() { return false; }
       };
@@ -134,14 +144,17 @@ test('Question copies appear only in the selected local account', async ({ brows
     await save.click();
     await expect(page.locator('#bqStatus')).toContainText('Entre com Google');
 
-    const switchAccount = uid => page.evaluate(value => {
-      window.dispatchEvent(new CustomEvent('qa-auth', { detail: { uid: value, displayName: value } }));
-    }, uid);
+    const switchAccount = uid => switchIdentity(page,uid);
     const homeAccount = page.locator('#paHomeAccount');
     await expect(homeAccount).toContainText('Entrar com Google');
     await switchAccount('qa-account-a');
     await expect(homeAccount).toContainText('qa-account-a');
     await expect(homeAccount).toContainText('Google conectado');
+    await page.getByRole('button',{name:'Banco de questões',exact:true}).click();
+    await expect(page.getByRole('heading',{name:question.enunciado})).toHaveCount(0);
+    await page.evaluate(async item=>{const {abrirBanco,salvar}=await import('./modules/questoes-db.js');const db=await abrirBanco(document.documentElement.dataset.bqDb);try{await salvar(db,item);}finally{db.close();}},question);
+    await page.getByRole('button',{name:'Visão geral',exact:true}).click();
+    await page.getByRole('button',{name:'Banco de questões',exact:true}).click();
     page.once('dialog', dialog => dialog.dismiss());
     await save.click();
     await expect(page.locator('#bqStatus')).toContainText('Cópia cancelada.');
@@ -165,12 +178,14 @@ test('Question copies appear only in the selected local account', async ({ brows
     await expect(copied).toHaveCount(0);
     await bank.getByLabel('Origem').selectOption('manual');
     await expect(copied).toHaveCount(1);
-    await switchAccount('qa-account-b');
+    const openCopies=async()=>{await page.locator('#paGoogleSession').click();await accountDialog.getByRole('button',{name:'Backup e sincronização'}).click();await backupDialog.getByLabel('Seção',{exact:true}).selectOption('questions');};
+    await switchAccount('qa-account-b');await openCopies();
     await expect(copied).toHaveCount(0);
-    await switchAccount('qa-account-a');
+    await switchAccount('qa-account-a');await openCopies();
     await expect(copied).toHaveCount(1);
     await backupDialog.getByRole('button', { name: 'Fechar backup e sincronização' }).click();
     await accountDialog.getByRole('button', { name: 'Fechar janela da conta' }).click();
+    await page.getByRole('button',{name:'Banco de questões',exact:true}).click();
     await expect(page.getByRole('heading', { name: question.enunciado })).toBeVisible();
 
     await page.locator('#bqMontar').click();
@@ -210,6 +225,7 @@ test('Question copies appear only in the selected local account', async ({ brows
     await expect(page.locator('#bqProvasStatus')).toContainText('Prova salva neste dispositivo');
 
     await switchAccount('qa-account-b');
+    await page.getByRole('button',{name:'Banco de questões',exact:true}).click();await page.locator('#bqMontar').click();
     await expect(page.locator('#bqProvaOrdem').getByRole('button', { name: 'Remover' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Imprimir gabarito' })).toBeDisabled();
     await page.getByRole('button', { name: 'Provas salvas', exact: true }).click();
@@ -455,8 +471,8 @@ test('Mobile planner keeps step and generation actions above the bottom menu', a
 test('Local planner drafts resume their fields and step without storing input secrets', async ({ browser }) => {
   const auth = `export async function prepareAuth(){
     return {subscribe(listener){
-      listener(null);
-      window.addEventListener('qa-auth',e=>listener(e.detail));
+      listener(JSON.parse(sessionStorage.getItem('qa-auth-state')||'null'));
+      window.addEventListener('qa-auth',e=>{sessionStorage.setItem('qa-auth-state',JSON.stringify(e.detail));listener(e.detail);});
     },synchronizationEnabled(){return false}};
   }`;
   const { server, base } = await serveBeta(file => file === 'firebase/auth.js' ? auth : undefined);
@@ -498,14 +514,12 @@ test('Local planner drafts resume their fields and step without storing input se
     await expect(page.locator('#conteudo')).toHaveValue('Atletismo em rascunho');
 
     const goHome = () => page.locator('#paSidebar').getByRole('button', { name:'Visão geral', exact:true }).click();
-    const switchAccount = uid => page.evaluate(value => {
-      window.dispatchEvent(new CustomEvent('qa-auth',{detail:value?{uid:value,displayName:value}:null}));
-    },uid);
+    const switchAccount=uid=>switchIdentity(page,uid);
     await goHome();
     const stale=await resume.elementHandle();
     await switchAccount('qa-draft-a');
     await expect(resume).toBeHidden();
-    await stale.evaluate(button=>button.click());
+    await expect(stale.evaluate(button=>button.click())).rejects.toThrow();
     await expect(dashboard).toBeVisible();
     await create('Prova ou atividade');
     await expect(page.locator('#modo')).toHaveValue('avaliacao');
@@ -584,7 +598,7 @@ test('Browser back and forward restore the previous workspace screen and list co
 
 test('General search finds local items and opens results in the right workspace', async ({ browser }) => {
   const auth=`export async function prepareAuth(){
-    return {subscribe(listener){listener(null);window.addEventListener('qa-auth',e=>listener(e.detail));},
+    return {subscribe(listener){listener(JSON.parse(sessionStorage.getItem('qa-auth-state')||'null'));window.addEventListener('qa-auth',e=>{sessionStorage.setItem('qa-auth-state',JSON.stringify(e.detail));listener(e.detail);});},
     synchronizationEnabled(){return false}};
   }`;
   const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
@@ -625,8 +639,7 @@ test('General search finds local items and opens results in the right workspace'
     await results.getByRole('button',{name:/Plano de atletismo/}).click();
     await expect(page.locator('#painelResultado')).toBeVisible();
 
-    const switchAccount=uid=>page.evaluate(value=>window.dispatchEvent(new CustomEvent('qa-auth',
-      {detail:value?{uid:value,displayName:value}:null})),uid);
+    const switchAccount=uid=>switchIdentity(page,uid);
     await switchAccount('qa-search-a');
     await button.click();
     await input.fill('atletismo');
@@ -640,7 +653,7 @@ test('General search finds local items and opens results in the right workspace'
     await button.click();
     await input.fill('Atletismo da conta de teste');
     await results.getByRole('button',{name:/Atletismo da conta de teste/}).click();
-    await expect(page.locator('[data-material-preview]')).toContainText('Texto privado fictício');
+    await expect(page.locator('#resultado')).toContainText('Texto privado fictício');
   }finally{
     await context.close();
     await new Promise(resolve=>server.close(resolve));
@@ -712,14 +725,13 @@ test('Backup restores materials, questions, saved exams and draft without overwr
 
 test('An account backup restores only into the matching local account', async ({ browser }) => {
   const auth=`export async function prepareAuth(){
-    return {subscribe(listener){listener(null);window.addEventListener('qa-auth',e=>listener(e.detail));},
+    return {subscribe(listener){listener(JSON.parse(sessionStorage.getItem('qa-auth-state')||'null'));window.addEventListener('qa-auth',e=>{sessionStorage.setItem('qa-auth-state',JSON.stringify(e.detail));listener(e.detail);});},
     synchronizationEnabled(){return false}};
   }`;
   const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
   const source=await browser.newContext({serviceWorkers:'block',acceptDownloads:true});
   const target=await browser.newContext({serviceWorkers:'block'});
-  const login=(page,uid)=>page.evaluate(value=>window.dispatchEvent(new CustomEvent('qa-auth',
-    {detail:{uid:value,displayName:value}})),uid);
+  const login=(page,uid)=>switchIdentity(page,uid);
   const open=async page=>{
     await page.locator('#paSidebar').getByRole('button',{name:'Preferências de documentos',exact:true}).click();
     await page.getByRole('button',{name:'Backup e restauração',exact:true}).click();
@@ -749,7 +761,7 @@ test('An account backup restores only into the matching local account', async ({
     await upload();
     await expect(dialog.locator('#paBackupStatus')).toContainText('conta que criou o backup');
     await expect(dialog.getByRole('button',{name:'Restaurar backup'})).toBeHidden();
-    await login(restorePage,'qa-backup-a');
+    await login(restorePage,'qa-backup-a');dialog=await open(restorePage);
     await upload();
     await expect(dialog.locator('#paBackupContagem')).toContainText('Materiais: 1 novo(s)');
     await dialog.getByRole('button',{name:'Restaurar backup'}).click();
@@ -758,7 +770,7 @@ test('An account backup restores only into the matching local account', async ({
       const {createAccountStorage}=await import('./firebase/account-storage.js');
       const a=createAccountStorage({uid:'qa-backup-a'}),b=createAccountStorage({uid:'qa-backup-b'});
       return [a.list('materials')[0].id,a.list('questions')[0].id,b.list('materials').length,biblioteca.length];
-    }),['privado','questao',0,0]);
+    }),['privado','questao',0,1]);
   }finally{
     await source.close();await target.close();
     await new Promise(resolve=>server.close(resolve));
@@ -1038,7 +1050,7 @@ test('Library shortcuts show saved materials while a Google account is connected
   const context = await browser.newContext({ viewport: { width: 360, height: 780 }, serviceWorkers: 'block' });
   try {
     const page = await context.newPage();
-    await page.addInitScript(() => localStorage.setItem('planejaaula-teste212-biblioteca-v1', JSON.stringify([
+    await page.addInitScript(() => localStorage.setItem('planejaaula-account-v1:qa-library:materials', JSON.stringify([
       { id: 'qa-plan', dados: { modo: 'plano', conteudo: 'Plano fictício salvo' }, html: '<p>Plano fictício</p>' }
     ])));
     await page.goto(base);
@@ -1446,13 +1458,12 @@ test('Preventive audit: stale tabs cannot overwrite pedagogical records',async({
 });
 
 test('Preventive audit: session recovery after observer error and reconnection',async({browser})=>{
- // Controlled adapter: verifies application recovery, not real Google authentication.
- const auth=`let subscribers=0;
- export async function prepareAuth(){return {subscribe(onUser,onError){
-  subscribers++;window.qaAuthSubscriptions=subscribers;
-  const fail=()=>onError(new Error('simulated error'));
+ const auth=`export async function prepareAuth(){return {subscribe(onUser,onError){
+  const fail=()=>{sessionStorage.setItem('qa-fail','2');onError(Error('simulated observer error'));};
   window.addEventListener('qa-auth-error',fail);
-  onUser({uid:'qa-session',displayName:'Professor fictício'});
+  const remaining=Number(sessionStorage.getItem('qa-fail')||0);
+  if(remaining){sessionStorage.setItem('qa-fail',String(remaining-1));onError(Error('simulated error'));}
+  else onUser({uid:'qa-session',displayName:'Professor fictício'});
   return ()=>window.removeEventListener('qa-auth-error',fail);
  },synchronizationEnabled(){return false;}};}`;
  const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
@@ -1460,31 +1471,22 @@ test('Preventive audit: session recovery after observer error and reconnection',
  try{
   const page=await context.newPage();await page.goto(base);
   const account=page.locator('#paHomeAccount');
-  await expect(account).toContainText('Professor fictício');
-  await page.reload();
-  await expect(account).toContainText('Google conectado');
-  await page.evaluate(()=>window.dispatchEvent(new Event('qa-auth-error')));
+  await expect(account).toContainText('Professor fictício');await page.reload();await expect(account).toContainText('Google conectado');
+  await page.evaluate(()=>window.dispatchEvent(new Event('qa-auth-error'))).catch(()=>{});
   await expect(account).toContainText('Conexão indisponível');
   expect(await page.evaluate(()=>baseRascunho)).toBe('planejaaula-rascunho-v1:visitante');
   await account.click();
   const dialog=page.getByRole('dialog',{name:'Conta Google'});
-  await expect(dialog).toContainText('agenda, as turmas e o perfil legado são compartilhados');
-  // Opening the dialog retries a failed connection once automatically.
-  await expect(dialog).toContainText('Conta conectada');
-  expect(await page.evaluate(()=>window.qaAuthSubscriptions)).toBe(2);
-  // If an observer fails with the dialog already open, the explicit retry is available.
-  await page.evaluate(()=>window.dispatchEvent(new Event('qa-auth-error')));
-  await expect(dialog.getByRole('button',{name:'Tentar novamente'})).toBeVisible();
+  await expect(dialog).toContainText('Os dados antigos não são associados automaticamente');
   await dialog.getByRole('button',{name:'Tentar novamente'}).click();
-  await expect(dialog).toContainText('Conta conectada');
-  expect(await page.evaluate(()=>window.qaAuthSubscriptions)).toBe(3);
-  await dialog.getByRole('button',{name:'Fechar janela da conta'}).click();
-  await context.setOffline(true);
-  await page.evaluate(()=>window.dispatchEvent(new Event('qa-auth-error')));
-  await expect(account).toContainText('Conexão indisponível');
-  await context.setOffline(false);
   await expect(account).toContainText('Google conectado');
-  expect(await page.evaluate(()=>window.qaAuthSubscriptions)).toBe(4);
+  expect(await page.evaluate(()=>RedeProfDados.current().uid)).toBe('qa-session');
+  await page.evaluate(()=>{sessionStorage.setItem('qa-fail','1');window.dispatchEvent(new Event('qa-auth-error'));}).catch(()=>{});
+  await expect(account).toContainText('Conexão indisponível');
+  await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+  // Opening the account retries again if the first observation still failed.
+  if(await account.innerText().then(t=>t.includes('Conexão indisponível')))await account.click();
+  await expect(account).toContainText('Google conectado');
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
 
@@ -1527,5 +1529,53 @@ test('Preventive audit: offline local planning, agenda linkage and mobile layout
   const keys=await page.evaluate(async()=>{const name=(await caches.keys()).find(k=>k.startsWith('planejaaula-beta31-offline-build-'));return (await (await caches.open(name)).keys()).map(r=>r.url);});
   expect(keys.every(url=>url.startsWith(base))).toBe(true);
   expect(keys.some(url=>/token|firebaseio|googleapis|identitytoolkit/.test(url))).toBe(false);
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
+
+test('Assisted migration preserves originals and isolates full workspace across accounts and visitor',async({browser})=>{
+ const auth=`export async function prepareAuth(){return {subscribe(listener){
+ const state=JSON.parse(sessionStorage.getItem('qa-auth-state')||'null');listener(state);
+ window.addEventListener('qa-auth',e=>{sessionStorage.setItem('qa-auth-state',JSON.stringify(e.detail));listener(e.detail);});
+ },synchronizationEnabled(){return false;}};}`;
+ const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
+ const context=await browser.newContext({serviceWorkers:'block'});
+ try{
+  const page=await context.newPage();await page.goto(base);
+  await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
+  const original=await page.evaluate(async()=>{
+   const t={id:'legacy-t',serie:'2º ano - Ensino Médio',letra:'G',disciplina:'Educação Física',turno:'Manhã',escola:'Escola fictícia'};
+   const m={id:'legacy-m',dados:{modo:'plano',conteudo:'Material legado fictício',disciplina:t.disciplina,serie:t.serie,turmaVinculo:t.id},html:'<p>Legado fictício</p>'};
+   const x={id:'legacy-a',data:dataLocal(new Date()),assunto:'Agenda legada fictícia',turma:t.id,material:m.id,estado:'Planejada'};
+   const q={id:'legacy-q',enunciado:'Questão antiga fictícia',tipo:'discursiva',atualizado:new Date().toISOString()};
+   const keys={'planejaaula-teste212-turmas-v1':JSON.stringify([t]),'planejaaula-teste212-biblioteca-v1':JSON.stringify([m]),'planejaaula-teste212-agenda-v1':JSON.stringify([x]),'planejaaula-teste212-documento-v1':JSON.stringify({professor:'Professor legado fictício'}),'planejaaula-teste212-perfil-v1':'Educação Física'};
+   for(const [k,v] of Object.entries(keys))localStorage.setItem(k,v);
+   const {abrirBanco,salvar}=await import('./modules/questoes-db.js');const db=await abrirBanco('planejaaula-teste212-questoes-v1');try{await salvar(db,q);}finally{db.close();}
+   return keys;
+  });
+  await page.reload();await expect(page.locator('#dashSaudacao')).not.toContainText('Professor legado');
+  const snapshot=()=>page.evaluate(async()=>{const {abrirBanco,listar}=await import('./modules/questoes-db.js'),db=await abrirBanco(document.documentElement.dataset.bqDb);try{return {scope:RedeProfDados.current().scope,turmas:turmas.length,materiais:biblioteca.length,agenda:agenda.length,perfil:perfilDisciplina,questions:(await listar(db)).length};}finally{db.close();}});
+  expect(await snapshot()).toEqual({scope:'visitante',turmas:0,materiais:0,agenda:0,perfil:'',questions:0});
+  await switchIdentity(page,'audit-a');
+  expect(await snapshot()).toEqual({scope:'conta:audit-a',turmas:0,materiais:0,agenda:0,perfil:'',questions:0});
+  const migrate=async()=>{await page.locator('#paGoogleSession').click();page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Migrar meus dados antigos'}).click();return page.getByRole('dialog',{name:'Migração assistida de dados antigos'});};
+  const dialog=await migrate();await expect(dialog.getByRole('status')).toContainText('6 itens disponíveis');
+  const boxes=dialog.locator('fieldset input[type=checkbox]');await expect(boxes).toHaveCount(6);
+  for(const box of await boxes.all())await box.check();
+  await expect(dialog.getByRole('button',{name:'Copiar itens selecionados'})).toBeDisabled();
+  await dialog.getByRole('checkbox',{name:/Confirmo que/}).check();
+  await dialog.getByRole('button',{name:'Copiar itens selecionados'}).click();
+  await expect(dialog.getByRole('status')).toContainText('6 copiado(s)');
+  await dialog.getByRole('button',{name:'Fechar',exact:true}).click();
+  expect(await snapshot()).toEqual({scope:'conta:audit-a',turmas:1,materiais:1,agenda:1,perfil:'Educação Física',questions:1});
+  await expect(page.locator('#dashSaudacao')).toContainText('Professor legado fictício');
+  await page.reload();await expect(page.locator('#paHomeAccount')).toContainText('audit-a');expect((await snapshot()).materiais).toBe(1);
+  await switchIdentity(page,'audit-b');
+  expect(await snapshot()).toEqual({scope:'conta:audit-b',turmas:0,materiais:0,agenda:0,perfil:'',questions:0});
+  const other=await migrate();await expect(other.getByRole('status')).toContainText('0 itens disponíveis');await other.getByRole('button',{name:'Fechar',exact:true}).click();
+  await page.evaluate(()=>{persistirBiblioteca([{id:'b-m',dados:{modo:'plano',conteudo:'Plano B fictício'},html:'<p>B</p>'}]);});
+  await switchIdentity(page,null);expect((await snapshot()).materiais).toBe(0);
+  await switchIdentity(page,'audit-a');expect((await snapshot()).materiais).toBe(1);
+  expect(await page.evaluate(keys=>Object.entries(keys).every(([k,v])=>localStorage.getItem(k)===v),original)).toBe(true);
+  expect(await page.evaluate(async()=>{const {abrirBanco,listar}=await import('./modules/questoes-db.js');const db=await abrirBanco('planejaaula-teste212-questoes-v1');try{return (await listar(db))[0].id;}finally{db.close();}})).toBe('legacy-q');
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });

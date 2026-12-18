@@ -1,5 +1,11 @@
 # Histórico da Beta
 
+## 4.7.4 — Isolamento pedagógico por conta
+
+- Dados principais, banco de questões, preferências e ambiente visitante têm escopo individual. Cópias previamente associadas à conta são mantidas.
+- Migração assistida, selecionada e confirmada, preserva originais e bloqueia sobrescrita e reatribuição de itens já associados.
+- Mudanças verificadas de identidade recarregam a interface e revogam o ambiente anterior; autenticação não confirmada nunca restaura um UID salvo manualmente.
+
 ## 4.7.3 — Auditoria preventiva
 
 - Bloqueia salvamentos de lista desatualizada em agenda, turmas e biblioteca, preservando registros de outra aba.

@@ -7,11 +7,12 @@ import {cloudConfigured} from './config.js';
 import {prepareAuth} from './auth.js';
 import {createAccountStorage} from './account-storage.js';
 import {abrirBanco,listar} from '../modules/questoes-db.js';
+import {abrirMigracaoLegada} from '../modules/legacy-migration.js?v=4.7.4';
 export function mountSessionDialog(trigger){
  if(!trigger||trigger.dataset.sessionMounted)return;
  trigger.dataset.sessionMounted='true';
  const dialog=document.createElement('dialog');
- dialog.innerHTML='<header class="pa-account-heading"><div><span class="pa-account-beta">Beta</span><h2 id="paSessionTitle">Conta Google</h2></div><button type="button" data-close autofocus aria-label="Fechar janela da conta">×</button></header><div class="pa-account-summary"><p role="status" aria-live="polite" data-status></p><p data-profile></p><div class="pa-account-actions"><button type="button" class="primary" data-login aria-describedby="paAccountAccessHelp" disabled>Entrar com Google</button><button type="button" class="secondary" data-retry hidden>Tentar novamente</button><button type="button" class="secondary" data-logout hidden>Sair da conta</button><button type="button" class="secondary" data-open-backup hidden>Backup e sincronização</button></div><p id="paAccountAccessHelp" data-access-help></p><p class="pa-account-local">A biblioteca geral, a agenda, as turmas e o perfil legado são compartilhados neste navegador, mesmo sem entrar. Use um perfil de navegador exclusivo se o dispositivo for compartilhado. As cópias individuais e a memória da Pipa ficam separadas por conta neste dispositivo.</p></div>';
+ dialog.innerHTML='<header class="pa-account-heading"><div><span class="pa-account-beta">Beta</span><h2 id="paSessionTitle">Conta Google</h2></div><button type="button" data-close autofocus aria-label="Fechar janela da conta">×</button></header><div class="pa-account-summary"><p role="status" aria-live="polite" data-status></p><p data-profile></p><div class="pa-account-actions"><button type="button" class="primary" data-login aria-describedby="paAccountAccessHelp" disabled>Entrar com Google</button><button type="button" class="secondary" data-retry hidden>Tentar novamente</button><button type="button" class="secondary" data-logout hidden>Sair da conta</button><button type="button" class="secondary" data-open-backup hidden>Backup e sincronização</button></div><p id="paAccountAccessHelp" data-access-help></p><p class="pa-account-local">Seus materiais, turmas, agenda, perfil e preferências ficam separados por conta neste navegador. Visitantes têm um ambiente independente. Os dados antigos não são associados automaticamente. Este armazenamento local não substitui um perfil de navegador protegido.</p></div>';
  dialog.setAttribute('aria-labelledby','paSessionTitle');
  dialog.classList.add('pa-account-hub');
  const style=document.createElement('style');
@@ -56,7 +57,7 @@ export function mountSessionDialog(trigger){
  <div class="pa-backup-navigation"><label for="paBackupArea">Seção</label><select id="paBackupArea">
  <option value="library">Materiais</option><option value="questions">Questões</option><option value="planning">Agenda e turmas</option><option value="preferences">Preferências</option><option value="sync-center">Sincronização</option>
  </select><p role="status" data-status></p></div>
- <section data-library hidden><h3>Cópias de materiais</h3><p>Materiais desta conta neste dispositivo. A biblioteca antiga permanece disponível para migração; nada será excluído automaticamente.</p><button type="button" data-save-editor>Salvar material aberto nesta conta</button><button type="button" data-copy>Copiar materiais da biblioteca atual</button><label>Migrar material ainda não associado <select data-material-select></select></label><button type="button" data-copy-selected>Copiar material selecionado</button><p data-library-status role="status"></p><ul data-records></ul><pre data-material-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre></section><section data-questions hidden><h3>Cópias de questões</h3><p>Cópias locais experimentais.</p><button type="button" data-copy-questions>Copiar questões existentes</button><p data-questions-status role="status"></p><label>Pesquisar questões <input type="search" data-question-search placeholder="Disciplina ou enunciado"></label><label>Origem <select data-question-origin><option value="">Todas</option><option value="manual">Criadas manualmente</option><option value="importacao">Importadas</option><option value="ia">Geradas por IA</option><option value="desconhecida">Sem origem registrada</option></select></label><ul data-question-records></ul><pre data-question-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto"></pre></section><section data-planning hidden><h3>Cópias de agenda e turmas</h3><p data-planning-status role="status"></p><button type="button" data-copy-planning>Copiar agenda e turmas</button><h4>Compromissos</h4><label>Pesquisar <input type="search" data-planning-search></label><ul data-agenda-records></ul><h4>Turmas</h4><ul data-class-records></ul><pre data-planning-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre><button type="button" data-planning-export>Exportar agenda e turmas (JSON)</button></section><section data-preferences hidden><h3>Cópias de preferências</h3><p data-preferences-status role="status"></p><button type="button" data-copy-preferences>Copiar preferências atuais</button><ul data-preference-records></ul></section><section data-sync-center hidden><h3>Central de sincronização</h3><p data-sync-connection role="status"></p><p data-sync-state></p><ul data-sync-counts></ul><p data-sync-pending></p><button type="button" data-sync-refresh>Atualizar situação</button><button type="button" data-sync-send disabled>Enviar próxima operação</button><button type="button" data-sync-recover disabled>Recuperar materiais da nuvem</button><button type="button" data-sync-restart disabled>Reiniciar consulta</button><p data-sync-result role="status"></p><ul data-sync-conflicts></ul><pre data-sync-comparison style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre><p>Contagens locais. Nenhum envio automático. Cotas globais não consultadas.</p></section>`;
+ <section data-library hidden><h3>Cópias de materiais</h3><p>Materiais individuais desta conta. Use a migração assistida na tela da conta para revisar os originais antigos.</p><button type="button" data-save-editor>Salvar material aberto nesta conta</button><button type="button" data-copy>Copiar materiais da biblioteca atual</button><label>Migrar material ainda não associado <select data-material-select></select></label><button type="button" data-copy-selected>Copiar material selecionado</button><p data-library-status role="status"></p><ul data-records></ul><pre data-material-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre></section><section data-questions hidden><h3>Cópias de questões</h3><p>Cópias locais experimentais.</p><button type="button" data-copy-questions>Copiar questões existentes</button><p data-questions-status role="status"></p><label>Pesquisar questões <input type="search" data-question-search placeholder="Disciplina ou enunciado"></label><label>Origem <select data-question-origin><option value="">Todas</option><option value="manual">Criadas manualmente</option><option value="importacao">Importadas</option><option value="ia">Geradas por IA</option><option value="desconhecida">Sem origem registrada</option></select></label><ul data-question-records></ul><pre data-question-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto"></pre></section><section data-planning hidden><h3>Agenda e turmas da conta</h3><p data-planning-status role="status"></p><button type="button" data-copy-planning>Copiar agenda e turmas</button><h4>Compromissos</h4><label>Pesquisar <input type="search" data-planning-search></label><ul data-agenda-records></ul><h4>Turmas</h4><ul data-class-records></ul><pre data-planning-preview style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre><button type="button" data-planning-export>Exportar agenda e turmas (JSON)</button></section><section data-preferences hidden><h3>Cópias de preferências</h3><p data-preferences-status role="status"></p><button type="button" data-copy-preferences>Copiar preferências atuais</button><ul data-preference-records></ul></section><section data-sync-center hidden><h3>Central de sincronização</h3><p data-sync-connection role="status"></p><p data-sync-state></p><ul data-sync-counts></ul><p data-sync-pending></p><button type="button" data-sync-refresh>Atualizar situação</button><button type="button" data-sync-send disabled>Enviar próxima operação</button><button type="button" data-sync-recover disabled>Recuperar materiais da nuvem</button><button type="button" data-sync-restart disabled>Reiniciar consulta</button><p data-sync-result role="status"></p><ul data-sync-conflicts></ul><pre data-sync-comparison style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre><p>Contagens locais. Nenhum envio automático. Cotas globais não consultadas.</p></section>`;
  document.body.append(dialog, backupDialog);
  const accountStatus = dialog.querySelector('[data-status]');
  const backupStatus = backupDialog.querySelector('[data-status]');
@@ -85,7 +86,7 @@ export function mountSessionDialog(trigger){
   selectBackupArea();
   backupStatus.textContent = '';
  });
- backupDialog.querySelector('[data-close]').onclick = () => backupDialog.close();
+ backupDialog.querySelector('[data-close]').onclick = () => {backupDialog.close();if(window.RedeProfDados?.current().uid===user?.uid)window.rpAtualizarListas?.();};
  find('open-backup').onclick = () => openBackup();
  const probe=document.createElement('button');probe.type='button';probe.textContent='Testar conexão Firebase (documento fictício)';
  const probeStatus=document.createElement('p');probeStatus.setAttribute('role','status');
@@ -165,30 +166,24 @@ export function mountSessionDialog(trigger){
   finally{if(privateSession===session){privateText.contentEditable='true';privateSave.disabled=false;}}
  };
  let api,user=null,busy=false,loading=false,account=null,sessionReady=false,authFailed=false,authEpoch=0,unsubscribeAuth;
- function refreshMaterialSelect(){
-  const select=find('material-select');select.replaceChildren(new Option('Selecione um material',''));find('copy-selected').disabled=true;
-  if(!account)return;
-  try{const rows=JSON.parse(localStorage.getItem('planejaaula-teste212-biblioteca-v1')??'[]');if(!Array.isArray(rows))return;
-   const existing=new Set(account.list('materials').map(r=>String(r.id)));for(const r of rows){if(!r||!['string','number'].includes(typeof r.id)||!String(r.id).trim()||existing.has(String(r.id)))continue;select.add(new Option([r.dados?.conteudo||r.titulo||'Material',r.dados?.disciplina,r.dados?.serie].filter(Boolean).join(' · '),String(r.id)));}
-  }catch{}
- }
- find('material-select').onchange=()=>{find('copy-selected').disabled=busy||!account||!find('material-select').value;};
- find('copy-selected').onclick=()=>{
-  const id=find('material-select').value,owner=account;if(!id||!owner)return;
-  action(async()=>{
-   if(!navigator.locks)throw Error('Bloqueio indisponível');
-   const key='planejaaula-teste212-biblioteca-v1',raw=localStorage.getItem(key),rows=JSON.parse(raw??'[]');
-   const record=rows.find(r=>String(r?.id)===id);if(!record)throw Error('Material não encontrado');
-   if(!confirm('Confirma que este material pertence a você e deseja associar uma cópia à sua conta?'))return;
-   await navigator.locks.request('planejaaula-local-import',()=>{
-    if(account!==owner||localStorage.getItem(key)!==raw)throw Error('Origem ou sessão alterada');
-    if(owner.list('materials').some(r=>r.id===id))throw Error('Cópia existente');
-    owner.put('materials',{...record,id});
-   });
-   if(account===owner)find('status').textContent='Material associado à conta. Original preservado.';
-  });
+ let workspaceStarted=false,reloading=false;
+ const unveil=()=>document.documentElement.removeAttribute('data-rp-session-loading');
+ const startVisitor=()=>{if(workspaceStarted||reloading)return;workspaceStarted=true;unveil();};
+ // A stalled external SDK must not prevent safe visitor use; never infer an account from a cached UID.
+ setTimeout(startVisitor,6000);
+ const migrate=document.createElement('button');migrate.type='button';migrate.className='secondary';migrate.textContent='Migrar meus dados antigos';migrate.hidden=true;find('open-backup').after(migrate);
+ migrate.onclick=()=>{const owner=account,uid=user?.uid;if(!owner||!uid||!window.RedeProfDados||!navigator.locks)return;
+  if(dialog.open)dialog.close();
+  abrirMigracaoLegada({uid,active:()=>account===owner&&!reloading,refresh:()=>{window.rpCarregarAmbiente?.();render();}});
  };
- find('save-editor').onclick=()=>action(async()=>{
+ // The original copies are now canonical for this workspace. No bypass to legacy data.
+ for(const name of ['copy','copy-selected','copy-planning','copy-preferences'])find(name).hidden=true;
+ find('material-select').closest('label').hidden=true;
+ 
+ function refreshMaterialSelect(){find('material-select').replaceChildren();find('copy-selected').disabled=true;}
+ find('material-select').onchange=()=>{};
+ find('copy-selected').onclick=()=>{};
+  find('save-editor').onclick=()=>action(async()=>{
   const owner=account;if(!owner)return;
   if(!navigator.locks){find('status').textContent='Este navegador não oferece o bloqueio necessário para salvar com segurança. Use um navegador compatível.';return;}
   let snapshot=null;
@@ -385,35 +380,36 @@ export function mountSessionDialog(trigger){
      if(account!==owner||owner.list('settings').find(r=>r.id==='documento')?.value!==before?.value)throw Error('Preferências alteradas');
      owner.put('settings',{id:'documento',value:JSON.stringify({...values,logo})});
     });
-    if(account===owner)find('status').textContent='Preferências individuais salvas neste dispositivo.';
+    if(account===owner){window.rpCarregarAmbiente?.();find('status').textContent='Preferências individuais salvas neste dispositivo.';}
    });};
    const entry=document.createElement('li');entry.append(form);find('preference-records').append(entry);
 
    for(const [id,[key,label]] of Object.entries(preferences)){
     const li=document.createElement('li'), record=saved.get(id);li.textContent=label+': '+(record?'cópia salva':'não copiado');
-    if(record&&typeof record.value==='string'){
-     const b=document.createElement('button');b.type='button';b.textContent='Restaurar no dispositivo';b.disabled=busy;
-     b.onclick=()=>action(async()=>{
-      if(account!==owner||!navigator.locks)throw Error('Sessão ou bloqueio indisponível');
-      const before=localStorage.getItem(key);
-      if(before===record.value){find('status').textContent='Preferência já corresponde à cópia.';return;}
-      if(!confirm('Restaurar '+label+'? A configuração atual deste navegador será substituída. A alteração poderá exigir reabrir o aplicativo.'))return;
-      await navigator.locks.request('planejaaula-local-import',()=>{
-       if(account!==owner||localStorage.getItem(key)!==before||owner.list('settings').find(r=>r.id===id)?.value!==record.value)throw Error('Dados alterados');
-       const backupKey='planejaaula-preference-backup-v1:'+encodeURIComponent(user.uid)+':'+id;
-       localStorage.setItem(backupKey,JSON.stringify({value:before,at:new Date().toISOString()}));
-       localStorage.setItem(key,record.value);
-      });
-      if(account===owner)find('status').textContent='Preferência restaurada no armazenamento local. Reabra o aplicativo para aplicar, se necessário.';
-     });
-     li.append(' ',b);
-    }
     find('preference-records').append(li);
    }
-   find('preferences-status').textContent='Cópias locais. Restauração manual altera as preferências compartilhadas deste navegador; não há troca automática por conta.';
+   find('preferences-status').textContent='Preferências individuais deste ambiente.';
   }catch{find('preferences-status').textContent='Não foi possível ler preferências.';}
  }
- function changeUser(value){window.dispatchEvent(new Event('pa-session-generation-change'));if(account)window.dispatchEvent(new Event('pa-account-session-ending'));window.dispatchEvent(new Event('pa-close-private-editor'));recoveryCursor=null;recoveryDone=false;find("sync-conflicts").replaceChildren();find("sync-comparison").textContent="";find("sync-result").textContent="";find("planning-search").value="";find("planning-preview").textContent="";find("question-search").value="";find("question-origin").value="";find("question-preview").textContent="";account?.close();account=null;user=value;find("records").replaceChildren();if(value)account=createAccountStorage({uid:value.uid});window.dispatchEvent(new CustomEvent('pa-local-account-change',{detail:{uid:value?.uid??null}}));}
+ function changeUser(value){
+  const next=value?.uid??null,previous=user?.uid??null;
+  if(reloading)return false;
+  if(window.RedeProfDados&&workspaceStarted&&next!==previous){
+   reloading=true;document.documentElement.setAttribute('data-rp-session-loading','');
+   window.dispatchEvent(new Event('pa-session-generation-change'));
+   window.dispatchEvent(new Event('pa-account-session-ending'));
+   account?.close();account=null;user=null;
+   location.reload();return false;
+  }
+  if(workspaceStarted&&next===previous){unveil();return true;}
+  window.dispatchEvent(new Event('pa-session-generation-change'));
+  account?.close();account=null;user=value;
+  if(value)account=createAccountStorage({uid:value.uid});
+  if(window.RedeProfDados){const before=RedeProfDados.current().scope;RedeProfDados.select(next);if(before!==RedeProfDados.current().scope)window.rpCarregarAmbiente?.();}
+  window.dispatchEvent(new CustomEvent('pa-local-account-change',{detail:{uid:next}}));
+  workspaceStarted=true;unveil();return true;
+ }
+
 
  const syncBudget=createUsageBudget();
  let recoveryCursor=null,recoveryDone=false;
@@ -519,7 +515,7 @@ export function mountSessionDialog(trigger){
   renderHomeAccount();
   find('profile').textContent=user?[user.displayName,user.email].filter(Boolean).join(' · '):'';
   const offline = !navigator.onLine;
-  find('open-backup').hidden=!account;
+  find('open-backup').hidden=!account;migrate.hidden=!account||!window.RedeProfDados;migrate.disabled=busy||!navigator.locks;
   if (!account && backupDialog.open) backupDialog.close();
   find('login').hidden=!!user;
   find('login').disabled=!api||!sessionReady||busy||offline;
@@ -536,14 +532,14 @@ export function mountSessionDialog(trigger){
   try{
    const epoch=++authEpoch;
    api=await prepareAuth({enabled:true});
-   const subscription=api.subscribe(value=>{if(epoch!==authEpoch)return;sessionReady=true;authFailed=false;changeUser(value);accountStatus.textContent=user?'Conta conectada.':'Nenhuma conta conectada.';render();},()=>{
+   const subscription=api.subscribe(value=>{if(epoch!==authEpoch)return;sessionReady=true;authFailed=false;if(!changeUser(value))return;accountStatus.textContent=user?'Conta conectada.':'Nenhuma conta conectada.';render();},()=>{
     if(epoch!==authEpoch)return;
-    authEpoch++;unsubscribeAuth?.();unsubscribeAuth=undefined;api=undefined;sessionReady=false;authFailed=true;changeUser(null);
+    authEpoch++;unsubscribeAuth?.();unsubscribeAuth=undefined;api=undefined;sessionReady=false;authFailed=true;if(!changeUser(null))return;
     accountStatus.textContent='Não foi possível verificar a sessão. Acesso individual encerrado.';render();
    });
    if(epoch===authEpoch)unsubscribeAuth=typeof subscription==='function'?subscription:undefined;
    else if(typeof subscription==='function')subscription();
-  }catch{authEpoch++;unsubscribeAuth?.();unsubscribeAuth=undefined;api=undefined;sessionReady=false;authFailed=true;accountStatus.textContent='A conexão com o Google está indisponível.';}
+  }catch{authEpoch++;unsubscribeAuth?.();unsubscribeAuth=undefined;api=undefined;sessionReady=false;authFailed=true;startVisitor();accountStatus.textContent='A conexão com o Google está indisponível.';}
   finally{loading=false;render();}
  }
  async function action(fn){
@@ -633,28 +629,11 @@ export function mountSessionDialog(trigger){
  find('retry').onclick=()=>open();
  find('login').onclick=()=>action(()=>api.signIn());
  find('logout').onclick=()=>action(()=>api.signOut());
- find('copy').onclick=()=>action(async()=>{
+ find('copy').onclick=()=>{};
+  find('copy-questions').onclick=()=>action(async()=>{
   const target=account;if(!target)return;
   if(!navigator.locks)throw Error('Bloqueio indisponível');
-  const key='planejaaula-teste212-biblioteca-v1';
-  const raw=localStorage.getItem(key),records=JSON.parse(raw??'[]');
-  if(!Array.isArray(records))throw Error('Biblioteca inválida');
-  if(!confirm('Confirma que os materiais desta biblioteca pertencem a você e deseja copiá-los para sua conta?'))return;
-  await navigator.locks.request('planejaaula-local-import',()=>{
-   if(account!==target||localStorage.getItem(key)!==raw)throw Error('Origem ou sessão alterada');
-   const ids=new Set(target.list('materials').map(r=>r.id));
-   for(const record of records){
-    if(!record||!['string','number'].includes(typeof record.id)||!String(record.id).trim())continue;
-    const id=String(record.id);if(ids.has(id))continue;
-    target.put('materials',{...record,id});ids.add(id);
-   }
-  });
-  if(account===target)find('status').textContent='Cópias locais atualizadas. Originais preservados.';
- });
- find('copy-questions').onclick=()=>action(async()=>{
-  const target=account;if(!target)return;
-  if(!navigator.locks)throw Error('Bloqueio indisponível');
-  const db=await abrirBanco();let records;
+  const db=await abrirBanco(document.documentElement.dataset.bqDb);let records;
   try{records=await listar(db);}finally{db.close();}
   if(account!==target)return;
   if(!confirm('Foram encontradas '+records.length+' questões. Confirma que são suas e deseja copiar as questões para esta conta?'))return;
@@ -670,41 +649,7 @@ export function mountSessionDialog(trigger){
   });if(account===target)find('status').textContent=copied+' questões copiadas. Originais preservados.';}
   catch{if(account===target)find('status').textContent='Importação interrompida após '+copied+' cópias. Originais preservados. Tente novamente.';}
  });
- find('copy-planning').onclick=()=>action(async()=>{
-  const target=account;if(!target)return;
-  const ak='planejaaula-teste212-agenda-v1',tk='planejaaula-teste212-turmas-v1';
-  const ar=localStorage.getItem(ak),tr=localStorage.getItem(tk);
-  const agenda=JSON.parse(ar??'[]'),classes=JSON.parse(tr??'[]');
-  if(!Array.isArray(agenda)||!Array.isArray(classes))throw Error('Origem inválida');
-  if(!navigator.locks){find('status').textContent='Navegador sem bloqueio de importação compatível.';return;}
-  if(!confirm('Copiar '+agenda.length+' registros de agenda e '+classes.length+' turmas? Confirme que pertencem a você. Turmas já copiadas não serão substituídas.'))return;
-  let copied=0, classCopied=false;
-  try{
-   await navigator.locks.request('planejaaula-local-import',()=>{
-    if(account!==target||localStorage.getItem(ak)!==ar||localStorage.getItem(tk)!==tr)throw Error('Origem ou sessão alterada');
-    const ids=new Set(target.list('agenda').map(r=>r.id));
-    for(const r of agenda){if(!r||!['string','number'].includes(typeof r.id)||!String(r.id).trim())continue;const id=String(r.id);if(ids.has(id))continue;target.put('agenda',{...r,id});ids.add(id);copied++;}
-    if(tr!==null&&!target.list('settings').some(r=>r.id==='turmas')){target.put('settings',{id:'turmas',value:tr});classCopied=true;}
-   });
-   if(account===target)find('status').textContent=copied+' registros de agenda copiados. '+(classCopied?'Turmas copiadas.':'Turmas existentes preservadas ou origem vazia.');
-  }catch{if(account===target)find('status').textContent='Importação interrompida após '+copied+' registros de agenda. Originais preservados.';}
- });
- find('copy-preferences').onclick=()=>action(async()=>{
-  const target=account;if(!target)return;
-  if(!navigator.locks){find('status').textContent='Navegador sem bloqueio compatível.';return;}
-  const snapshot=Object.entries(preferences).map(([id,[key]])=>({id,key,value:localStorage.getItem(key)}));
-  const available=snapshot.filter(r=>r.value!==null);
-  if(!confirm('Copiar '+available.length+' categorias de preferências? Confirme que pertencem a você. Cópias anteriores serão preservadas.'))return;
-  let copied=0;
-  try{
-   await navigator.locks.request('planejaaula-local-import',()=>{
-    if(account!==target||snapshot.some(r=>localStorage.getItem(r.key)!==r.value))throw Error('Sessão ou origem alterada');
-    const ids=new Set(target.list('settings').map(r=>r.id));
-    for(const r of available){if(ids.has(r.id))continue;target.put('settings',{id:r.id,value:r.value});ids.add(r.id);copied++;}
-   });
-   if(account===target)find('status').textContent=copied+' categorias copiadas. Preferências anteriores preservadas.';
-  }catch{if(account===target)find('status').textContent='Importação interrompida após '+copied+' categorias. Originais preservados.';}
- });
+ find('copy-planning').onclick=()=>{};find('copy-preferences').onclick=()=>{};
  find('close').onclick=()=>dialog.close();
  render();
  open(false);

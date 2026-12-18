@@ -186,7 +186,7 @@ function categoryIcon(key) {
  const path=document.createElementNS(ns,'path');path.setAttribute('d',icons[key]);svg.append(path);return svg;
 }
 let favorites = new Set();
-try { favorites = new Set(JSON.parse(localStorage.getItem('redeprof-discover-favorites') || '[]')); } catch {}
+try { favorites = new Set(JSON.parse((window.RedeProfDados?.get||(()=>null))('redeprof-discover-favorites') || '[]')); } catch {}
 let onlyFavorites = false;
 const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const toolbar = document.createElement('div');
@@ -215,7 +215,7 @@ for (const [key,label] of [['','Todas'],...Object.entries(categories)]) {
 }
 toolbar.after(chips);
 let preferences={region:'',categories:[]};
-try {const p=JSON.parse(localStorage.getItem('redeprof-discover-interests')||'null');if(p&&Array.isArray(p.categories))preferences=p;}catch{}
+try {const p=JSON.parse((window.RedeProfDados?.get||(()=>null))('redeprof-discover-interests')||'null');if(p&&Array.isArray(p.categories))preferences=p;}catch{}
 const preferencePanel=document.createElement('details');
 preferencePanel.className='pa-discover-more pa-discover-preferences';
 const preferenceSummary=document.createElement('summary');
@@ -233,7 +233,7 @@ const interestTitle=document.createElement('p');interestTitle.textContent='Meus 
 const interestGrid=document.createElement('div');interestGrid.className='pa-discover-interests';
 function savePreferences(){
  preferences={region:preferredRegion.value,categories:[...interestGrid.querySelectorAll('input:checked')].map(x=>x.value)};
- try{localStorage.setItem('redeprof-discover-interests',JSON.stringify(preferences));}catch{}
+ try{(window.RedeProfDados?.set||(()=>{}))('redeprof-discover-interests',JSON.stringify(preferences));}catch{}
  render();
 }
 for(const [key,label] of Object.entries(categories)){
@@ -247,7 +247,7 @@ const profileHint=document.createElement('p');
 profileHint.className='pa-discover-profile-hint';
 preferenceBody.prepend(profileHint);
 function profileSubject(){
- try{return localStorage.getItem('planejaaula-teste212-perfil-v1')||'';}catch{return '';}
+ try{return (window.RedeProfDados?.get||(()=>null))('planejaaula-teste212-perfil-v1')||'';}catch{return '';}
 }
 function preferenceScore(item){
  const subject=normalize(profileSubject()).trim();
@@ -347,7 +347,7 @@ function render() {
     star.setAttribute('aria-pressed',String(favorites.has(item.url)));
     star.addEventListener('click',()=>{
       if(favorites.has(item.url)) favorites.delete(item.url); else favorites.add(item.url);
-      try {localStorage.setItem('redeprof-discover-favorites',JSON.stringify([...favorites]));} catch {}
+      try {(window.RedeProfDados?.set||(()=>{}))('redeprof-discover-favorites',JSON.stringify([...favorites]));} catch {}
       render();
     });
     top.append(element('span',categories[item.category],'pa-discover-type'),star);
@@ -398,3 +398,9 @@ document.addEventListener('pa-discover-open', load);
 render();
 new MutationObserver(() => { if (!screen.hidden) load(); }).observe(screen, {attributes:true, attributeFilter:['hidden']});
 if (!screen.hidden) load();
+
+window.addEventListener('rp-workspace-loaded',()=>{
+ favorites=new Set();preferences={region:'',categories:[]};onlyFavorites=false;search.value='';saved.setAttribute('aria-pressed','false');
+ try{favorites=new Set(JSON.parse(RedeProfDados.get('redeprof-discover-favorites')||'[]'));const p=JSON.parse(RedeProfDados.get('redeprof-discover-interests')||'null');if(p&&Array.isArray(p.categories))preferences=p;}catch{}
+ preferredRegion.value=preferences.region||'';for(const input of interestGrid.querySelectorAll('input'))input.checked=preferences.categories.includes(input.value);render();
+});

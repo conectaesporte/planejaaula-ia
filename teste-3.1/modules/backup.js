@@ -20,9 +20,10 @@ function contexto(){
  const local=ponte('pa-backup-local-library'),geracaoInicial=geracao;
  const conta=escopo.value==='conta'?ponte('pa-backup-account'):null;
  if(!local||(escopo.value==='conta'&&!conta))throw Error('Conecte a conta para acessar esse backup.');
- const sufixo=conta?'conta:'+encodeURIComponent(conta.uid):'visitante';
- return {local,conta,sufixo,provas:'planejaaula-provas-montadas-v1:'+sufixo+':',
-  rascunho:'planejaaula-rascunho-v1:'+sufixo,ativa:()=>geracao===geracaoInicial&&(!conta||conta.ativa())};
+ const workspace=window.RedeProfDados?.current(),uid=workspace?.uid??conta?.uid??null;
+ const sufixo=uid?'conta:'+encodeURIComponent(uid):'visitante';
+ return {local,conta,uid,sufixo,provas:'planejaaula-provas-montadas-v1:'+sufixo+':',
+  rascunho:'planejaaula-rascunho-v1:'+sufixo,ativa:()=>geracao===geracaoInicial&&(!workspace||window.RedeProfDados.current()===workspace)&&(!conta||conta.ativa())};
 }
 function exigirSessao(ctx){
  if(!ctx.ativa())throw Error('A sessão mudou. Confira novamente o arquivo.');
@@ -33,7 +34,7 @@ async function hash(valor){
   byte=>byte.toString(16).padStart(2,'0')).join('');
 }
 async function destino(ctx){
- return ctx.conta?{tipo:'conta',chave:await hash(ctx.conta.uid)}:{tipo:'local'};
+ return ctx.uid?{tipo:'conta',chave:await hash(ctx.uid),...(ctx.conta?{}:{acervo:'principal'})}:{tipo:'local'};
 }
 function campos(dados,nomes){
  return Object.fromEntries(nomes.filter(k=>typeof dados[k]==='string').map(k=>[k,dados[k]]));
@@ -196,7 +197,7 @@ async function restaurar(){
   }catch(erro){
    status('Restauração interrompida. Gravados: '+resumir(feitos)+'. '+erro.message+
     ' Você pode tentar novamente sem repetir os itens já importados.');
-  }finally{ctx.local.depois();}
+  }finally{if(ctx.ativa())ctx.local.depois();}
  };
  if(navigator.locks)await navigator.locks.request('planejaaula-local-import',restaurarAcervo);
  else await restaurarAcervo();
