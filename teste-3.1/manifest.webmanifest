@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "RedeProf",
-  "short_name": "RedeProf",
+  "name": "Rede Prof",
+  "short_name": "Rede Prof",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",
@@ -10,13 +10,13 @@
   "theme_color": "#103b34",
   "icons": [
     {
-      "src": "redeprof-192.png",
+      "src": "redeprof-192.png?v=4.6.6",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "redeprof-512.png",
+      "src": "redeprof-512.png?v=4.6.6",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
