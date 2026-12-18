@@ -1023,7 +1023,7 @@ test('A discipline theme colors the dashboard surfaces and keeps its text clean 
     await page.goto(base);
     const background = () => page.locator('body').evaluate(body => getComputedStyle(body).backgroundColor);
     const standard = await background();
-    await page.evaluate(() => localStorage.setItem('planejaaula-teste212-tema-v1', 'disc-0-2'));
+    await page.evaluate(() => RedeProfDados.set('planejaaula-teste212-tema-v1', 'disc-0-2'));
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-arte', 'disc-0-2');
     expect(await background()).not.toBe(standard);
@@ -1032,7 +1032,7 @@ test('A discipline theme colors the dashboard surfaces and keeps its text clean 
     await expect.poll(()=>hero.evaluate(el=>getComputedStyle(el,'::after').backgroundImage)).not.toBe('none');
     await expect.poll(()=>hero.evaluate(el=>Number(getComputedStyle(el,'::after').opacity))).toBeGreaterThan(0);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
-    await page.evaluate(() => localStorage.setItem('planejaaula-teste212-temas-intensidade', 'sem'));
+    await page.evaluate(() => RedeProfDados.set('planejaaula-teste212-temas-intensidade', 'sem'));
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-decor','sem');
     await expect.poll(()=>hero.evaluate(el=>Number(getComputedStyle(el,'::after').opacity))).toBe(0);
@@ -1210,7 +1210,7 @@ test('Teacher assistant creates a local lesson plan from a chat request', async 
   const context = await browser.newContext({ viewport: { width: 360, height: 780 }, serviceWorkers: 'block' });
   try {
     const page = await context.newPage();
-    await page.addInitScript(() => localStorage.setItem('planejaaula-teste212-perfil-v1', 'Educação Física'));
+    await page.addInitScript(() => localStorage.setItem('planejaaula-workspace-v1:visitante:settings', JSON.stringify([{id:'perfil',value:'Educação Física'}])));
     await page.goto(base);
     await page.getByRole('button', { name: 'Converse com a Pipa', exact: true }).click();
     const assistant = page.locator('#assistenteProfessor');
@@ -1568,6 +1568,12 @@ test('Assisted migration preserves originals and isolates full workspace across 
   await dialog.getByRole('button',{name:'Fechar',exact:true}).click();
   expect(await snapshot()).toEqual({scope:'conta:audit-a',turmas:1,materiais:1,agenda:1,perfil:'Educação Física',questions:1});
   await expect(page.locator('#dashSaudacao')).toContainText('Professor legado fictício');
+  const repeat=await migrate();await expect(repeat.getByRole('status')).toContainText('6 itens disponíveis');
+  for(const box of await repeat.locator('fieldset input[type=checkbox]').all())await box.check();
+  await repeat.getByRole('checkbox',{name:/Confirmo que/}).check();
+  await repeat.getByRole('button',{name:'Copiar itens selecionados'}).click();
+  await expect(repeat.getByRole('status')).toContainText('0 copiado(s), 6 já existente(s)');
+  await repeat.getByRole('button',{name:'Fechar',exact:true}).click();
   await page.reload();await expect(page.locator('#paHomeAccount')).toContainText('audit-a');expect((await snapshot()).materiais).toBe(1);
   await switchIdentity(page,'audit-b');
   expect(await snapshot()).toEqual({scope:'conta:audit-b',turmas:0,materiais:0,agenda:0,perfil:'',questions:0});

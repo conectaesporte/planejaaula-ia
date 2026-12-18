@@ -79,7 +79,14 @@ export async function abrirMigracaoLegada({uid,active,refresh}){
      if(['materials','turmas','agenda'].includes(row.field)){
       let records=raw===null?[]:JSON.parse(raw);if(row.field==='agenda'){
        const t=target.list('planejaaula-teste212-turmas-v1'),m=target.list('planejaaula-teste212-biblioteca-v1');
-       if(row.value.turma&&!t.some(x=>x.id===row.value.turma)||row.value.material&&!m.some(x=>x.id===row.value.material)){conflict++;continue;}
+       // Do not silently reconnect an old appointment to a different record with an identical ID.
+       function linkSafe(id,records,key){
+        if(!id)return true;
+        const current=records.find(x=>x.id===id);if(!current)return false;
+        const raw=localStorage.getItem(key);if(raw===null)return true;
+        try{const original=JSON.parse(raw).find(x=>x?.id===id);return !original||RedeProfDados.mergeRows([current],[original]).conflicts===0;}catch{return false;}
+       }
+       if(!linkSafe(row.value.turma,t,'planejaaula-teste212-turmas-v1')||!linkSafe(row.value.material,m,'planejaaula-teste212-biblioteca-v1')){conflict++;continue;}
       }
       const plan=RedeProfDados.mergeRows(records,[row.value]);if(plan.conflicts){conflict++;continue;}
       ownItem();if(!plan.copied){skipped++;continue;}target.set(row.source,JSON.stringify(plan.next));copied++;
