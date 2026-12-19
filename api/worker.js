@@ -1,8 +1,10 @@
-const ORIGIN = "https://conectaesporte.github.io";
+const allowedOrigins = new Set(["https://conectaesporte.github.io", "https://redeprof.com.br", "https://www.redeprof.com.br"]);
 export default {
  async fetch(request, env) {
   const url = new URL(request.url);
-  const headers = {"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","Vary":"Origin","Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Allow-Methods":"POST, GET, OPTIONS"};
+  const headers = {"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","Vary":"Origin","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Allow-Methods":"POST, GET, OPTIONS"};
+  const origin = request.headers.get("Origin");
+  if (allowedOrigins.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
   const reply = (data,status=200)=>new Response(JSON.stringify(data),{status,headers});
   if(request.method==="GET" && ["/","/health"].includes(url.pathname)) return reply({service:"PlanejaAula API",status:"online",generation:"private-test",revision:"flash-lite-4"});
   if(url.pathname!=="/generate") return reply({error:"Rota inexistente"},404);
