@@ -418,7 +418,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}#paInstall{bott
       </span>
     </button>
     <button type="button" class="secondary" onclick="abrirPerfil()">Meu perfil</button>
-  </div></div><span class="version">TESTE ISOLADO · BETA 4.7.5</span>
+  </div></div><span class="version">TESTE ISOLADO · BETA 4.7.6</span>
 </header><script>
 (()=>{
 const b=document.getElementById('rpUserToggle');
@@ -563,16 +563,16 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&b.getAttribute('ari
         <p id="perfilEscolaResumo" hidden></p>
       </div>
     </div>
-    <p class="subtitle">Use estes dados nos novos materiais. O perfil fica salvo neste navegador.</p>
+    <p class="subtitle">Seus dados ficam salvos neste navegador e serão usados nos novos materiais.</p>
   </div>
   <form id="formPerfil">
     <section class="pa-profile-group" aria-labelledby="perfilIdentificacaoTitulo">
       <h3 id="perfilIdentificacaoTitulo">Identificação profissional</h3>
       <div class="pa-profile-fields">
-        <div class="field"><label for="perfilNome">Nome do professor(a)</label><input id="perfilNome" maxlength="160"></div>
+        <div class="field"><label for="perfilNome">Seu nome</label><input id="perfilNome" maxlength="160"></div>
         <div class="field"><label for="perfilEscola">Instituição de ensino</label><input id="perfilEscola" maxlength="200"></div>
-        <div class="field"><label for="perfilSubtitulo">Identificação complementar</label><input id="perfilSubtitulo" maxlength="200" placeholder="Município, rede de ensino"></div>
-        <div class="field"><label for="perfilDisciplina">Componente curricular padrão</label><select data-pa-picker id="perfilDisciplina"></select></div>
+        <div class="field"><label for="perfilSubtitulo">Município ou rede de ensino</label><input id="perfilSubtitulo" maxlength="200" placeholder="Município, rede de ensino"></div>
+        <div class="field"><label for="perfilDisciplina">Disciplina padrão</label><select data-pa-picker id="perfilDisciplina"></select></div>
       </div>
     </section>
     <section class="pa-profile-group" aria-labelledby="perfilMateriaisTitulo">
@@ -605,7 +605,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&b.getAttribute('ari
 
   <p id="rascunhoEditorStatus" role="status" hidden></p><div id="passosUX" class="ux-top" aria-label="Etapas de criação"></div><form id="formPlano" class="form-grid"><div class="field full"><label for="modo">Material pedagógico</label><select id="modo"><option value="plano">Plano de aula</option><option value="avaliacao">Prova ou atividade</option></select></div><div id="opcoesAvaliacao" class="field full" hidden><div class="form-grid"><div class="field"><label for="objetivas">Questões objetivas (A–E)</label><input id="objetivas" type="number" min="0" max="10" value="5"></div><div class="field"><label for="discursivas">Questões discursivas</label><input id="discursivas" type="number" min="0" max="10" value="2"></div><div class="field"><label for="dificuldade">Dificuldade</label><select id="dificuldade"><option>Média</option><option>Fácil</option><option>Avançada</option><option>Mista</option></select></div><div class="field"><label for="formato">Formato</label><select id="formato"><option>Prova</option><option>Atividade de revisão</option><option>Simulado</option></select></div><div class="field"><label for="avValor">Valor total</label><input id="avValor" type="number" min="0.01" max="100" step="0.01" value="10"></div><div class="field"><label for="avLinhas">Linhas por discursiva</label><input id="avLinhas" type="number" min="1" max="15" value="4"></div><div class="field full"><label for="avInstrucao">Instruções ao estudante</label><textarea id="avInstrucao" maxlength="600">Leia atentamente. Marque apenas uma alternativa por questão objetiva. Responda às discursivas com clareza.</textarea></div><div class="field"><label for="avNumero">Campo número do estudante</label><select id="avNumero"><option value="sim">Exibir</option><option value="nao">Ocultar</option></select></div></div></div>
 
-    <div class="full etapa-titulo"><h3>1. O que você vai ensinar?</h3></div><div class="field full"><label for="turmaVinculo">Turma cadastrada (opcional)</label><select id="turmaVinculo"><option value="">Sem vínculo / preenchimento manual</option></select><small id="turmaResumo"></small><input type="hidden" id="turmaIdentificacao"><input type="hidden" id="turmaNumero"><input type="hidden" id="turmaPeriodo"></div><div class="field">
+    <div class="full etapa-titulo"><h3>1. O que você vai ensinar?</h3></div><div class="field full"><label for="turmaVinculo">Turma cadastrada (opcional)</label><select id="turmaVinculo"><option value="">Preencher manualmente</option></select><small id="turmaResumo"></small><input type="hidden" id="turmaIdentificacao"><input type="hidden" id="turmaNumero"><input type="hidden" id="turmaPeriodo"></div><div class="field">
       <label for="disciplina">Componente curricular</label>
       <select id="disciplina" required>
         <option value="">Selecione</option>
@@ -1380,7 +1380,7 @@ const elTurma=id=>document.getElementById(id);
 for(const [dest,orig] of [['turmaSerie','serie'],['turmaDisciplina','disciplina']])for(const o of elTurma(orig).options){const n=document.createElement('option');n.value=o.value;n.textContent=o.textContent;elTurma(dest).append(n);}
 function turmaNome(t){return [t.serie,t.letra,t.disciplina,t.turno,t.escola].filter(Boolean).join(' · ');}
 function persistirTurmas(next){if(turmasErro){elTurma('turmaStatus').textContent='Dados locais ilegíveis; não foram sobrescritos.';return false;}try{if(RedeProfDados.get(turmasChave)!==turmasSnapshot){avisarConflitoLocal('A lista de turmas');elTurma('turmaStatus').textContent='Turmas alteradas em outra aba. Salvamento bloqueado.';return false;}const raw=JSON.stringify(next);RedeProfDados.set(turmasChave,raw);turmasSnapshot=raw;turmas=next;renderDashboard();return true;}catch{elTurma('turmaStatus').textContent='Não foi possível salvar as turmas neste navegador.';return false;}}
-function atualizarVinculos(){const sel=elTurma('turmaVinculo'),old=sel.value;sel.replaceChildren(new Option('Sem vínculo / preenchimento manual',''));for(const t of turmas)sel.add(new Option(turmaNome(t),t.id));if(turmas.some(t=>t.id===old))sel.value=old;}
+function atualizarVinculos(){const sel=elTurma('turmaVinculo'),old=sel.value;sel.replaceChildren(new Option('Preencher manualmente',''));for(const t of turmas)sel.add(new Option(turmaNome(t),t.id));if(turmas.some(t=>t.id===old))sel.value=old;}
 function mostrarTurmaResumo(){elTurma('turmaResumo').textContent=[valor('turmaIdentificacao'),valor('turmaPeriodo'),valor('turmaNumero')?valor('turmaNumero')+' estudantes':''].filter(Boolean).join(' · ');}
 function desvincularTurma(){for(const id of ['turmaVinculo','turmaIdentificacao','turmaNumero','turmaPeriodo'])elTurma(id).value='';mostrarTurmaResumo();}
 function selecionarTurma(id){const t=turmas.find(x=>x.id===id);if(!t){desvincularTurma();return;}elTurma('turmaVinculo').value=id;elTurma('serie').value=t.serie;elTurma('disciplina').value=t.disciplina;elTurma('turmaIdentificacao').value=t.letra;elTurma('turmaNumero').value=t.qtd||'';elTurma('turmaPeriodo').value=t.turno;if(t.escola)elTurma('escola').value=t.escola;mostrarTurmaResumo();elTurma('serie').dispatchEvent(new Event('change'));elTurma('disciplina').dispatchEvent(new Event('change'));}
@@ -4059,7 +4059,7 @@ window.personalizarInicioRP=function(){
  bar.innerHTML='<button type="button" data-options>Ajustes</button><button type="button" data-cancel>Cancelar</button><button type="button" data-save>Salvar painel</button>';
  const note=document.createElement('div');note.className='rpNote';note.setAttribute('role','status');
  const hiddenList=document.createElement('div');hiddenList.className='rpHiddenList';
- d.prepend(note,hiddenList);
+ q('h2').after(note,hiddenList);
  const help='Arraste pela alça ou use as setas. A Pipa fica fixa. Cartões compactos dividem a linha quando há espaço.';
  function move(id,target){
  const a=v.order.indexOf(id),b=v.order.indexOf(target);
@@ -4273,4 +4273,61 @@ html body>header{overflow:visible!important}
 @media(max-width:850px){html body>header #rpQuick{display:none!important}}
 @media(max-width:700px){html body>header{display:flex!important;gap:5px!important;align-items:center;justify-content:space-between}html body>header .brand{min-width:0!important;flex:1!important}html body>header .version{display:none!important}}
 @media(max-width:430px){html body>header .pa-wordmark{display:none!important}}
-</style></body></html>
+</style><style id="rpMobileReview">
+@media screen and (max-width:850px){
+html body>header .brand .pa-wordmark{display:block!important;min-width:0}
+html body>header .brand .pa-wordmark h1{display:block!important;white-space:nowrap;font:800 17px/1.2 system-ui!important;letter-spacing:-.6px}
+html body>header .brand .pa-brand-tagline{display:none!important}
+html body #paMain #dashboard>#paInstall{position:static!important;margin:16px 0 12px;box-shadow:none;max-width:100%;padding:10px;box-sizing:border-box}
+html body #paMain #dashboard>#paInstall button{width:100%;border-radius:14px}
+html body #paMain #dashboard:has(.rpEditing)>#paInstall{display:none!important}
+html body #paMain #assistenteProfessor #rpPipaBoas>div:first-child{max-width:65%!important;min-width:0!important}
+html body #paMain #assistenteProfessor #rpPipaBoas #pipaSubtitulo{white-space:normal!important;line-height:1.35!important;font-size:14px!important}
+html body #paMain #assistenteProfessor #rpPipaBoas #assistenteConversaTitulo{font:800 20px/1.2 system-ui!important}
+html body #paMain #planejamento .pa-studio-top #tituloGerador{font:800 20px/1.25 system-ui!important;letter-spacing:-.6px!important}
+html body #paMain #planejamento .pa-studio-top #tituloGerador::before{display:none!important;content:none!important}
+html body #paMain #planejamento #passosUX button span:first-child{display:inline-grid!important;place-items:center!important;width:21px!important;height:21px!important;border-radius:50%!important;align-self:center;margin:auto}
+html body #paMain #planejamento #uxWizardNav button:only-of-type{width:100%}
+html body #rpSaveBar{width:calc(100vw - 28px);box-sizing:border-box;justify-content:space-between;bottom:calc(70px + env(safe-area-inset-bottom));border-radius:16px}
+html body #rpSaveBar button{flex:1 1 auto!important;min-height:44px!important}
+html body #paMain #dashboard .rpEditing .rpControls{justify-content:space-between}
+html body #paMain #dashboard .rpEditing .rpControls button{min-width:34px!important;min-height:44px!important}
+}
+</style>
+<script>
+(()=>{const m=matchMedia('(max-width:850px)'),el=document.getElementById('paInstall');if(!el)return;
+const anchor=document.createComment('installation');el.before(anchor);
+const reposition=()=>{if(m.matches)document.getElementById('dashboard').append(el);else anchor.after(el)};
+m.addEventListener('change',reposition);reposition()})();
+</script>
+<style>
+@media screen and (max-width:850px){
+html body #paMain #assistenteProfessor #rpPipaBoas>div:first-child{max-width:100%!important}
+html body #paMain #assistenteProfessor #rpPipaBoas #pipaSubtitulo{max-width:155px!important;text-wrap:balance}
+html body #paMain :is(#calendario,#biblioteca,#turmas,#planejamento) :is(.pa-studio-top h2,h2[tabindex]){font:800 20px/1.25 system-ui!important;letter-spacing:-.6px!important}
+html body #paMain :is(#calendario,#biblioteca,#turmas,#planejamento) h2::before{display:none!important;content:none!important}
+html body #paMain #calendario #calMes{font-size:13px!important;padding-inline:3px!important}
+html body #paMain #planejamento #uxWizardNav button.primary:only-child{flex:1!important}
+html body #paMain #dashboard #rpEditor .rpNote{margin:6px 0 12px;color:#415e57!important}
+html body #paMain #dashboard #rpEditor #rpReset{margin-top:10px}
+html body #paMain #dashboard #rpEditor summary{padding:12px 14px!important}
+html body #paMobileMenu .actions{padding-inline:14px}
+html body #paMobileMenu [data-menu-links] button{min-height:44px!important}
+}
+@media screen and (max-width:350px){
+html body>header .brand .pa-wordmark h1{font-size:15px!important}
+html body #paMain #dashboard .premium-welcome .premium-actions{display:grid!important;grid-template-columns:1fr!important}
+}
+</style>
+<style>
+@media screen and (max-width:1319px){
+html body>header #rpAccountTop #rpUserLinks{width:min(284px,calc(100vw - 32px))!important;max-width:none!important;box-sizing:border-box;gap:8px}
+html body>header #rpAccountTop #rpUserLinks button{width:100%!important;min-width:0!important;max-width:none!important;min-height:46px!important;justify-content:flex-start!important;text-align:left!important;border-radius:14px!important;font-size:14px!important;padding:12px 14px!important;gap:10px!important}
+html body>header #rpAccountTop #paHomeAccount .pa-home-avatar{flex:0 0 34px!important;display:grid!important;place-items:center;background:var(--quick-bg);color:var(--quick-fg)!important;border-radius:50%;height:34px}
+html body>header #rpAccountTop #paHomeAccount .pa-home-account-text{display:block!important;min-width:0!important;max-width:none!important;width:auto!important;flex:1 1 0%!important}
+html body>header #rpAccountTop #paHomeAccount .pa-home-account-text>*{display:block!important;white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important;line-height:1.35!important;text-align:left!important}
+html body>header #rpAccountTop #paHomeAccount [data-home-state]{font-size:13px!important;margin-top:3px}
+html body>header #rpAccountTop #rpUserLinks button:last-child{justify-content:center!important}
+}
+</style>
+</body></html>

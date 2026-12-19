@@ -1087,7 +1087,7 @@ test('Mobile profile opens below the header and keeps the logo and save controls
     const header = await page.locator('body > header').boundingBox();
     expect((await title.boundingBox()).y).toBeGreaterThanOrEqual(header.y + header.height);
     const profile = page.locator('#formPerfil');
-    await profile.getByLabel('Nome do professor(a)', { exact: true }).fill('Perfil de teste');
+    await profile.getByLabel('Seu nome', { exact: true }).fill('Perfil de teste');
     await expect(page.locator('#perfilNomeResumo')).toHaveText('Perfil de teste');
     await expect(profile.locator('#perfilLogo')).toHaveAttribute('type', 'file');
     await expect(profile.locator('label[for="perfilLogo"]')).toHaveText('Escolher imagem');
