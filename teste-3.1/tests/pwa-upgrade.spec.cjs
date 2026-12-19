@@ -792,14 +792,16 @@ test('The redesigned dashboard keeps its actions usable on desktop and narrow mo
     const left=await hero.boundingBox(),right=await progress.boundingBox();
     expect(right.y).toBeGreaterThanOrEqual(left.y+left.height);
     await page.setViewportSize({width:360,height:780});
-    const account = dashboard.locator('#paHomeAccount');
+    const account = page.locator('header #paHomeAccount');
     const assistant = dashboard.getByRole('button', { name: 'Converse com a Pipa', exact: true });
     await expect(assistant).toBeInViewport();
     const owl = assistant.locator('img');
     await expect.poll(()=>owl.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
     expect((await assistant.boundingBox()).y).toBeLessThan((await hero.boundingBox()).y);
+    await page.locator('#rpUserToggle').click();
     await expect(account).toBeInViewport();
     expect((await account.boundingBox()).y).toBeLessThan((await hero.boundingBox()).y);
+    await page.locator('#rpUserToggle').click();
     const quick=dashboard.getByRole('region',{name:'Acesso rápido'});
     expect((await quick.boundingBox()).y).toBeLessThan((await progress.boundingBox()).y);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
@@ -1078,7 +1080,8 @@ test('Mobile profile opens below the header and keeps the logo and save controls
   try {
     const page = await context.newPage();
     await page.goto(base);
-    await page.locator('#dashboard').getByRole('button', { name: 'Meu perfil', exact: true }).click();
+    await page.locator('#rpUserToggle').click();
+    await page.locator('#rpAccountTop').getByRole('button', { name: 'Meu perfil', exact: true }).click();
     const title = page.getByRole('heading', { name: 'Meu perfil', exact: true });
     await expect(title).toBeInViewport();
     const header = await page.locator('body > header').boundingBox();
@@ -1475,7 +1478,7 @@ test('Preventive audit: session recovery after observer error and reconnection',
   await page.evaluate(()=>window.dispatchEvent(new Event('qa-auth-error'))).catch(()=>{});
   await expect(account).toContainText('Conexão indisponível');
   expect(await page.evaluate(()=>baseRascunho)).toBe('planejaaula-rascunho-v1:visitante');
-  await account.click();
+  {if(!await account.isVisible())await page.locator('#rpUserToggle').click();await account.click();}
   const dialog=page.getByRole('dialog',{name:'Conta Google'});
   await expect(dialog).toContainText('Os dados antigos não são associados automaticamente');
   await dialog.getByRole('button',{name:'Tentar novamente'}).click();
@@ -1485,7 +1488,7 @@ test('Preventive audit: session recovery after observer error and reconnection',
   await expect(account).toContainText('Conexão indisponível');
   await page.evaluate(()=>window.dispatchEvent(new Event('online')));
   // Opening the account retries again if the first observation still failed.
-  if(await account.innerText().then(t=>t.includes('Conexão indisponível')))await account.click();
+  if(await account.innerText().then(t=>t.includes('Conexão indisponível'))){if(!await account.isVisible())await page.locator('#rpUserToggle').click();await account.click();}
   await expect(account).toContainText('Google conectado');
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
