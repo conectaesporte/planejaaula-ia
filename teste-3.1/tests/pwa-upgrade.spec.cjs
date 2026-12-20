@@ -82,6 +82,14 @@ test('Beta update preserves the archived legacy plan and replaces only its old c
     assert(keys.includes('planejaaula-beta31-offline-build-' + release.version));
     assert(keys.includes('qa-unrelated-cache'));
     assert(!keys.includes('planejaaula-beta31-offline-v23'));
+    // A legacy request finishing late can recreate the old cache. A later shell
+    // navigation removes it without touching an unrelated or waiting build.
+    await newPage.evaluate(async()=>{await caches.open('planejaaula-beta31-offline-v23');await caches.open('planejaaula-beta31-offline-build-qa-waiting');});
+    await newPage.reload({waitUntil:'domcontentloaded'});
+    const afterLateCache=await newPage.evaluate(()=>caches.keys());
+    assert(!afterLateCache.includes('planejaaula-beta31-offline-v23'));
+    assert(afterLateCache.includes('planejaaula-beta31-offline-build-qa-waiting'));
+    assert(afterLateCache.includes('qa-unrelated-cache'));
     await context.setOffline(true);
     await newPage.reload({ waitUntil: 'domcontentloaded' });
     assert.equal(await newPage.evaluate(()=>biblioteca.length),0);

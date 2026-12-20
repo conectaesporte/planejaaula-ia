@@ -4,6 +4,7 @@
 
 - Exporta os três espaços de rascunho e aceita backups v1 antigos, preservando todos os rascunhos do destino.
 - A prévia indica quantos serão restaurados, já existem ou não cabem nos espaços disponíveis. Repetir a restauração não duplica rascunhos.
+- Remove caches legados recriados após a atualização na próxima navegação, sem apagar caches de uma nova versão em espera.
 - Explicita que agenda, turmas e preferências ainda não estão incluídas no backup. Não habilita sincronização nem modifica Firebase.
 
 ## 4.7.6 — Perfil e organização móvel
