@@ -1635,3 +1635,75 @@ test('Assisted migration preserves originals and isolates full workspace across 
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
 
+
+test('Roteiro aplicável reconhece tarefas, orienta a quadra e distingue referências da BNCC',async({browser})=>{
+ const {server,base}=await serveBeta();
+ const ctx=await browser.newContext({serviceWorkers:'block'});
+ try{
+   const page=await ctx.newPage();
+   await page.goto(base);
+   const result=await page.evaluate(async()=>{
+     await cargaBNCC;
+     const d={modo:'plano',tipo:'Prática',disciplina:'Educação Física',duracao:'50',conteudo:'Corrida de revezamento cooperativa. 30 participantes, seis bastões.'};
+     const modelo='### Preparação\nVerifique piso e limites. Defina a espera e o sinal de parada.\n### Metodologia\n[5 min] A\n[10 min] B\n[27 min] C\n[8 min] D\n### Correção e avaliação\nObserve a troca.\n### ';
+     const revisar=secao=>avaliarRoteiro(modelo+secao,d);
+     const linhas=BNCCFiltro.filtrar(baseAmpliada,d.disciplina,'6º ano - Fundamental',d.conteudo);
+     const ref=BNCCFiltro.sugerir(linhas,d.conteudo);
+     return {
+       completo:roteiroAplicavel(d),curto:roteiroAplicavel(d,true),
+       teoria:roteiroAplicavel({...d,tipo:'Teórica'}),
+       validos:['Tarefa proposta\nEm duplas.','Tarefa do aluno\nEntregue o bastão.','**3. Atividade proposta:** Pratique a troca.'].map(revisar),
+       vazio:revisar('Tarefa proposta\n### Acessibilidade\nOutra coisa'),
+       ausente:revisar('Observação\nTarefa proposta'),
+       risco:avaliarRoteiro(modelo.replace(/Verifique.*parada\./,'Use uma bola.')+'Tarefa proposta\nEm duplas.',d),
+       codigos:ref.map(r=>r[0]),nota:conferirBNCC('ef67ef03 e EF67EF01',ref.map(linhaBNCC).join('\n'),linhas,true),
+       fora:conferirBNCC('EF06MA07','EF06MA07',linhas),
+     };
+   });
+   assert.deepEqual(result.validos,[[],[],[]]);
+   for(const lista of [result.vazio,result.ausente])assert(lista.some(s=>s.includes('Tarefa proposta')));
+   assert.equal(result.risco.length,2);
+   for(const prompt of [result.completo,result.curto]){
+     assert.match(prompt,/zona de troca/);assert.match(prompt,/sinal de parada/);
+     assert.match(prompt,/sem punição/);assert.match(prompt,/sem corrida/);
+   }
+   assert.doesNotMatch(result.teoria,/zona de troca/);
+   assert.deepEqual(result.codigos,['EF67EF03','EF67EF04']);
+   assert.match(result.nota,/fora da referência: EF67EF01/);
+   assert.match(result.nota,/citada — EF67EF03/);
+   assert.match(result.nota,/não citada no roteiro — EF67EF04/);
+   assert.match(result.fora,/não foi localizado/);
+ }finally{await ctx.close();server.close()}
+});
+
+test('Prévia de IA usa sugestões apenas quando o plano não tem escolha manual',async({browser})=>{
+ const {server,base}=await serveBeta();
+ const ctx=await browser.newContext({serviceWorkers:'block'});
+ try{
+   const page=await ctx.newPage();
+   await page.goto(base);
+   await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
+   await page.getByText('IA e criação',{exact:true}).first().click();
+   await page.getByRole('button',{name:/Plano de aula Planejar/}).first().click();
+   await page.locator('#disciplina').selectOption({label:'Educação Física'});
+   await page.locator('#serie').selectOption({label:'6º ano - Fundamental'});
+   await page.locator('#conteudo').fill('Corrida de revezamento cooperativa. 30 participantes, meia quadra e seis bastões de papel.');
+   await page.locator('#uxProximo').click();
+   await page.locator('#tipo').selectOption({label:'Prática'});
+   await page.locator('#detalhe').selectOption({label:'Completo'});
+   await page.locator('#uxProximo').click();
+   const preview=async()=>{
+     await page.locator('#gerarIA').click();
+     const text=await page.getByLabel('Texto para a IA').inputValue({timeout:5000});
+     await page.locator('dialog[open]').getByText('Cancelar',{exact:true}).click();
+     return text;
+   };
+   const auto=await preview();
+   assert.match(auto,/EF67EF03/);assert.match(auto,/EF67EF04/);
+   assert.match(auto,/zona de troca/);assert(auto.length<=5000);
+   assert.equal(await page.locator('#bncc').inputValue(),'');
+   await page.evaluate(()=>{document.getElementById('bncc').value='EF67EF05'});
+   const manual=await preview();
+   assert.match(manual,/EF67EF05/);assert.doesNotMatch(manual,/EF67EF0[34]/);
+ }finally{await ctx.close();server.close()}
+});
