@@ -1,5 +1,19 @@
 # Histórico da Beta
 
+## 4.7.7 — Recuperação de rascunhos
+
+- Exporta os três espaços de rascunho e aceita backups v1 antigos, preservando todos os rascunhos do destino.
+- A prévia indica quantos serão restaurados, já existem ou não cabem nos espaços disponíveis. Repetir a restauração não duplica rascunhos.
+- Explicita que agenda, turmas e preferências ainda não estão incluídas no backup. Não habilita sincronização nem modifica Firebase.
+
+## 4.7.6 — Perfil e organização móvel
+
+- Melhora leitura do perfil e organização das telas em dispositivos móveis.
+
+## 4.7.5 — Painel e Pipa
+
+- Painel personalizável, Pipa fixa, conta no cabeçalho e roteiros de aula aplicáveis.
+
 ## 4.7.4 — Isolamento pedagógico por conta
 
 - Dados principais, banco de questões, preferências e ambiente visitante têm escopo individual. Cópias previamente associadas à conta são mantidas.

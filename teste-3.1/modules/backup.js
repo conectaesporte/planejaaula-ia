@@ -1,10 +1,11 @@
 import {abrirBanco,listar,adicionarQuestoesAusentes} from './questoes-db.js';
+import {draftSlots,BACKUP_V1,BACKUP_V2,normalizeDraftSlots,planDraftRestore} from './backup-drafts.js';
 
 const $=id=>document.getElementById(id);
 const dialog=$('paBackup'),escopo=$('paBackupEscopo'),arquivo=$('paBackupArquivo');
 const legenda={materials:'Materiais',questions:'Questões',provas:'Provas montadas'};
 const colecoes=Object.keys(legenda);
-const formato='planejaaula-backup-v1',limite=12*1024*1024;
+const formato=BACKUP_V2,limite=12*1024*1024;
 const texto=v=>typeof v==='string'?v:'';
 const data=v=>Number.isFinite(Date.parse(v))?v:'1970-01-01T00:00:00.000Z';
 const objeto=v=>v&&typeof v==='object'&&!Array.isArray(v);
@@ -23,7 +24,7 @@ function contexto(){
  const workspace=window.RedeProfDados?.current(),uid=workspace?.uid??conta?.uid??null;
  const sufixo=uid?'conta:'+encodeURIComponent(uid):'visitante';
  return {local,conta,uid,sufixo,provas:'planejaaula-provas-montadas-v1:'+sufixo+':',
-  rascunho:'planejaaula-rascunho-v1:'+sufixo,ativa:()=>geracao===geracaoInicial&&(!workspace||window.RedeProfDados.current()===workspace)&&(!conta||conta.ativa())};
+  rascunhos:draftSlots('planejaaula-rascunho-v1:'+sufixo),ativa:()=>geracao===geracaoInicial&&(!workspace||window.RedeProfDados.current()===workspace)&&(!conta||conta.ativa())};
 }
 function exigirSessao(ctx){
  if(!ctx.ativa())throw Error('A sessão mudou. Confira novamente o arquivo.');
@@ -93,12 +94,12 @@ async function lerAcervo(ctx){
   if(!objeto(prova))throw Error('Uma prova salva está inválida.');
   return {...prova,id:chave.slice(ctx.provas.length)};
  });
- const rascunho=JSON.parse(localStorage.getItem(ctx.rascunho));
- return {materials,questions,provas,rascunho};
+ const rascunhos=ctx.rascunhos.map(chave=>JSON.parse(localStorage.getItem(chave)));
+ return {materials,questions,provas,rascunhos};
 }
-function normalizarAcervo(dados,ctx){
+function normalizarAcervo(dados,ctx,versao=formato){
  if(!objeto(dados))throw Error('Conteúdo do backup inválido.');
- const acervo={rascunho:normalizarRascunho(dados.rascunho,ctx)};
+ const acervo={rascunhos:normalizeDraftSlots(dados,versao,item=>normalizarRascunho(item,ctx))};
  for(const colecao of colecoes){
   if(!Array.isArray(dados[colecao]))throw Error('Coleção ausente no backup.');
   const ids=new Set();
@@ -140,15 +141,17 @@ async function conferir(){
  if(!file)return;
  if(file.size>limite)throw Error('Escolha um backup de até 12 MB.');
  const ctx=contexto(),entrada=JSON.parse(await file.text());
- if(entrada?.formato!==formato)throw Error('Este arquivo não é um backup do PlanejaAula.');
+ if(![BACKUP_V1,BACKUP_V2].includes(entrada?.formato))throw Error('Este arquivo não é um backup do PlanejaAula.');
  if(JSON.stringify(entrada.destino)!==JSON.stringify(await destino(ctx)))
   throw Error('Selecione o mesmo acervo e, se aplicável, entre com a conta que criou o backup.');
- const dados=normalizarAcervo(entrada.dados,ctx),atuais=await lerAcervo(ctx);
+ const dados=normalizarAcervo(entrada.dados,ctx,entrada.formato),atuais=await lerAcervo(ctx);
+ exigirSessao(ctx);
  const linhas=colecoes.map(colecao=>{
   const {novos,conflitos,repetidos}=classificar(dados[colecao],atuais[colecao],colecao,ctx);
   return legenda[colecao]+': '+novos.length+' novo(s), '+conflitos.length+' diferente(s) com o mesmo identificador, '+repetidos+' já existente(s).';
  });
- linhas.push('Rascunho: '+(!dados.rascunho?'ausente no arquivo.':atuais.rascunho?'o atual será mantido.':'pronto para restaurar.'));
+ const planos=planDraftRestore(dados.rascunhos,atuais.rascunhos.map(item=>normalizarRascunho(item,ctx)));
+ linhas.push('Rascunhos: '+planos.writes.length+' pronto(s) para restaurar, '+planos.identical+' já existente(s), '+planos.blocked+' sem espaço livre. Os atuais serão mantidos.');
  $('paBackupContagem').replaceChildren(...linhas.map(texto=>{
   const li=document.createElement('li');li.textContent=texto;return li;
  }));
@@ -189,11 +192,17 @@ async function restaurar(){
     const chave=ctx.provas+id;
     if(localStorage.getItem(chave)===null){localStorage.setItem(chave,JSON.stringify(prova));feitos.provas++;}
    }
-   if(dados.rascunho&&localStorage.getItem(ctx.rascunho)===null){
-    localStorage.setItem(ctx.rascunho,JSON.stringify(dados.rascunho));feitos.rascunho=1;
+   // Re-read after asynchronous imports. Never replace an existing draft.
+   const planos=planDraftRestore(dados.rascunhos,ctx.rascunhos.map(chave=>normalizarRascunho(JSON.parse(localStorage.getItem(chave)),ctx)));
+   let bloqueados=planos.blocked;
+   for(const {slot,draft} of planos.writes){
+    exigirSessao(ctx);
+    const chave=ctx.rascunhos[slot];
+    if(localStorage.getItem(chave)!==null){bloqueados++;continue;}
+    localStorage.setItem(chave,JSON.stringify(draft));feitos.rascunho++;
    }
    arquivo.value='';limparPrevia();
-   status('Restaurado: '+resumir(feitos)+'.');
+   status('Restaurado: '+resumir(feitos)+'.'+(bloqueados?' '+bloqueados+' rascunho(s) sem espaço livre; os atuais foram preservados. Libere espaço apenas se desejar e tente de novo.':''));
   }catch(erro){
    status('Restauração interrompida. Gravados: '+resumir(feitos)+'. '+erro.message+
     ' Você pode tentar novamente sem repetir os itens já importados.');
