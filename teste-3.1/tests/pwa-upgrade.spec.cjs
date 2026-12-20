@@ -82,6 +82,14 @@ test('Beta update preserves the archived legacy plan and replaces only its old c
     assert(keys.includes('planejaaula-beta31-offline-build-' + release.version));
     assert(keys.includes('qa-unrelated-cache'));
     assert(!keys.includes('planejaaula-beta31-offline-v23'));
+    // A legacy request finishing late can recreate the old cache. A later shell
+    // navigation removes it without touching an unrelated or waiting build.
+    await newPage.evaluate(async()=>{await caches.open('planejaaula-beta31-offline-v23');await caches.open('planejaaula-beta31-offline-build-qa-waiting');});
+    await newPage.reload({waitUntil:'domcontentloaded'});
+    const afterLateCache=await newPage.evaluate(()=>caches.keys());
+    assert(!afterLateCache.includes('planejaaula-beta31-offline-v23'));
+    assert(afterLateCache.includes('planejaaula-beta31-offline-build-qa-waiting'));
+    assert(afterLateCache.includes('qa-unrelated-cache'));
     await context.setOffline(true);
     await newPage.reload({ waitUntil: 'domcontentloaded' });
     assert.equal(await newPage.evaluate(()=>biblioteca.length),0);
@@ -660,7 +668,7 @@ test('General search finds local items and opens results in the right workspace'
   }
 });
 
-test('Backup restores materials, questions, saved exams and draft without overwriting', async ({ browser }) => {
+test('Backup restores all three drafts, materials, questions and saved exams without overwriting', async ({ browser }) => {
   const {server,base}=await serveBeta();
   const source=await browser.newContext({serviceWorkers:'block',acceptDownloads:true});
   const target=await browser.newContext({serviceWorkers:'block'});
@@ -684,6 +692,8 @@ test('Backup restores materials, questions, saved exams and draft without overwr
       localStorage.setItem(examKey,JSON.stringify({titulo:'Prova fictícia',salvaEm:date,
        cadernos:[[{enunciado:'Questão arquivada',tipo:'discursiva',alternativas:[],respostaEsperada:'Gabarito da prova'}]]}));
       localStorage.setItem(draftKey,JSON.stringify({dados:{...dados,tokenIA:'segredo de teste'},passo:1,atualizado:date}));
+      localStorage.setItem(draftKey+':2',JSON.stringify({dados:{...dados,conteudo:'Segundo rascunho'},passo:0,atualizado:date}));
+      localStorage.setItem(draftKey+':3',JSON.stringify({dados:{...dados,conteudo:'Terceiro rascunho'},passo:2,atualizado:date}));
     },{date,draftKey,examKey});
     const dialog=await openBackup(page);
     const downloading=page.waitForEvent('download');
@@ -691,6 +701,8 @@ test('Backup restores materials, questions, saved exams and draft without overwr
     const payload=fs.readFileSync(await (await downloading).path());
     expect(payload.toString()).not.toContain('segredo de teste');
     const imported=JSON.parse(payload);
+    assert.equal(imported.formato,'planejaaula-backup-v2');
+    assert.equal(imported.dados.rascunhos.length,3);
     imported.dados.materials[0].html+='<script>alert(1)</script>';
 
     const restored=await target.newPage();
@@ -702,20 +714,31 @@ test('Backup restores materials, questions, saved exams and draft without overwr
       name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(imported))});
     await upload();
     await expect(restoreDialog.locator('#paBackupContagem')).toContainText('1 diferente(s)');
-    await expect(restoreDialog.locator('#paBackupContagem')).toContainText('Rascunho: pronto');
+    await expect(restoreDialog.locator('#paBackupContagem')).toContainText('Rascunhos: 3 pronto(s)');
     await restoreDialog.getByLabel(/conteúdo diferente/).selectOption('copiar');
     await restoreDialog.getByRole('button',{name:'Restaurar backup',exact:true}).click();
-    await expect(restoreDialog.locator('#paBackupStatus')).toContainText('1 material(is), 1 questão(ões), 1 prova(s) e 1 rascunho(s)');
+    await expect(restoreDialog.locator('#paBackupStatus')).toContainText('1 material(is), 1 questão(ões), 1 prova(s) e 3 rascunho(s)');
     await upload();
     await restoreDialog.getByRole('button',{name:'Restaurar backup',exact:true}).click();
     await expect(restoreDialog.locator('#paBackupStatus')).toContainText('0 material(is), 0 questão(ões), 0 prova(s) e 0 rascunho(s)');
     const existing=await restored.evaluate(({draftKey,examKey})=>({
       library:biblioteca, draft:JSON.parse(localStorage.getItem(draftKey)),
+      draft2:JSON.parse(localStorage.getItem(draftKey+':2')),draft3:JSON.parse(localStorage.getItem(draftKey+':3')),
       exam:JSON.parse(localStorage.getItem(examKey))}),{draftKey,examKey});
     assert.equal(existing.library.length,2);
     assert.equal(existing.library.find(item=>item.id==='backup-plano').dados.conteudo,'Original do destino');
     assert.equal(existing.library.find(item=>item.id!=='backup-plano').html,'<p>Plano fictício</p>');
     assert.equal(existing.draft.passo,1);
+    assert.equal(existing.draft2.dados.conteudo,'Segundo rascunho');
+    assert.equal(existing.draft3.dados.conteudo,'Terceiro rascunho');
+    // A v1 backup remains importable; full slots are never replaced.
+    const legacy={...imported,formato:'planejaaula-backup-v1',dados:{...imported.dados,rascunho:{...imported.dados.rascunhos[0],dados:{modo:'plano',conteudo:'Rascunho antigo'}}}};
+    delete legacy.dados.rascunhos;
+    await restoreDialog.locator('input[type=file]').setInputFiles({name:'v1.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(legacy))});
+    await expect(restoreDialog.locator('#paBackupContagem')).toContainText('1 sem espaço livre');
+    await restoreDialog.getByRole('button',{name:'Restaurar backup',exact:true}).click();
+    await expect(restoreDialog.locator('#paBackupStatus')).toContainText('1 rascunho(s) sem espaço livre');
+    assert.equal(await restored.evaluate(k=>JSON.parse(localStorage.getItem(k)).dados.conteudo,draftKey),'Material para o backup');
     assert.equal(existing.exam.cadernos[0][0].respostaEsperada,'Gabarito da prova');
   }finally{
     await source.close();await target.close();
