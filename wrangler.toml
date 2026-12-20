@@ -1,4 +1,20 @@
 name = "planejaaula-api"
 main = "api/worker.js"
-compatibility_date = "2026-11-29"
+compatibility_date = "2026-08-06"
 workers_dev = true
+
+[[durable_objects.bindings]]
+name = "TEACHER_QUOTA"
+class_name = "TeacherQuota"
+
+[[migrations]]
+tag = "teacher-quota-v1"
+new_sqlite_classes = ["TeacherQuota"]
+
+[[durable_objects.bindings]]
+name = "DIRECTORY"
+class_name = "StaffDirectory"
+
+[[migrations]]
+tag = "directory-v1"
+new_sqlite_classes = ["StaffDirectory"]

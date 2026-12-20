@@ -75,7 +75,7 @@ test('Beta update preserves the archived legacy plan and replaces only its old c
     await newPage.goto(base, { waitUntil: 'domcontentloaded' });
     await newPage.waitForFunction(() => navigator.serviceWorker.controller);
     const release = JSON.parse(fs.readFileSync(path.join(folder, 'release.json'), 'utf8'));
-    assert.equal(await newPage.locator('.version').textContent(), 'TESTE ISOLADO · BETA ' + release.version);
+    assert.equal(await newPage.locator('.version').textContent(), 'BETA ' + release.version);
     assert.equal(await newPage.evaluate(()=>biblioteca.length),0);
     assert.deepEqual(await newPage.evaluate(()=>JSON.parse(localStorage.getItem('planejaaula-teste212-biblioteca-v1')).find(item=>item.id==='qa-upgrade')),plan);
     const keys = await newPage.evaluate(() => caches.keys());
@@ -504,7 +504,7 @@ test('Local planner drafts resume their fields and step without storing input se
     await page.locator('#uxProximo').click();
     await page.locator('#observacoes').fill('Retomar a parte prática');
     await page.locator('#uxProximo').click();
-    await page.locator('#tokenIA').fill('senha-de-teste-nao-persistir');
+    await expect(page.locator('#tokenIA,#bqIAToken')).toHaveCount(0);
     await page.evaluate(() => {
       document.getElementById('referencia').value='texto-de-pdf-nao-persistir';
     });
@@ -515,7 +515,7 @@ test('Local planner drafts resume their fields and step without storing input se
     await expect(dashboard.locator('#rascunhoResumo')).toContainText('Atletismo em rascunho');
     await resume.click();
     await expect(steps.getByRole('button', { name:/Revisar/ })).toHaveAttribute('aria-current','step');
-    await expect(page.locator('#tokenIA')).toHaveValue('');
+    await expect(page.locator('#tokenIA')).toHaveCount(0);
     await page.locator('#uxAnterior').click();
     await expect(page.locator('#observacoes')).toHaveValue('Retomar a parte prática');
     await page.locator('#uxAnterior').click();
@@ -574,6 +574,7 @@ test('Browser back and forward restore the previous workspace screen and list co
     await page.locator('#bqBusca').fill('Atletismo');
     await page.locator('#bqFiltroTipo').selectOption('discursiva');
     await page.locator('#bqMais').click();
+    await page.evaluate(()=>document.fonts.ready.then(()=>true));
     await page.locator('[data-editar-questao="history-22"]').scrollIntoViewIfNeeded();
     const top=await page.evaluate(()=>scrollY);
     expect(top).toBeGreaterThan(0);
@@ -584,7 +585,7 @@ test('Browser back and forward restore the previous workspace screen and list co
     await expect(page.locator('#bqBusca')).toHaveValue('Atletismo');
     await expect(page.locator('#bqFiltroTipo')).toHaveValue('discursiva');
     await expect(page.locator('[data-editar-questao="history-22"]')).toBeVisible();
-    expect(Math.abs((await page.evaluate(()=>scrollY))-top)).toBeLessThan(8);
+    await expect.poll(async()=>Math.abs((await page.evaluate(()=>scrollY))-top)).toBeLessThan(8);
     await expect(nav.getByRole('button',{name:'Banco de questões'})).toHaveAttribute('aria-current','page');
     await page.goForward();
     await expect(page.locator('#calendario')).toBeVisible();
@@ -696,11 +697,16 @@ test('Backup restores all three drafts, materials, questions and saved exams wit
       localStorage.setItem(draftKey+':3',JSON.stringify({dados:{...dados,conteudo:'Terceiro rascunho'},passo:2,atualizado:date}));
     },{date,draftKey,examKey});
     const dialog=await openBackup(page);
+    await page.locator('#rpPass').fill('teste-local-12345');await page.locator('#rpRepeat').fill('teste-local-12345');
     const downloading=page.waitForEvent('download');
     await dialog.getByRole('button',{name:'Baixar backup'}).click();
     const payload=fs.readFileSync(await (await downloading).path());
     expect(payload.toString()).not.toContain('segredo de teste');
-    const imported=JSON.parse(payload);
+    expect(payload.toString()).not.toContain('Material para o backup');
+    const crypto=require('node:crypto'),header=payload.subarray(0,32);
+    const decipher=crypto.createDecipheriv('aes-256-gcm',crypto.pbkdf2Sync('teste-local-12345',header.subarray(4,20),600000,32,'sha256'),header.subarray(20));
+    decipher.setAAD(header);decipher.setAuthTag(payload.subarray(-16));
+    const imported=JSON.parse(Buffer.concat([decipher.update(payload.subarray(32,-16)),decipher.final()]));
     assert.equal(imported.formato,'planejaaula-backup-v2');
     assert.equal(imported.dados.rascunhos.length,3);
     imported.dados.materials[0].html+='<script>alert(1)</script>';
@@ -709,7 +715,7 @@ test('Backup restores all three drafts, materials, questions and saved exams wit
     await restored.goto(base);
     await restored.evaluate(date=>persistirBiblioteca([{id:'backup-plano',dados:{modo:'plano',conteudo:'Original do destino'},
       html:'<p>Conteúdo preservado</p>',atualizado:date}]),date);
-    const restoreDialog=await openBackup(restored);
+    restored.on('dialog',d=>d.accept());const restoreDialog=await openBackup(restored);
     const upload=()=>restoreDialog.locator('input[type=file]').setInputFiles({
       name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(imported))});
     await upload();
@@ -773,6 +779,7 @@ test('An account backup restores only into the matching local account', async ({
       account.put('questions',{id:'questao',tipo:'discursiva',enunciado:'Questão individual'});
     });
     const origin=await open(page);
+    await page.locator('#rpPass').fill('teste-local-12345');await page.locator('#rpRepeat').fill('teste-local-12345');
     const downloading=page.waitForEvent('download');
     await origin.getByRole('button',{name:'Baixar backup'}).click();
     const payload=fs.readFileSync(await (await downloading).path());
@@ -780,7 +787,16 @@ test('An account backup restores only into the matching local account', async ({
     await restorePage.goto(base);
     await login(restorePage,'qa-backup-b');
     let dialog=await open(restorePage);
-    const upload=()=>dialog.locator('input[type=file]').setInputFiles({name:'conta.json',mimeType:'application/json',buffer:payload});
+    const upload=async(password='teste-local-12345',buffer=payload)=>{
+      await dialog.locator('#rpPass').fill(password);
+      await dialog.locator('input[type=file]').setInputFiles({name:'conta.rpb',mimeType:'application/octet-stream',buffer});
+    };
+    await upload('senha-errada');
+    await expect(dialog.locator('#paBackupStatus')).toContainText('Senha incorreta');
+    const broken=Buffer.from(payload);broken[40]^=1;
+    await upload(undefined,broken);
+    await expect(dialog.locator('#paBackupArquivo')).toBeEnabled();
+    await expect(dialog.locator('#paBackupStatus')).toContainText('arquivo danificado');
     await upload();
     await expect(dialog.locator('#paBackupStatus')).toContainText('conta que criou o backup');
     await expect(dialog.getByRole('button',{name:'Restaurar backup'})).toBeHidden();
@@ -842,7 +858,7 @@ test('The redesigned dashboard keeps its actions usable on desktop and narrow mo
 
 test('A saved plan and its derived activity can each seed a new material', async ({ browser }) => {
   const auth=`export async function prepareAuth(){return {
-    subscribe(listener){listener(null);},synchronizationEnabled(){return false}
+    async generationToken(){return 'ficticio-local'},subscribe(listener){listener(null);},synchronizationEnabled(){return false}
   }}`;
   const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
   const context=await browser.newContext({viewport:{width:390,height:760},serviceWorkers:'block'});
@@ -881,8 +897,15 @@ test('A saved plan and its derived activity can each seed a new material', async
     await page.locator('#objetivas').fill('0');
     await page.locator('#discursivas').fill('1');
     await page.locator('#passosUX').getByRole('button',{name:/Revisar/}).click();
-    await page.locator('#tokenIA').fill('senha-ficticia-do-teste-local');
+    await expect(page.locator('#tokenIA,#bqIAToken')).toHaveCount(0);
     await page.locator('#gerarIA').click();
+    const reviewText=page.getByLabel('Texto para a IA'),original=await reviewText.inputValue();
+    await reviewText.fill('Aluno: Nome Fictício');
+    await page.getByText('Revisei e quero enviar').click();
+    await expect(page.locator('dialog[open] p[role=alert]')).toContainText('dados pessoais');
+    assert.equal(prompts.length,0);
+    await reviewText.fill(original);
+    await page.getByText('Revisei e quero enviar').click();
     await expect(page.getByRole('button',{name:'Criar plano a partir da atividade',exact:true})).toBeVisible();
     const resultado=page.locator('#painelResultado');
     await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBe(0);
@@ -896,8 +919,8 @@ test('A saved plan and its derived activity can each seed a new material', async
     await expect(page.locator('#modo')).toHaveValue('plano');
     await expect(page.locator('#origemPedagogica')).toHaveValue(/Explique como organizar um circuito/);
     await page.locator('#passosUX').getByRole('button',{name:/Revisar/}).click();
-    await page.locator('#tokenIA').fill('senha-ficticia-do-teste-local');
-    await page.locator('#gerarIA').click();
+    await expect(page.locator('#tokenIA,#bqIAToken')).toHaveCount(0);
+    await page.locator('#gerarIA').click();await page.getByText('Revisei e quero enviar').click();
     await expect(page.getByRole('button',{name:'Criar atividade a partir do plano',exact:true})).toBeVisible();
     expect(prompts[1]).toContain('Explique como organizar um circuito');
     assert.deepEqual(await page.evaluate(()=>biblioteca.map(item=>item.dados.modo)),['plano','avaliacao','plano']);
@@ -1611,3 +1634,4 @@ test('Assisted migration preserves originals and isolates full workspace across 
   expect(await page.evaluate(async()=>{const {abrirBanco,listar}=await import('./modules/questoes-db.js');const db=await abrirBanco('planejaaula-teste212-questoes-v1');try{return (await listar(db))[0].id;}finally{db.close();}})).toBe('legacy-q');
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
+

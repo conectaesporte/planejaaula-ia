@@ -17,6 +17,8 @@ function ponte(evento){
  window.dispatchEvent(new CustomEvent(evento,{detail:{receive:valor=>{api=valor}}}));
  return api;
 }
+const reserved=new Set(['__proto__','constructor','prototype','tokenIA','bqIAToken','accessToken','refreshToken','idToken','apiKey','password','senha','authorization','isAdmin','admin','role','roles','approved','quota','customClaims'].map(x=>x.toLowerCase()));
+function safeField(k,value){return reserved.has(k.toLowerCase())?undefined:value}
 function contexto(){
  const local=ponte('pa-backup-local-library'),geracaoInicial=geracao;
  const conta=escopo.value==='conta'?ponte('pa-backup-account'):null;
@@ -112,14 +114,35 @@ function normalizarAcervo(dados,ctx,versao=formato){
  }
  return acervo;
 }
+
+const pass=$('rpPass'),repeat=$('rpRepeat'),encoder=new TextEncoder();
+function clearPasswords(){pass.value=repeat.value=''}
+dialog.addEventListener('close',()=>{geracao++;clearPasswords();arquivo.value='';limparPrevia()});
+window.addEventListener('pagehide',()=>{clearPasswords();dialog.close()});
+async function protect(bytes,password,encrypt){
+ const magic=encoder.encode('RPB1');
+ const header=encrypt?crypto.getRandomValues(new Uint8Array(32)):bytes.slice(0,32);
+ if(encrypt)header.set(magic);
+ else if(bytes.length<48||!magic.every((v,i)=>header[i]===v))throw Error('Formato de backup inválido.');
+ const action=encrypt?'encrypt':'decrypt';
+ const base=await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:header.slice(4,20)},base,{name:'AES-GCM',length:256},false,[action]);
+ const result=await crypto.subtle[action]({name:'AES-GCM',iv:header.slice(20),additionalData:header,tagLength:128},key,encrypt?bytes:bytes.subarray(32));
+ return encrypt?new Blob([header,result],{type:'application/octet-stream'}):new TextDecoder().decode(result);
+}
 async function baixar(){
+ if(pass.value.trim().length<12)throw Error('Escolha uma senha com pelo menos 12 caracteres.');
+ if(pass.value!==repeat.value)throw Error('As senhas não coincidem.');
+ const password=pass.value;clearPasswords();
  const ctx=contexto(),dados=normalizarAcervo(await lerAcervo(ctx),ctx);
  const arquivo={formato,destino:await destino(ctx),dados};
  exigirSessao(ctx);
- const blob=new Blob([JSON.stringify(arquivo)],{type:'application/json'});
- if(blob.size>limite)throw Error('O backup ultrapassa o limite de 12 MB.');
+ const bytes=encoder.encode(JSON.stringify(arquivo,safeField));
+ if(bytes.length>limite)throw Error('O backup ultrapassa o limite de 12 MB.');
+ const blob=await protect(bytes,password,true);
+ exigirSessao(ctx);
  const url=URL.createObjectURL(blob),link=document.createElement('a');
- link.href=url;link.download='planejaaula-backup-'+new Date().toISOString().slice(0,10)+'.json';
+ link.href=url;link.download='planejaaula-backup-'+new Date().toISOString().slice(0,10)+'.rpb';
  link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  status('Backup pronto para baixar.');
 }
@@ -139,8 +162,20 @@ async function conferir(){
  limparPrevia();
  const file=arquivo.files[0];
  if(!file)return;
- if(file.size>limite)throw Error('Escolha um backup de até 12 MB.');
- const ctx=contexto(),entrada=JSON.parse(await file.text());
+ const ctx=contexto(),legacy=/\.json$/i.test(file.name);
+ if(file.size>limite+(legacy?0:48))throw Error('Escolha um backup de até 12 MB.');
+ const password=pass.value;clearPasswords();
+ let raw;
+ if(legacy){
+  if(!confirm('Arquivo antigo sem criptografia. Abra somente se confiar na origem. Depois salve uma nova cópia protegida. Continuar?'))return;
+  raw=await file.text();
+ }else{
+  if(!password)throw Error('Preencha a senha e selecione o arquivo novamente.');
+  try{raw=await protect(new Uint8Array(await file.arrayBuffer()),password,false)}
+  catch{throw Error('Senha incorreta ou arquivo danificado. Confira a senha e selecione novamente.')}
+ }
+ exigirSessao(ctx);
+ const entrada=JSON.parse(raw,safeField);
  if(![BACKUP_V1,BACKUP_V2].includes(entrada?.formato))throw Error('Este arquivo não é um backup do PlanejaAula.');
  if(JSON.stringify(entrada.destino)!==JSON.stringify(await destino(ctx)))
   throw Error('Selecione o mesmo acervo e, se aplicável, entre com a conta que criou o backup.');
@@ -234,11 +269,11 @@ function atualizarConta(){
 $('paBackupAbrir').onclick=()=>{
  atualizarConta();arquivo.value='';limparPrevia();status('');dialog.showModal();
 };
-escopo.onchange=()=>{geracao++;arquivo.value='';limparPrevia();status('');};
-arquivo.onchange=()=>acao(conferir);
+escopo.onchange=()=>{geracao++;clearPasswords();arquivo.value='';limparPrevia();status('');};
+arquivo.onchange=()=>acao(async()=>{try{await conferir()}finally{arquivo.value=''}});
 $('paBackupBaixar').onclick=()=>acao(baixar);
 $('paBackupRestaurar').onclick=()=>acao(restaurar);
 window.addEventListener('pa-local-account-change',()=>{
- geracao++;atualizarConta();arquivo.value='';limparPrevia();
+ geracao++;clearPasswords();atualizarConta();arquivo.value='';limparPrevia();
  if(dialog.open)status('A sessão mudou. Selecione o acervo e confira novamente o arquivo.');
 });

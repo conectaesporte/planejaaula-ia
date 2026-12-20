@@ -22,6 +22,12 @@ export async function prepareAuth({ enabled = false } = {}) {
             uid: user.uid, displayName: user.displayName, email: user.email
           } : null), onError);
         },
+        async generationToken() {
+          const current=auth.currentUser;
+          if(!current || !current.emailVerified) return null;
+          const token=await current.getIdToken();
+          return auth.currentUser===current ? token : null;
+        },
         async signIn() {
           if (busy) throw new Error('Aguarde a operação atual.');
           busy = true;

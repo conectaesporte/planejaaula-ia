@@ -10,6 +10,7 @@ service cloud.firestore {
         && r.keys().hasOnly(['schemaVersion', 'data', 'updatedAt'])
         && r.schemaVersion == 1
         && r.data is map
+        && !r.data.keys().hasAny(['role','roles','admin','isAdmin','approved','customClaims','quota','tokenIA','bqIAToken','accessToken','idToken','refreshToken','password','apiKey'])
         && r.data.id is string
         && r.data.id == id
         && r.updatedAt == request.time;

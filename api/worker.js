@@ -1,4 +1,7 @@
-const allowedOrigins = new Set(["https://conectaesporte.github.io", "https://redeprof.com.br", "https://www.redeprof.com.br"]);
+import {teacher,sensitive,manage} from './access.mjs';
+export {StaffDirectory} from './directory.mjs';
+export {TeacherQuota} from './access.mjs';
+const allowedOrigins = new Set(["https://planejaaula-ia.web.app","https://conectaesporte.github.io", "https://redeprof.com.br", "https://www.redeprof.com.br"]);
 export default {
  async fetch(request, env) {
   const url = new URL(request.url);
@@ -6,16 +9,16 @@ export default {
   const origin = request.headers.get("Origin");
   if (allowedOrigins.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
   const reply = (data,status=200)=>new Response(JSON.stringify(data),{status,headers});
-  if(request.method==="GET" && ["/","/health"].includes(url.pathname)) return reply({service:"PlanejaAula API",status:"online",generation:"private-test",revision:"flash-lite-4"});
-  if(url.pathname!=="/generate") return reply({error:"Rota inexistente"},404);
+  if(request.method==="GET" && ["/","/health"].includes(url.pathname)) return reply({service:"PlanejaAula API",status:"online",generation:"approved-google",revision:"teacher-quota-v1"});
+  if(!["/generate","/access","/admin"].includes(url.pathname)) return reply({error:"Rota inexistente"},404);
   if(request.method==="OPTIONS") return new Response(null,{status:204,headers});
   if(request.method!=="POST") return reply({error:"Método inválido"},405);
-  if(!env.ADMIN_TEST_TOKEN || env.ADMIN_TEST_TOKEN.length<24 || !env.GEMINI_API_KEY) return reply({error:"Configuração privada incompleta"},503);
-  const supplied=request.headers.get("Authorization")||"";
-  const encoder=new TextEncoder();
-  const a=await crypto.subtle.digest("SHA-256",encoder.encode(supplied));
-  const b=await crypto.subtle.digest("SHA-256",encoder.encode("Bearer "+env.ADMIN_TEST_TOKEN));
-  if(!crypto.subtle.timingSafeEqual(a,b)) return reply({error:"Acesso negado"},401);
+  if(url.pathname!=="/generate"){
+    try{return await manage(request,env,reply)}catch{return reply({error:"Serviço indisponível"},503)}
+  }
+  if(!env.GEMINI_API_KEY||!env.TEACHER_QUOTA)return reply({error:'Serviço indisponível'},503);
+  const access=await teacher(request,env);
+  if(access.status!==200)return reply({error:'Acesso à IA indisponível'},access.status);
   let stage="leitura";
   try {
    const reader=request.body?.getReader(); if(!reader) return reply({error:"Dados ausentes"},400);
@@ -23,6 +26,14 @@ export default {
    while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>12000){await reader.cancel();return reply({error:"Dados muito extensos"},413);}raw+=decoder.decode(value,{stream:true});}raw+=decoder.decode();
    let data;try{data=JSON.parse(raw);}catch{return reply({error:"JSON inválido"},400);}
    if(typeof data?.prompt!=="string" || !data.prompt.trim() || data.prompt.length>5000) return reply({error:"Informe o conteúdo da aula"},400);
+   if(sensitive(data.prompt))return reply({error:'Retire os dados pessoais.',code:'PRIVACY'},422);
+   const pool=env.TEACHER_QUOTA;
+   const quota=await pool.get(pool.idFromName(access.uid)).fetch('https://quota.internal/',{method:'POST'});
+   if(!quota.ok)return reply({error:'Cota indisponível'},503);
+   const {allowed,remaining}=await quota.json();
+   if(!allowed)return reply({error:'Limite diário atingido',code:'DAILY_LIMIT'},429);
+   headers['X-Remaining-Generations']=String(remaining);
+   headers['Access-Control-Expose-Headers']='X-Remaining-Generations';
    stage="conexão Gemini";
    const controller=new AbortController();
    const timer=setTimeout(()=>controller.abort(),90000);
@@ -39,7 +50,7 @@ export default {
    stage="resposta Gemini";
    const json=await result.json();const text=json.candidates?.[0]?.content?.parts?.filter(p=>!p.thought).map(p=>p.text||"").join("\n");
    if(!text)return reply({error:"Nenhum conteúdo retornado"},502);
-   return reply({text});
+   return reply({text,remaining});
    } finally {clearTimeout(timer);}
   }catch(e){if(e?.name==="AbortError"||e?.name==="TimeoutError")return reply({error:"Gemini não respondeu em 90 segundos. Tente novamente mais tarde."},504);const kind=["TypeError","AbortError","TimeoutError","SyntaxError","Error"].includes(e?.name)?e.name:"Erro";return reply({error:"Falha na etapa "+stage+" ("+kind+")"},502);}
  }

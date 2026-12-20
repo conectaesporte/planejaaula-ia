@@ -48,3 +48,16 @@ test('discovery preferences remain owner-only and validate both creates and upda
   await assertSucceeds(deleteDoc(doc(alice,path)));
  }finally{await env.cleanup();}
 });
+test('Aprovação e cota pertencem somente ao servidor',async()=>{
+ const env=await initializeTestEnvironment({projectId:'demo-planejaaula',firestore:{host:'127.0.0.1',port:8080,rules:readFileSync(new URL('./firestore.rules',import.meta.url),'utf8')}});
+ try{
+  const db=env.authenticatedContext('prof-teste').firestore();
+  for(const path of ['admins/prof-teste','approvals/prof-teste','users/prof-teste/quotas/daily','users/prof-teste/roles/admin']){
+    await assertFails(getDoc(doc(db,path)));
+    await assertFails(setDoc(doc(db,path),{approved:true}));
+  }
+  for(const field of ['role','admin','approved','tokenIA','quota']){
+    await assertFails(setDoc(doc(db,'users/prof-teste/settings/prefs'),{schemaVersion:1,data:{id:'prefs',[field]:true},updatedAt:serverTimestamp()}));
+  }
+ }finally{await env.cleanup()}
+});
