@@ -9,8 +9,8 @@ if (release.channel !== 'beta' || !version.test(release.version)) {
 }
 
 const targets = [
-  ['index.html', /(<span class="version">)TESTE ISOLADO · BETA [\d.]+(<\/span>)/g,
-    (_, start, end) => start + 'TESTE ISOLADO · BETA ' + release.version + end],
+  ['index.html', /(<span class="version">)BETA [\d.]+(<\/span>)/g,
+    (_, start, end) => start + 'BETA ' + release.version + end],
   ['sw.js', /^const CACHE=PREFIX\+'[^']+';$/gm,
     () => "const CACHE=PREFIX+'build-" + release.version + "';"],
 ];
