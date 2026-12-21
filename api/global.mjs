@@ -1,8 +1,14 @@
 import {dayKey,limit} from './access.mjs';
 export const daily=400, minute=15;
 const windowMs=61000;
+const validCount=n=>Number.isSafeInteger(n)&&n>=0;
+const validDay=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s);
+function assertDaily(record){
+ if(!record||!validDay(record.day)||!validCount(record.count))throw Error('quota-state');
+}
 const pacific=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'});
 export function budget(record,now){
+ if(record!=null&&(!validDay(record.local)||!validDay(record.provider)||!validCount(record.used)||!validCount(record.upstream)||!Array.isArray(record.recent)||!record.recent.every(validCount)))throw Error('quota-state');
  const local=dayKey(now),provider=pacific.format(now);
  const state={local,provider,used:record?.local===local?record.used:0,
    upstream:record?.provider===provider?record.upstream:0,
@@ -32,6 +38,7 @@ export class GlobalQuota {
  async read(uid){
    const day=dayKey(Date.now());
    const cached=await this.db.get('u:'+uid);
+   if(cached!=null)assertDaily(cached);
    if(cached?.day===day)return cached;
    // Carry forward reservations from the previous version until the local reset.
    const pool=this.env.TEACHER_QUOTA;
@@ -47,7 +54,9 @@ export class GlobalQuota {
      const result=await this.db.transaction(async tx=>{
        const [prev,current]=await Promise.all([tx.get('usage'),tx.get('u:'+uid)]);
        const now=Date.now(),state=budget(prev,now);
+       if(current!=null)assertDaily(current);
        const user=current?.day===state.local?current:initial;
+       assertDaily(user);
        if(user.day!==state.local)return {retry:true};
        if(user.count>=limit)return {allowed:false,code:'DAILY_LIMIT'};
        if(!summary(state).remaining)return {allowed:false,code:'GLOBAL_LIMIT'};

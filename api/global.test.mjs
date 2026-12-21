@@ -44,3 +44,28 @@ test('fila limitada e contagem concorrente ficam consistentes',async()=>{
  assert((await call('late')).allowed);
  assert.equal(store.get('usage').recent.length,1);
 });
+
+test('estado global inválido bloqueia novas reservas sem modificar os registros',async()=>{
+ const {call,store}=setup();
+ for(const change of [{used:-1},{upstream:NaN},{recent:null},{local:undefined},{recent:[null]}]){
+   const record={...budget(null,Date.now()),...change};
+   store.set('usage',record);
+   await assert.rejects(call('a'),/quota-state/);
+   assert.equal(store.get('usage'),record);
+   assert.equal(store.has('u:a'),false);
+ }
+});
+test('cota pessoal inválida não permite reserva nem consulta',async()=>{
+ const {call,store}=setup();
+ const record={day:budget(null,Date.now()).local,count:undefined};
+ store.set('u:a',record);
+ await assert.rejects(call('a',false),/quota-state/);
+ await assert.rejects(call('a'),/quota-state/);
+ assert.equal(store.get('u:a'),record);
+ assert.equal(store.has('usage'),false);
+});
+test('falha na cota legada não inicia consumo global',async()=>{
+ const {call,store}=setup(-1);
+ await assert.rejects(call('a'),/quota/);
+ assert.equal(store.size,0);
+});
