@@ -18,13 +18,13 @@ test('sem login nem chamadas ao Gemini',async()=>{
  const r=await worker.fetch(new Request(req.url,{method:'POST'}),{GEMINI_API_KEY:'ficticio',TEACHER_QUOTA:{}});
  assert.equal(r.status,401);
 });
-test('10 por dia, isoladas e serializadas por usuário',async()=>{
+test('5 por dia, isoladas e serializadas por usuário',async()=>{
  function counter(){let lock=Promise.resolve();const data=new Map();return new TeacherQuota({storage:{transaction(callback){return lock=lock.then(()=>callback({get:k=>data.get(k),put:(k,v)=>data.set(k,v)}))}}})}
  const alice=counter(),bob=counter();
  const debit=async c=>(await c.fetch({method:'POST'})).json();
  const calls=await Promise.all(Array.from({length:15},()=>debit(alice)));
- assert.equal(calls.filter(r=>r.allowed).length,10);assert.equal(calls[9].remaining,0);
- assert.equal((await debit(bob)).remaining,9);
+ assert.equal(calls.filter(r=>r.allowed).length,5);assert.equal(calls[4].remaining,0);
+ assert.equal((await debit(bob)).remaining,4);
  assert.notEqual(dayKey(new Date('2026-12-20T02:59:59Z')),dayKey(new Date('2026-12-20T03:00:00Z')));
 });
 test('triagem de dados pessoais',()=>{

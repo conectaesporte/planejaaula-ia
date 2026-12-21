@@ -7,7 +7,7 @@ let auth,session,rows=[],history=[''],next='';
 let sid='',timer,deadline=0;
 function conceal(){
  clearTimeout(timer);deadline=0;sid='';rows=[];history=[''];next='';
- $('admin').hidden=$('events').hidden=true;
+ $('globalUsage').hidden=true; $('admin').hidden=$('events').hidden=true;
  $('rows').replaceChildren();$('events').replaceChildren();$('search').value=$('filter').value='';
 }
 function arm(){
@@ -74,8 +74,8 @@ function render(){
    add(id,'strong',row.email);
    add(id,'small','Atualizado em '+new Date(row.changed).toLocaleString('pt-BR'));
    add(card,'mark',labels[row.state],row.state);
-   const usage=add(card,'div',row.used+' de 10 hoje');
-   const bar=add(usage,'meter','');bar.max=10;bar.value=row.used;bar.setAttribute('aria-label','Gerações utilizadas');
+   const usage=add(card,'div',row.used+' de 5 hoje');
+   const bar=add(usage,'meter','');bar.max=5;bar.value=row.used;bar.setAttribute('aria-label','Gerações utilizadas');
    const buttons=add(card,'div','','line');
    for(const action of row.state==='pending'?['approve','deny']:row.state==='approved'?['suspend']:['restore']){
      const b=add(buttons,'button',actions[action],['approve','restore'].includes(action)?'primary':'warn');
@@ -88,6 +88,14 @@ function render(){
 }
 async function load(signal,pages=history){
  const result=await call('/admin',{action:'list',cursor:pages.at(-1)},signal);
+ const g=result.global;
+ $('globalUsage').hidden=!g;
+ if(g){
+   $('totalUsage').textContent='Brasília: '+g.used+' de '+g.cap+' · Pacífico: '+g.providerUsed+' de '+g.cap;
+   $('totalBar').value=g.cap-g.remaining;
+   $('capacity').textContent=(g.remaining===0?'Limite atingido. ':g.remaining<=80?'Atenção ao consumo. ':'')+g.remaining+' gerações disponíveis para o conjunto de professores.';
+   $('traffic').textContent='Janela de 61 segundos: '+g.minute+' de '+g.minuteCap+' · Na fila ou em verificação: '+g.queue+' · Atualizado às '+new Date().toLocaleTimeString('pt-BR');
+ }
  history=pages;rows=result.rows;next=result.next;
  $('page').textContent='Página '+pages.length;$('back').hidden=pages.length===1;$('next').hidden=!next;
  $('admin').hidden=false;render();
@@ -96,7 +104,7 @@ async function view(signal,action='me'){
  const info=await call('/access',{action},signal);
  $('self').hidden=false;$('request').hidden=info.state!=='new';
  $('state').textContent={new:'Ao solicitar, você compartilha seu e-mail e identificador Google do Firebase com a administração do Rede Prof.',pending:'Solicitação enviada. Aguarde a aprovação.',approved:'Acesso aprovado. Você já pode gerar materiais.',suspended:'Acesso suspenso. Procure a administração.',changed:'A conta mudou. Procure a administração.'}[info.state];
- if(info.state==='approved')$('state').textContent+=' Meu consumo hoje: '+info.used+' de 10.';
+ if(info.state==='approved')$('state').textContent+=' Meu consumo hoje: '+info.used+' de 5.';
  $('gate').hidden=!info.admin;
  if(info.admin){
    $('title').textContent='Painel administrativo';

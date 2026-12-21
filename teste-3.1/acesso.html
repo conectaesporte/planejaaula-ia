@@ -14,10 +14,16 @@ meter{width:112px;display:block;accent-color:#075b51}#status{font-weight:600}#fi
 @media(max-width:560px){#filters>*{width:100%}article div:first-child{flex-basis:100%}article .line{justify-content:start}header{gap:6px}}
 </style>
 <header><a href="./">← Rede Prof</a><div class="line"><span id="account"></span><button id="login" hidden>Entrar com Google</button><button id="logout" hidden>Sair</button></div></header>
-<main><section class="hero"><b>REDE PROF &nbsp; / &nbsp; INTELIGÊNCIA ARTIFICIAL</b><h1 id="title">Acesso à IA</h1><p>10 gerações por professor por dia. Cada questão conta uma geração. O limite é renovado à meia-noite de Brasília.</p></section>
+<main><section class="hero"><b>REDE PROF &nbsp; / &nbsp; INTELIGÊNCIA ARTIFICIAL</b><h1 id="title">Acesso à IA</h1><p>5 gerações por professor por dia. Cada questão conta uma geração. Seu limite é renovado à meia-noite de Brasília. Tentativas enviadas à IA contam mesmo se houver falha.</p></section>
 <p role="status" id="status">Verificando sua conta…</p>
 <section hidden id="gate"><h2>Painel administrativo</h2><p>Confirme sua identidade com biometria, PIN ou chave de segurança. Na primeira vez, cadastre a chave neste dispositivo. O painel será bloqueado após 10 minutos sem atividade.</p><button id="unlock" class="primary">Abrir painel administrativo</button></section>
 <section hidden id="admin"><div class="line"><button id="lock">Bloquear painel</button><button id="historyButton">Histórico de ações</button></div><div id="events" hidden></div><hr><div class="line"><h2>Professores</h2><button id="refresh">↻ Atualizar</button></div>
+<section id="globalUsage" hidden style="background:#f2faf6;padding:18px;margin:16px 0">
+<h2>Consumo geral da IA</h2><strong id="totalUsage"></strong>
+<meter id="totalBar" style="width:100%" max="400" aria-label="Total de gerações reservadas"></meter>
+<p id="capacity"></p><small id="traffic"></small>
+<small>Os dois contadores têm teto de 400. Um reinicia à meia-noite de Brasília e o outro à meia-noite do Pacífico. A margem de 100 é reservada para imprevistos. Os dados mostram apenas pedidos do Rede Prof desde a ativação.</small>
+</section>
 <small>Consumo de hoje, incluindo tentativas já reservadas. A busca e os filtros valem para esta página.</small>
 <div class="line" id="filters"><input type="search" aria-label="Buscar por e-mail" placeholder="Buscar por e-mail" id="search"><select id="filter" aria-label="Situação"><option value="">Todas as situações</option><option value="pending">Pendentes</option><option value="approved">Aprovados</option><option value="suspended">Suspensos</option></select></div>
 <div id="rows"></div><nav><button id="back">Anterior</button><span id="page"></span><button id="next">Próxima</button></nav></section>

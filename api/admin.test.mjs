@@ -5,7 +5,7 @@ import {StaffDirectory} from './directory.mjs';
 test('UID, origem, chave, cota, sessão e isolamento',async()=>{
  const data=new Map(),store={get:k=>data.get(k),put:(k,v)=>data.set(k,v),transaction:fn=>fn(store),delete:k=>data.delete(k),list:({prefix})=>new Map([...data].filter(([k])=>k.startsWith(prefix)))};
  const dir=new StaffDirectory({storage:store});
- const env={ADMIN_UID:'admin',ADMIN_ORIGIN:'https://example.org',ADMIN_GOOGLE_EMAIL:'admin@example.org',DIRECTORY:{idFromName:n=>n,get:()=>({fetch:(url,opts)=>dir.fetch(new Request(url,opts))})},TEACHER_QUOTA:{idFromName:n=>n,get:()=>({fetch:()=>Response.json({remaining:7})})}};
+ const env={ADMIN_UID:'admin',ADMIN_ORIGIN:'https://example.org',ADMIN_GOOGLE_EMAIL:'admin@example.org',DIRECTORY:{idFromName:n=>n,get:()=>({fetch:(url,opts)=>dir.fetch(new Request(url,opts))})},GLOBAL_QUOTA:{idFromName:n=>n,get:()=>({fetch:()=>Response.json({count:3})})}};
  function verify(uid){return async()=>({payload:{aud:'planejaaula-ia',sub:uid,email:uid+'@example.org',email_verified:true,auth_time:Math.floor(Date.now()/1000),firebase:{sign_in_provider:'google.com'}}})}
  const request=(route='access',body={})=>new Request('https://example.org/'+route,{method:'POST',headers:{Origin:'https://example.org',Authorization:'Bearer fake'},body:JSON.stringify(body)});
  const send=(uid,route,action,extra={})=>manage(request(route,{action,...extra}),env,(data,status=200)=>({data,status}),verify(uid));

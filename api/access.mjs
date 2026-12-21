@@ -30,7 +30,16 @@ export async function teacher(request,env,verify=jwtVerify){
   }
   return {status:503};
 }
-export const limit=10;
+export const limit=5;
+export function globalQuota(env){
+ const pool=env.GLOBAL_QUOTA;
+ return pool.get(pool.idFromName('redeprof-v1'));
+}
+async function consumption(env,uid){
+ const res=await globalQuota(env).fetch('https://quota.internal/',{method:'POST',body:JSON.stringify({uid})});
+ if(!res.ok)throw Error('quota');
+ return (await res.json()).count;
+}
 export function dayKey(now){
   return new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
 }
@@ -41,9 +50,9 @@ export class TeacherQuota {
     const result=await this.storage.transaction(async tx=>{
       const record=await tx.get('daily');
       const used=record?.day===day?record.count:0;
-      if(used>=limit)return {allowed:false,remaining:0};
+      if(used>=limit)return {allowed:false,remaining:0,used};
       if(request.method==='POST')await tx.put('daily',{day,count:used+1});
-      return {allowed:true,remaining:limit-used-(request.method==='POST'?1:0)};
+      return {allowed:true,used,remaining:limit-used-(request.method==='POST'?1:0)};
     });
     return Response.json(result);
   }
@@ -87,10 +96,7 @@ export async function manage(request,env,reply,verify){
    const record=action==='request'?await staff.call({action,uid:who.uid,email:who.email}):await staff.lookup(who.uid);
    let used=0;
    if(record?.state==='approved'&&record.email===who.email){
-     const pool=env.TEACHER_QUOTA;
-     const res=await pool.get(pool.idFromName(who.uid)).fetch('https://quota.internal/');
-     if(!res.ok)throw Error('quota');
-     used=limit-(await res.json()).remaining;
+     used=await consumption(env,who.uid);
    }
    return reply({admin:who.admin,used,state:record&&record.email!==who.email?'changed':record?.state||'new'});
  }
@@ -103,11 +109,11 @@ export async function manage(request,env,reply,verify){
    const page=await staff.call({...context,cursor});
    if(page.error)return gateResult(page);
    await Promise.all(page.rows.map(async row=>{
-     const pool=env.TEACHER_QUOTA;
-     const res=await pool.get(pool.idFromName(row.uid)).fetch('https://quota.internal/');
-     if(!res.ok)throw Error('quota');
-     row.used=limit-(await res.json()).remaining;
+     row.used=await consumption(env,row.uid);
    }));
+   const stats=await globalQuota(env).fetch('https://quota.internal/');
+   if(!stats.ok)throw Error('quota');
+   page.global=await stats.json();
    return reply(page);
  }
  if(['approve','deny','restore','suspend'].includes(action)&&typeof uid==='string'&&uid.length>0&&uid.length<=128&&Number.isSafeInteger(version)){

@@ -18,3 +18,11 @@ class_name = "StaffDirectory"
 [[migrations]]
 tag = "directory-v1"
 new_sqlite_classes = ["StaffDirectory"]
+
+[[durable_objects.bindings]]
+name = "GLOBAL_QUOTA"
+class_name = "GlobalQuota"
+
+[[migrations]]
+tag = "global-v1"
+new_sqlite_classes = ["GlobalQuota"]
