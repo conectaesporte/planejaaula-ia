@@ -78,6 +78,9 @@ test('Beta update preserves the archived legacy plan and replaces only its old c
     assert.equal(await newPage.locator('.version').textContent(), 'BETA ' + release.version);
     assert.equal(await newPage.evaluate(()=>biblioteca.length),0);
     assert.deepEqual(await newPage.evaluate(()=>JSON.parse(localStorage.getItem('planejaaula-teste212-biblioteca-v1')).find(item=>item.id==='qa-upgrade')),plan);
+    // The controller transition and legacy in-flight fetches are asynchronous.
+    // The new shell/assets and the client cleanup message must remove stale caches.
+    await expect.poll(()=>newPage.evaluate(()=>caches.has('planejaaula-beta31-offline-v23'))).toBe(false);
     const keys = await newPage.evaluate(() => caches.keys());
     assert(keys.includes('planejaaula-beta31-offline-build-' + release.version));
     assert(keys.includes('qa-unrelated-cache'));
