@@ -49,3 +49,49 @@ test('draft restore uses a free alternative slot while retaining matching copies
  assert.deepEqual(planDraftRestore(source,['current','same','same']),{writes:[],identical:2,blocked:0});
  assert.deepEqual(planDraftRestore(['a',null,null],['current',null,null]),{writes:[{slot:1,draft:'a'}],identical:0,blocked:0});
 });
+
+
+// Preparação do backup v3: planejador puro, sem tocar no storage.
+test('backup da agenda mantém IDs e dependências; restauração repetida é idempotente',async()=>{
+ const {planWorkspaceRestore}=await import('../modules/backup-workspace.js');
+ const source={turmas:[{id:'t',serie:'2º',letra:'A'}],materials:[{id:'m',dados:{turmaVinculo:'t'},html:'<p>Plano</p>'}],agenda:[{id:'a',data:'2026-12-21',assunto:'Aula',turma:'t',material:'m'}]};
+ const destination={turmas:[],materials:[],agenda:[]},original=JSON.stringify(source);
+ const plan=planWorkspaceRestore(source,destination);
+ assert.equal(plan.turmas.writes[0].id,'t');assert.equal(plan.materials.writes[0].dados.turmaVinculo,'t');
+ assert.equal(plan.agenda.writes[0].material,'m');assert.equal(plan.agenda.writes[0].turma,'t');
+ const restored=Object.fromEntries(Object.keys(plan).map(k=>[k,plan[k].writes]));
+ const repeat=planWorkspaceRestore(source,restored);
+ for(const result of Object.values(repeat)){assert.equal(result.writes.length,0);assert.equal(result.identical,1);}
+ assert.equal(JSON.stringify(source),original);assert.deepEqual(destination,{turmas:[],materials:[],agenda:[]});
+});
+test('conflito de turma impede vínculo errado nos materiais e agenda',async()=>{
+ const {planWorkspaceRestore}=await import('../modules/backup-workspace.js');
+ const source={turmas:[{id:'t',serie:'2º',letra:'A'}],materials:[{id:'m',dados:{turmaVinculo:'t'},html:'plano'}],agenda:[{id:'a',data:'2026-12-21',assunto:'Aula',turma:'t',material:'m'}]};
+ for(const existing of [{id:'t',serie:'3º',letra:'B'},{id:'outro',serie:'2º',letra:'A'}]){
+  const target={turmas:[existing],materials:[],agenda:[]};const snapshot=JSON.stringify(target);
+  const plan=planWorkspaceRestore(source,target);assert.equal(plan.turmas.conflicts,1);
+  assert.equal(plan.materials.blocked,1);assert.equal(plan.agenda.blocked,1);
+  assert.equal(JSON.stringify(target),snapshot);
+ }
+});
+test('material conflitante ou ausente bloqueia a aula associada, mas não outra aula',async()=>{
+ const {planWorkspaceRestore}=await import('../modules/backup-workspace.js');
+ const turma={id:'t',serie:'2º',letra:'A'},material={id:'m',dados:{},html:'original'};
+ const source={turmas:[turma],materials:[material],agenda:[
+  {id:'a',data:'2026-12-21',assunto:'Aula',turma:'t',material:'m'},
+  {id:'b',data:'2026-12-21',assunto:'Outra aula',turma:'t'},
+  {id:'c',data:'2026-12-21',assunto:'Sem material no pacote',turma:'t',material:'inexistente'}
+ ]};
+ const target={turmas:[turma],materials:[{...material,html:'outro'}],agenda:[]};
+ const plan=planWorkspaceRestore(source,target);
+ assert.equal(plan.materials.conflicts,1);assert.equal(plan.agenda.blocked,2);
+ assert.deepEqual(plan.agenda.writes.map(a=>a.id),['b']);
+});
+test('coleções corrompidas e IDs duplicados são rejeitados antes de planejar',async()=>{
+ const {planWorkspaceRestore}=await import('../modules/backup-workspace.js');
+ const blank={turmas:[],materials:[],agenda:[]};
+ assert.throws(()=>planWorkspaceRestore({...blank,agenda:[{id:'a',data:'inválida',turma:'t',assunto:'Aula'}]},blank));
+ const turma={id:'t',serie:'2º',letra:'A'};
+ assert.throws(()=>planWorkspaceRestore(blank,{...blank,turmas:[turma,turma]}),/duplicado/);
+ assert.throws(()=>planWorkspaceRestore({...blank,turmas:null},blank));
+});
