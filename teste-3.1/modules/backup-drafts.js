@@ -2,9 +2,10 @@
 export const draftSlots=base=>[base,base+':2',base+':3'];
 export const BACKUP_V1='planejaaula-backup-v1';
 export const BACKUP_V2='planejaaula-backup-v2';
+export const BACKUP_V3='planejaaula-backup-v3';
 export function normalizeDraftSlots(data,format,normalize){
  if(format===BACKUP_V1)return [normalize(data.rascunho),null,null];
- if(format!==BACKUP_V2||!Array.isArray(data.rascunhos)||data.rascunhos.length!==3)
+ if(![BACKUP_V2,BACKUP_V3].includes(format)||!Array.isArray(data.rascunhos)||data.rascunhos.length!==3)
   throw Error('O backup deve conter os três espaços de rascunho.');
  return data.rascunhos.map(normalize);
 }

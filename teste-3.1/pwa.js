@@ -19,6 +19,17 @@
 })();
 
 
+/* Clean obsolete pre-build caches once the new worker controls the page.
+   Old in-flight requests can recreate them after activation. */
+(()=>{
+ if(!('serviceWorker' in navigator))return;
+ const cleanup=()=>navigator.serviceWorker.controller?.postMessage({type:'PA_PRUNE_LEGACY'});
+ navigator.serviceWorker.addEventListener('controllerchange',cleanup);
+ window.addEventListener('pageshow',cleanup);
+ window.addEventListener('load',cleanup,{once:true});
+ navigator.serviceWorker.ready.then(cleanup).catch(()=>{});
+})();
+
 /* Update the active view only after the user asks to reload. */
 (()=>{
   if(!('serviceWorker' in navigator))return;

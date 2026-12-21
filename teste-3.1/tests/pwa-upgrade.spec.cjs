@@ -78,6 +78,9 @@ test('Beta update preserves the archived legacy plan and replaces only its old c
     assert.equal(await newPage.locator('.version').textContent(), 'BETA ' + release.version);
     assert.equal(await newPage.evaluate(()=>biblioteca.length),0);
     assert.deepEqual(await newPage.evaluate(()=>JSON.parse(localStorage.getItem('planejaaula-teste212-biblioteca-v1')).find(item=>item.id==='qa-upgrade')),plan);
+    // The controller transition and legacy in-flight fetches are asynchronous.
+    // The new shell/assets and the client cleanup message must remove stale caches.
+    await expect.poll(()=>newPage.evaluate(()=>caches.has('planejaaula-beta31-offline-v23'))).toBe(false);
     const keys = await newPage.evaluate(() => caches.keys());
     assert(keys.includes('planejaaula-beta31-offline-build-' + release.version));
     assert(keys.includes('qa-unrelated-cache'));
@@ -707,7 +710,11 @@ test('Backup restores all three drafts, materials, questions and saved exams wit
     const decipher=crypto.createDecipheriv('aes-256-gcm',crypto.pbkdf2Sync('teste-local-12345',header.subarray(4,20),600000,32,'sha256'),header.subarray(20));
     decipher.setAAD(header);decipher.setAuthTag(payload.subarray(-16));
     const imported=JSON.parse(Buffer.concat([decipher.update(payload.subarray(32,-16)),decipher.final()]));
-    assert.equal(imported.formato,'planejaaula-backup-v2');
+    assert.equal(imported.formato,'planejaaula-backup-v3');
+    assert.deepEqual(imported.dados.turmas,[]);
+    assert.deepEqual(imported.dados.agenda,[]);
+    // Exercise compatibility and the older conflict-copy policy with a V2 fixture.
+    imported.formato='planejaaula-backup-v2';delete imported.dados.turmas;delete imported.dados.agenda;
     assert.equal(imported.dados.rascunhos.length,3);
     imported.dados.materials[0].html+='<script>alert(1)</script>';
 
@@ -750,6 +757,84 @@ test('Backup restores all three drafts, materials, questions and saved exams wit
     await source.close();await target.close();
     await new Promise(resolve=>server.close(resolve));
   }
+});
+
+
+test('Encrypted Backup V3 preserves class and lesson links, rejects other accounts and resumes partial restore',async({browser})=>{
+ const auth=`export async function prepareAuth(){return {
+ subscribe(listener){listener(JSON.parse(sessionStorage.getItem('qa-auth-state')||'null'));window.addEventListener('qa-auth',e=>{sessionStorage.setItem('qa-auth-state',JSON.stringify(e.detail));listener(e.detail);});},
+ synchronizationEnabled(){return false}}}`;
+ const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
+ const source=await browser.newContext({serviceWorkers:'block',acceptDownloads:true}),target=await browser.newContext({serviceWorkers:'block'});
+ const pwd='teste-v3-local-2026';
+ const open=async page=>{
+  await page.locator('#paSidebar').getByRole('button',{name:'Preferências de documentos',exact:true}).click();
+  await page.getByRole('button',{name:'Backup e restauração',exact:true}).click();
+  return page.getByRole('dialog',{name:'Backup e restauração'});
+ };
+ const data='2026-12-21';
+ try{
+  const p=await source.newPage();await p.goto(base);await switchIdentity(p,'qa-v3-a');
+  await p.evaluate(data=>{
+   const classes=['t1','t2','t3'].map((id,i)=>({id,serie:'2º ano',letra:['A','B','C'][i],disciplina:'Educação Física',turno:'Manhã',qtd:'30',escola:'Fictícia'}));
+   persistirTurmas(classes);
+   persistirBiblioteca(classes.map((t,i)=>({id:'m'+(i+1),dados:{modo:'plano',conteudo:'Tema fictício '+t.id,turmaVinculo:t.id},html:'<p>Plano fictício '+t.id+'</p>'})));
+   calPersistir(classes.map((t,i)=>({id:'a'+(i+1),data,hora:'08:00',assunto:'Aula '+t.id,turma:t.id,turmaNome:t.letra,material:'m'+(i+1),estado:'Planejada',notas:''})).concat([{id:'a4',data,assunto:'Aula independente',turma:'t3',material:'',estado:'Planejada'}]));
+   const prefix='planejaaula-rascunho-v1:conta:qa-v3-a';
+   localStorage.setItem(prefix,JSON.stringify({dados:{modo:'plano',turmaVinculo:'t1',conteudo:'Rascunho válido'},passo:1,atualizado:data}));
+   localStorage.setItem(prefix+':2',JSON.stringify({dados:{modo:'plano',turmaVinculo:'t2',conteudo:'Rascunho bloqueado'},passo:1,atualizado:data}));
+  },data);
+  const d=await open(p);await d.locator('#rpPass').fill(pwd);await d.locator('#rpRepeat').fill(pwd);
+  const downloaded=p.waitForEvent('download');await d.getByRole('button',{name:'Baixar backup'}).click();
+  const payload=fs.readFileSync(await(await downloaded).path());assert.equal(payload.subarray(0,4).toString(),'RPB1');
+  assert(!payload.includes(Buffer.from('Tema fictício')));
+  const r=await target.newPage();await r.goto(base);await switchIdentity(r,'qa-v3-b');
+  let dialog=await open(r);
+  const upload=async(password=pwd,buffer=payload)=>{
+   await dialog.locator('#rpPass').fill(password);
+   await dialog.locator('#paBackupArquivo').setInputFiles({name:'v3.rpb',mimeType:'application/octet-stream',buffer});
+   await expect(dialog.locator('#paBackupArquivo')).toBeEnabled();
+  };
+  await upload();await expect(dialog.locator('#paBackupStatus')).toContainText('conta que criou o backup');
+  await expect(dialog.getByRole('button',{name:'Restaurar backup'})).toBeHidden();
+  await switchIdentity(r,'qa-v3-a');
+  await r.evaluate(()=>{
+   persistirTurmas([{id:'t2',serie:'3º ano',letra:'X',disciplina:'Matemática',turno:'Tarde',qtd:'15',escola:'Original'}]);
+   persistirBiblioteca([{id:'m3',dados:{modo:'plano',conteudo:'Material original'},html:'<p>Original</p>'}]);
+  });
+  dialog=await open(r);
+  await upload('senha-incorreta');await expect(dialog.locator('#paBackupStatus')).toContainText('Senha incorreta');
+  await upload();await expect(dialog.locator('#paBackupContagem')).toContainText('Turmas: 2 novo(s), 1 conflito(s)');
+  await expect(dialog.locator('#paBackupContagem')).toContainText('Agenda: 2 novo(s)');
+  await expect(dialog.locator('#paBackupConflitos')).toBeDisabled();
+  await r.evaluate(()=>{
+   const original=Storage.prototype.setItem;
+   Storage.prototype.setItem=function(key,value){
+    if(key.endsWith(':agenda')){Storage.prototype.setItem=original;throw new DOMException('Falha de espaço simulada','QuotaExceededError');}
+    return original.call(this,key,value);
+   };
+  });
+  await dialog.getByRole('button',{name:'Restaurar backup'}).click();
+  await expect(dialog.locator('#paBackupStatus')).toContainText('Restauração interrompida');
+  await expect(dialog.locator('#paBackupStatus')).toContainText('2 turma(s) e 0 aula(s)');
+  await upload();await expect(dialog.locator('#paBackupContagem')).toContainText('Turmas: 0 novo(s)');
+  await dialog.getByRole('button',{name:'Restaurar backup'}).click();
+  await expect(dialog.locator('#paBackupStatus')).toContainText('0 turma(s) e 2 aula(s)');
+  await expect(dialog.locator('#paBackupStatus')).toContainText('vínculo indisponível');
+  await upload();await dialog.getByRole('button',{name:'Restaurar backup'}).click();
+  await expect(dialog.locator('#paBackupStatus')).toContainText('0 turma(s) e 0 aula(s)');
+  const result=await r.evaluate(()=>{
+   const w=RedeProfDados.current(),draft='planejaaula-rascunho-v1:conta:qa-v3-a';
+   return {turmas:w.list('planejaaula-teste212-turmas-v1'),materials:w.list('planejaaula-teste212-biblioteca-v1'),agenda:w.list('planejaaula-teste212-agenda-v1'),drafts:[draft,draft+':2',draft+':3'].map(k=>JSON.parse(localStorage.getItem(k)))};
+  });
+  assert.equal(result.turmas.length,3);assert.equal(result.turmas.find(t=>t.id==='t2').letra,'X');
+  assert.deepEqual(result.materials.map(m=>m.id).sort(),['m1','m3']);assert.equal(result.materials.find(m=>m.id==='m3').dados.conteudo,'Material original');
+  assert.equal(result.materials.find(m=>m.id==='m1').dados.turmaVinculo,'t1');
+  assert.deepEqual(result.agenda.map(a=>a.id).sort(),['a1','a4']);assert.equal(result.agenda.find(a=>a.id==='a1').material,'m1');
+  assert.deepEqual(result.drafts.filter(Boolean).map(d=>d.dados.conteudo),['Rascunho válido']);
+  await switchIdentity(r,'qa-v3-b');
+  assert.deepEqual(await r.evaluate(()=>RedeProfDados.current().list('planejaaula-teste212-agenda-v1')),[]);
+ }finally{await source.close();await target.close();await new Promise(resolve=>server.close(resolve));}
 });
 
 test('An account backup restores only into the matching local account', async ({ browser }) => {
@@ -1577,6 +1662,7 @@ test('Preventive audit: offline local planning, agenda linkage and mobile layout
   }
   const keys=await page.evaluate(async()=>{const name=(await caches.keys()).find(k=>k.startsWith('planejaaula-beta31-offline-build-'));return (await (await caches.open(name)).keys()).map(r=>r.url);});
   expect(keys.every(url=>url.startsWith(base))).toBe(true);
+  expect(keys.some(url=>url.endsWith('/modules/backup-workspace.js'))).toBe(true);
   expect(keys.some(url=>/token|firebaseio|googleapis|identitytoolkit/.test(url))).toBe(false);
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
