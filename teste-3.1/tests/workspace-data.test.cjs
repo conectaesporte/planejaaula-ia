@@ -95,3 +95,14 @@ test('coleções corrompidas e IDs duplicados são rejeitados antes de planejar'
  assert.throws(()=>planWorkspaceRestore(blank,{...blank,turmas:[turma,turma]}),/duplicado/);
  assert.throws(()=>planWorkspaceRestore({...blank,turmas:null},blank));
 });
+
+test('V3 requires exactly three draft slots and management collections; removes unknown fields',async()=>{
+ const {BACKUP_V3,normalizeDraftSlots}=await import('../modules/backup-drafts.js');
+ const {normalizeWorkspaceRecords}=await import('../modules/backup-workspace.js');
+ assert.deepEqual(normalizeDraftSlots({rascunhos:['a',null,'b']},BACKUP_V3,x=>x),['a',null,'b']);
+ assert.throws(()=>normalizeDraftSlots({rascunhos:['a']},BACKUP_V3,x=>x));
+ const normalized=normalizeWorkspaceRecords({turmas:[{id:'t',serie:'2º',letra:'A',tokenIA:'segredo'}],agenda:[{id:'a',data:'2026-12-21',assunto:'Aula',turma:'t',admin:true}]});
+ assert(!('tokenIA' in normalized.turmas[0]));assert(!('admin' in normalized.agenda[0]));
+ assert.throws(()=>normalizeWorkspaceRecords({turmas:[],agenda:[{id:'a',data:'2026-02-31',assunto:'Aula',turma:'t'}]}),/Data inválida/);
+ assert.throws(()=>normalizeWorkspaceRecords({turmas:[]}),/Coleção inválida/);
+});

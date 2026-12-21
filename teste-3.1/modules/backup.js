@@ -1,11 +1,13 @@
 import {abrirBanco,listar,adicionarQuestoesAusentes} from './questoes-db.js';
-import {draftSlots,BACKUP_V1,BACKUP_V2,normalizeDraftSlots,planDraftRestore} from './backup-drafts.js';
+import {draftSlots,BACKUP_V1,BACKUP_V2,BACKUP_V3,normalizeDraftSlots,planDraftRestore} from './backup-drafts.js';
+import {normalizeWorkspaceRecords,planWorkspaceRestore} from './backup-workspace.js';
 
 const $=id=>document.getElementById(id);
 const dialog=$('paBackup'),escopo=$('paBackupEscopo'),arquivo=$('paBackupArquivo');
 const legenda={materials:'Materiais',questions:'Questões',provas:'Provas montadas'};
 const colecoes=Object.keys(legenda);
-const formato=BACKUP_V2,limite=12*1024*1024;
+const limite=12*1024*1024;
+const formatoPara=ctx=>ctx.conta?BACKUP_V2:BACKUP_V3;
 const texto=v=>typeof v==='string'?v:'';
 const data=v=>Number.isFinite(Date.parse(v))?v:'1970-01-01T00:00:00.000Z';
 const objeto=v=>v&&typeof v==='object'&&!Array.isArray(v);
@@ -25,7 +27,7 @@ function contexto(){
  if(!local||(escopo.value==='conta'&&!conta))throw Error('Conecte a conta para acessar esse backup.');
  const workspace=window.RedeProfDados?.current(),uid=workspace?.uid??conta?.uid??null;
  const sufixo=uid?'conta:'+encodeURIComponent(uid):'visitante';
- return {local,conta,uid,sufixo,provas:'planejaaula-provas-montadas-v1:'+sufixo+':',
+ return {local,conta,workspace,uid,sufixo,provas:'planejaaula-provas-montadas-v1:'+sufixo+':',
   rascunhos:draftSlots('planejaaula-rascunho-v1:'+sufixo),ativa:()=>geracao===geracaoInicial&&(!workspace||window.RedeProfDados.current()===workspace)&&(!conta||conta.ativa())};
 }
 function exigirSessao(ctx){
@@ -86,20 +88,25 @@ async function comBanco(fn){
  const db=await abrirBanco(document.documentElement.dataset.bqDb||undefined);
  try{return await fn(db);}finally{db.close();}
 }
-async function lerAcervo(ctx){
+function lerGestao(ctx){
  exigirSessao(ctx);
- const materials=ctx.conta?ctx.conta.ler('materials'):ctx.local.ler();
+ if(ctx.conta||!ctx.workspace)throw Error('Selecione o acervo principal para turmas e agenda.');
+ return ctx.local.lerGestao();
+}
+async function lerAcervo(ctx,gestao=false){
+ exigirSessao(ctx);
  const questions=ctx.conta?ctx.conta.ler('questions'):await comBanco(listar);
  exigirSessao(ctx);
+ const materials=ctx.conta?ctx.conta.ler('materials'):ctx.local.ler();
  const provas=Object.keys(localStorage).filter(k=>k.startsWith(ctx.provas)).map(chave=>{
   const prova=JSON.parse(localStorage.getItem(chave));
   if(!objeto(prova))throw Error('Uma prova salva está inválida.');
   return {...prova,id:chave.slice(ctx.provas.length)};
  });
  const rascunhos=ctx.rascunhos.map(chave=>JSON.parse(localStorage.getItem(chave)));
- return {materials,questions,provas,rascunhos};
+ return {materials,questions,provas,rascunhos,...(gestao?lerGestao(ctx):{})};
 }
-function normalizarAcervo(dados,ctx,versao=formato){
+function normalizarAcervo(dados,ctx,versao){
  if(!objeto(dados))throw Error('Conteúdo do backup inválido.');
  const acervo={rascunhos:normalizeDraftSlots(dados,versao,item=>normalizarRascunho(item,ctx))};
  for(const colecao of colecoes){
@@ -111,6 +118,10 @@ function normalizarAcervo(dados,ctx,versao=formato){
    ids.add(id);
    return registro;
   });
+ }
+ if(versao===BACKUP_V3){
+  if(ctx.conta||!ctx.workspace)throw Error('Selecione o acervo principal para backups V3.');
+  Object.assign(acervo,normalizeWorkspaceRecords(dados));
  }
  return acervo;
 }
@@ -134,7 +145,7 @@ async function baixar(){
  if(pass.value.trim().length<12)throw Error('Escolha uma senha com pelo menos 12 caracteres.');
  if(pass.value!==repeat.value)throw Error('As senhas não coincidem.');
  const password=pass.value;clearPasswords();
- const ctx=contexto(),dados=normalizarAcervo(await lerAcervo(ctx),ctx);
+ const ctx=contexto(),formato=formatoPara(ctx),dados=normalizarAcervo(await lerAcervo(ctx,formato===BACKUP_V3),ctx,formato);
  const arquivo={formato,destino:await destino(ctx),dados};
  exigirSessao(ctx);
  const bytes=encoder.encode(JSON.stringify(arquivo,safeField));
@@ -144,7 +155,7 @@ async function baixar(){
  const url=URL.createObjectURL(blob),link=document.createElement('a');
  link.href=url;link.download='planejaaula-backup-'+new Date().toISOString().slice(0,10)+'.rpb';
  link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
- status('Backup pronto para baixar.');
+ status(formato===BACKUP_V3?'Backup V3 criptografado pronto para baixar.':'Backup V2 da cópia individual pronto para baixar.');
 }
 function classificar(incoming,atuais,colecao,ctx){
  const porId=new Map(atuais.map(item=>[String(item.id),item]));
@@ -176,21 +187,34 @@ async function conferir(){
  }
  exigirSessao(ctx);
  const entrada=JSON.parse(raw,safeField);
- if(![BACKUP_V1,BACKUP_V2].includes(entrada?.formato))throw Error('Este arquivo não é um backup do PlanejaAula.');
+ if(![BACKUP_V1,BACKUP_V2,BACKUP_V3].includes(entrada?.formato))throw Error('Este arquivo não é um backup do PlanejaAula.');
+ if(entrada.formato===BACKUP_V3&&legacy)throw Error('O Backup V3 deve estar criptografado (.rpb).');
  if(JSON.stringify(entrada.destino)!==JSON.stringify(await destino(ctx)))
   throw Error('Selecione o mesmo acervo e, se aplicável, entre com a conta que criou o backup.');
- const dados=normalizarAcervo(entrada.dados,ctx,entrada.formato),atuais=await lerAcervo(ctx);
+ const v3=entrada.formato===BACKUP_V3;
+ const dados=normalizarAcervo(entrada.dados,ctx,entrada.formato),atuais=await lerAcervo(ctx,v3);
  exigirSessao(ctx);
- const linhas=colecoes.map(colecao=>{
-  const {novos,conflitos,repetidos}=classificar(dados[colecao],atuais[colecao],colecao,ctx);
+ const plan=v3?planejarV3(dados,atuais,ctx):null;
+ const linhas=(v3?['questions','provas']:colecoes).map(colecao=>{
+  const incoming=v3&&colecao==='questions'?plan.questions:dados[colecao];
+  const {novos,conflitos,repetidos}=classificar(incoming,atuais[colecao],colecao,ctx);
   return legenda[colecao]+': '+novos.length+' novo(s), '+conflitos.length+' diferente(s) com o mesmo identificador, '+repetidos+' já existente(s).';
  });
- const planos=planDraftRestore(dados.rascunhos,atuais.rascunhos.map(item=>normalizarRascunho(item,ctx)));
+ if(v3){
+  for(const [kind,label] of [['turmas','Turmas'],['materials','Materiais'],['agenda','Agenda']]){
+   const p=plan.workspace[kind];
+   linhas.push(label+': '+p.writes.length+' novo(s), '+p.conflicts+' conflito(s), '+p.identical+' já existente(s), '+p.blocked+' bloqueado(s) por vínculo.');
+  }
+  if(plan.questionsBlocked)linhas.push('Questões: '+plan.questionsBlocked+' bloqueada(s) por vínculo de material.');
+  if(plan.draftsBlocked)linhas.push('Rascunhos: '+plan.draftsBlocked+' bloqueado(s) por vínculo de turma.');
+ }
+ const planos=planDraftRestore(v3?plan.drafts:dados.rascunhos,atuais.rascunhos.map(item=>normalizarRascunho(item,ctx)));
  linhas.push('Rascunhos: '+planos.writes.length+' pronto(s) para restaurar, '+planos.identical+' já existente(s), '+planos.blocked+' sem espaço livre. Os atuais serão mantidos.');
  $('paBackupContagem').replaceChildren(...linhas.map(texto=>{
   const li=document.createElement('li');li.textContent=texto;return li;
  }));
- previa={ctx,dados};$('paBackupPrevia').hidden=false;
+ previa={ctx,dados,v3};$('paBackupPrevia').hidden=false;
+ $('paBackupConflitos').value='manter';$('paBackupConflitos').disabled=v3;$('paBackupV3Aviso').hidden=!v3;
  status('Confira o que será restaurado.');
 }
 async function selecionarRegistros(estado,copiar){
@@ -201,9 +225,72 @@ async function selecionarRegistros(estado,copiar){
  }
  return itens;
 }
+// V3 preserves the original IDs. Never copy a conflicting record under a new ID.
+function planejarV3(dados,atuais,ctx,onlyPresent=false){
+ const workspace=planWorkspaceRestore(dados,{turmas:atuais.turmas,agenda:atuais.agenda,materials:atuais.materials.map(item=>normalizar(item,'materials',ctx))});
+ const eligible=kind=>new Set(workspace[kind].compatibleIds.filter(id=>!onlyPresent||!workspace[kind].writes.some(row=>row.id===id)));
+ const turmas=eligible('turmas'),materials=eligible('materials');
+ const questions=dados.questions.filter(q=>q.materialOrigem==null||q.materialOrigem===''||materials.has(String(q.materialOrigem)));
+ const drafts=dados.rascunhos.map(d=>d?.dados.turmaVinculo&&!turmas.has(d.dados.turmaVinculo)?null:d);
+ return {workspace,questions,drafts,questionsBlocked:dados.questions.length-questions.length,draftsBlocked:dados.rascunhos.filter(Boolean).length-drafts.filter(Boolean).length};
+}
+async function restaurarV3(ctx,dados){
+ const feitos={turmas:0,agenda:0,materials:0,questions:0,provas:0,rascunho:0};
+ const report=()=>resumir(feitos)+', '+feitos.turmas+' turma(s) e '+feitos.agenda+' aula(s)';
+ const restore=async()=>{
+  try{
+   if(!navigator.locks)throw Error('Este navegador não oferece o bloqueio necessário para uma restauração V3 segura.');
+   exigirSessao(ctx);
+   // Re-read scoped, current records while holding the import lock. No await between the
+   // dependency plan and the three synchronous, optimistic-snapshot-checked writes.
+   const atuais=await lerAcervo(ctx,true);
+   exigirSessao(ctx);
+   const plan=planejarV3(dados,atuais,ctx);
+   for(const kind of ['turmas','materials','agenda']){
+    exigirSessao(ctx);
+    const additions=plan.workspace[kind].writes;
+    if(!additions.length)continue;
+    const next=[...atuais[kind],...additions];
+    if(kind==='materials')ctx.local.gravar(next);
+    else ctx.local.gravarGestao(kind,next);
+    feitos[kind]=additions.length;
+   }
+   // Dependent records may be imported only if their references are now present and compatible.
+   const fresh=await lerAcervo(ctx,true);exigirSessao(ctx);
+   const allowed=planejarV3(dados,fresh,ctx,true);
+   const qs=classificar(allowed.questions,fresh.questions,'questions',ctx).novos;
+   if(qs.length)feitos.questions=await comBanco(db=>adicionarQuestoesAusentes(db,qs));
+   exigirSessao(ctx);
+   const after=await lerAcervo(ctx,true);exigirSessao(ctx);
+   const currentPlan=planejarV3(dados,after,ctx,true);
+   for(const {id,...prova} of classificar(dados.provas,after.provas,'provas',ctx).novos){
+    const chave=ctx.provas+id;
+    if(localStorage.getItem(chave)===null){localStorage.setItem(chave,JSON.stringify(prova));feitos.provas++;}
+   }
+   const drafts=planDraftRestore(currentPlan.drafts,after.rascunhos.map(item=>normalizarRascunho(item,ctx)));
+   let semEspaco=drafts.blocked;
+   for(const {slot,draft} of drafts.writes){
+    exigirSessao(ctx);
+    const chave=ctx.rascunhos[slot];
+    if(localStorage.getItem(chave)!==null){semEspaco++;continue;}
+    localStorage.setItem(chave,JSON.stringify(draft));feitos.rascunho++;
+   }
+   const blocked=Object.values(currentPlan.workspace).reduce((n,p)=>n+p.conflicts+p.blocked,0)+currentPlan.questionsBlocked+currentPlan.draftsBlocked;
+   const others=classificar(allowed.questions,fresh.questions,'questions',ctx).conflitos.length+classificar(dados.provas,after.provas,'provas',ctx).conflitos.length;
+   arquivo.value='';limparPrevia();
+   status('Restaurado: '+report()+'. '+(blocked+others?' '+(blocked+others)+' item(ns) em conflito ou com vínculo indisponível foram preservados sem importação.':'')+(semEspaco?' '+semEspaco+' rascunho(s) sem espaço livre.':''));
+  }catch(erro){
+   if(ctx.ativa())status('Restauração interrompida. Gravados: '+report()+'. '+erro.message+' Tente novamente; os registros já importados serão preservados.');
+  }finally{if(ctx.ativa())ctx.local.depois();}
+ };
+ if(!navigator.locks)throw Error('Este navegador não oferece o bloqueio necessário para uma restauração V3 segura.');
+ await navigator.locks.request('planejaaula-local-import',restore);
+}
 async function restaurar(){
  if(!previa)return;
- const {ctx,dados}=previa,copiar=$('paBackupConflitos').value==='copiar';
+ const {ctx,dados,v3}=previa;
+ if(v3)return restaurarV3(ctx,dados);
+ const copiar=$('paBackupConflitos').value==='copiar';
  const restaurarAcervo=async()=>{
   const atuais=await lerAcervo(ctx),entrada={};
   for(const colecao of colecoes)
@@ -250,7 +337,7 @@ function resumir(v){
  return v.materials+' material(is), '+v.questions+' questão(ões), '+v.provas+' prova(s) e '+v.rascunho+' rascunho(s)';
 }
 function limparPrevia(){
- previa=null;$('paBackupPrevia').hidden=true;
+ previa=null;$('paBackupPrevia').hidden=true;$('paBackupConflitos').disabled=false;$('paBackupV3Aviso').hidden=true;
  $('paBackupContagem').replaceChildren();
 }
 async function acao(fn){

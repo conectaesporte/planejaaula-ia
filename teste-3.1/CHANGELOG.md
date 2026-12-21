@@ -1,5 +1,23 @@
 # Histórico da Beta
 
+## 4.8.1 — Backup V3 do acervo principal
+
+- Exportação criptografada inclui turmas, agenda, materiais, questões, provas e os três rascunhos. Mantém importação V1/V2 e cópia individual V2.
+- Prévia e restauração conservam os identificadores; conflitos e dependências incompatíveis são bloqueados. Preferências seguem fora; cópia individual não inclui turmas e agenda.
+- Replaneja dados antes das gravações, preserva os registros existentes e informa restauração parcial.
+
+## 4.8.0 — Controle de consumo
+
+- Controle de cota global e fila, cinco gerações por professor por dia; corrigido marcador de release e validada suíte PWA.
+
+## 4.7.9 — Planejamento e BNCC
+
+- Revisão de tarefas, organização e segurança das aulas e sugestões BNCC.
+
+## 4.7.8 — Acesso à IA e backup protegido
+
+- Acesso individual, cotas, painel administrativo e criptografia dos backups.
+
 ## 4.7.7 — Recuperação de rascunhos
 
 - Exporta os três espaços de rascunho e aceita backups v1 antigos, preservando todos os rascunhos do destino.
