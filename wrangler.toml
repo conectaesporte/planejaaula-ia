@@ -26,3 +26,19 @@ class_name = "GlobalQuota"
 [[migrations]]
 tag = "global-v1"
 new_sqlite_classes = ["GlobalQuota"]
+
+# Branch previews use isolated namespaces and never call the production API.
+[previews.vars]
+REDEPROF_PREVIEW = "1"
+
+[[previews.durable_objects.bindings]]
+name = "TEACHER_QUOTA"
+class_name = "TeacherQuota"
+
+[[previews.durable_objects.bindings]]
+name = "DIRECTORY"
+class_name = "StaffDirectory"
+
+[[previews.durable_objects.bindings]]
+name = "GLOBAL_QUOTA"
+class_name = "GlobalQuota"
