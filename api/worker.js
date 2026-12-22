@@ -10,7 +10,7 @@ export default {
   const origin = request.headers.get("Origin");
   if (allowedOrigins.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
   const reply = (data,status=200)=>new Response(JSON.stringify(data),{status,headers});
-  if(request.method==="GET" && ["/","/health"].includes(url.pathname)) return reply({service:"PlanejaAula API",status:"online",generation:"approved-google",revision:"global-400-v1"});
+  if(request.method==="GET" && ["/","/health"].includes(url.pathname)) return reply({service:"PlanejaAula API",status:"online",generation:"approved-google",revision:"global-400-v2"});
   if(!["/generate","/access","/admin"].includes(url.pathname)) return reply({error:"Rota inexistente"},404);
   if(request.method==="OPTIONS") return new Response(null,{status:204,headers});
   if(request.method!=="POST") return reply({error:"Método inválido"},405);

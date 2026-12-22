@@ -19,7 +19,7 @@ test('mantém as reservas do mesmo dia durante a migração',async()=>{
 test('limite global bloqueia antes de descontar do professor',async()=>{
  const {call,store}=setup();
  for(let i=0;i<400;i++){
-   if(i%15===0&&i)store.get('usage').recent=[];
+   if(i%12===0&&i)store.get('usage').recent=[];
    assert((await call('u'+Math.floor(i/5))).allowed);
  }
  assert.equal((await call('outro')).code,'GLOBAL_LIMIT');
@@ -37,10 +37,10 @@ test('as duas viradas são independentes e não limpam o controle por minuto',()
 test('fila limitada e contagem concorrente ficam consistentes',async()=>{
  const {call,store}=setup();
  const first=await Promise.all(Array.from({length:24},(_,i)=>call('t'+i)));
- assert.equal(first.filter(r=>r.allowed).length,15);
- assert.equal(first.filter(r=>r.code==='QUEUE_FULL').length,9);
- assert.equal(store.get('usage').used,15);
- store.get('usage').recent=Array(15).fill(Date.now()-60900);
+ assert.equal(first.filter(r=>r.allowed).length,12);
+ assert.equal(first.filter(r=>r.code==='QUEUE_FULL').length,12);
+ assert.equal(store.get('usage').used,12);
+ store.get('usage').recent=Array(12).fill(Date.now()-60900);
  assert((await call('late')).allowed);
  assert.equal(store.get('usage').recent.length,1);
 });
@@ -68,4 +68,11 @@ test('falha na cota legada não inicia consumo global',async()=>{
  const {call,store}=setup(-1);
  await assert.rejects(call('a'),/quota/);
  assert.equal(store.size,0);
+});
+
+test('teto interno conserva margem em relação às cotas gratuitas verificadas',()=>{
+ const s=summary(budget(null,Date.now()));
+ assert.equal(s.cap,400);
+ assert.equal(s.minuteCap,12);
+ assert(s.cap<500&&s.minuteCap<15);
 });

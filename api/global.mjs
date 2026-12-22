@@ -1,5 +1,5 @@
 import {dayKey,limit} from './access.mjs';
-export const daily=400, minute=15;
+export const daily=400, minute=12;
 const windowMs=61000;
 const validCount=n=>Number.isSafeInteger(n)&&n>=0;
 const validDay=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s);

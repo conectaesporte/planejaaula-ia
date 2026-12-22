@@ -17,3 +17,6 @@ Base auditada: d134732386b6109d9dc0495668ad7da9533609fd. Escopo: código da API,
 
 ## Critério de saída
 CI verde para testes isolados, revisão do PR e, posteriormente, testes manuais autorizados em ambiente real; publicar Worker somente após confirmar configuração e autorização de custo. Não confundir CI com deploy.
+
+## Revisão de 22/12/2026
+O painel do AI Studio confirmou nível gratuito para o projeto consultado e limites do Gemini 3.1 Flash Lite de 500 requisições/dia, 15/min e 250 mil tokens de entrada/min. A associação ao Worker é informada pelo proprietário, não comprovada por inspeção da chave. Candidata: 400 reservas/dia e 12 na janela de 61 s, mantendo 5/professor/dia. A folga reduz risco de 429, mas não garante capacidade, não mede tokens enviados efetivamente nem consumo externo; limites do provedor podem mudar. O Worker limita o corpo a 12.000 bytes, prompt a 5.000 caracteres e saída a 2.048 tokens. Nenhuma chamada real ou faturamento ativado. Publicação permanece condicionada à aprovação dos checks de CI e revisão do build Cloudflare. Revisão pública /health passa a global-400-v2 após implantação.
