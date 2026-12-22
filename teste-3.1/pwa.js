@@ -23,11 +23,20 @@
    Old in-flight requests can recreate them after activation. */
 (()=>{
  if(!('serviceWorker' in navigator))return;
+ // A retiring worker can finish an in-flight fetch and recreate a pre-build
+ // cache after activation. Repeat a bounded cleanup during the transition.
+ // Only this app's legacy static cache names are ever eligible.
+ let cleanupTimers=[];
  const cleanup=()=>navigator.serviceWorker.controller?.postMessage({type:'PA_PRUNE_LEGACY'});
- navigator.serviceWorker.addEventListener('controllerchange',cleanup);
- window.addEventListener('pageshow',cleanup);
- window.addEventListener('load',cleanup,{once:true});
- navigator.serviceWorker.ready.then(cleanup).catch(()=>{});
+ const schedule=()=>{
+  cleanupTimers.forEach(clearTimeout);
+  cleanup();
+  cleanupTimers=[250,1000,2500,4000,8000].map(delay=>setTimeout(cleanup,delay));
+ };
+ navigator.serviceWorker.addEventListener('controllerchange',schedule);
+ window.addEventListener('pageshow',schedule);
+ window.addEventListener('load',schedule,{once:true});
+ navigator.serviceWorker.ready.then(schedule).catch(()=>{});
 })();
 
 /* Update the active view only after the user asks to reload. */
