@@ -700,6 +700,7 @@ test('Backup restores all three drafts, materials, questions and saved exams wit
       localStorage.setItem(draftKey+':3',JSON.stringify({dados:{...dados,conteudo:'Terceiro rascunho'},passo:2,atualizado:date}));
     },{date,draftKey,examKey});
     const dialog=await openBackup(page);
+    await dialog.getByRole('button',{name:/Criar backup/}).click();
     await page.locator('#rpPass').fill('teste-local-12345');await page.locator('#rpRepeat').fill('teste-local-12345');
     const downloading=page.waitForEvent('download');
     await dialog.getByRole('button',{name:'Baixar backup'}).click();
@@ -723,6 +724,7 @@ test('Backup restores all three drafts, materials, questions and saved exams wit
     await restored.evaluate(date=>persistirBiblioteca([{id:'backup-plano',dados:{modo:'plano',conteudo:'Original do destino'},
       html:'<p>Conteúdo preservado</p>',atualizado:date}]),date);
     restored.on('dialog',d=>d.accept());const restoreDialog=await openBackup(restored);
+    await restoreDialog.locator('#paBackupImportar').click();
     const upload=()=>restoreDialog.locator('input[type=file]').setInputFiles({
       name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(imported))});
     await upload();
@@ -784,15 +786,17 @@ test('Encrypted Backup V3 preserves class and lesson links, rejects other accoun
    localStorage.setItem(prefix,JSON.stringify({dados:{modo:'plano',turmaVinculo:'t1',conteudo:'Rascunho válido'},passo:1,atualizado:data}));
    localStorage.setItem(prefix+':2',JSON.stringify({dados:{modo:'plano',turmaVinculo:'t2',conteudo:'Rascunho bloqueado'},passo:1,atualizado:data}));
   },data);
-  const d=await open(p);await d.locator('#rpPass').fill(pwd);await d.locator('#rpRepeat').fill(pwd);
+  const d=await open(p);await d.locator('#paBackupCriar').click();await d.locator('#rpPass').fill(pwd);await d.locator('#rpRepeat').fill(pwd);
   const downloaded=p.waitForEvent('download');await d.getByRole('button',{name:'Baixar backup'}).click();
   const payload=fs.readFileSync(await(await downloaded).path());assert.equal(payload.subarray(0,4).toString(),'RPB1');
   assert(!payload.includes(Buffer.from('Tema fictício')));
   const r=await target.newPage();await r.goto(base);await switchIdentity(r,'qa-v3-b');
   let dialog=await open(r);
   const upload=async(password=pwd,buffer=payload)=>{
-   await dialog.locator('#rpPass').fill(password);
+   if(await dialog.locator('#paBackupImportar').isVisible())await dialog.locator('#paBackupImportar').click();
    await dialog.locator('#paBackupArquivo').setInputFiles({name:'v3.rpb',mimeType:'application/octet-stream',buffer});
+   await expect(dialog.locator('#paBackupNome')).toContainText('v3.rpb');
+   await dialog.locator('#rpRestorePass').fill(password);await dialog.locator('#paBackupConferir').click();
    await expect(dialog.locator('#paBackupArquivo')).toBeEnabled();
   };
   await upload();await expect(dialog.locator('#paBackupStatus')).toContainText('conta que criou o backup');
@@ -850,7 +854,6 @@ test('An account backup restores only into the matching local account', async ({
     await page.locator('#paSidebar').getByRole('button',{name:'Preferências de documentos',exact:true}).click();
     await page.getByRole('button',{name:'Backup e restauração',exact:true}).click();
     const dialog=page.getByRole('dialog',{name:'Backup e restauração'});
-    await dialog.getByLabel('Acervo',{exact:true}).selectOption('conta');
     return dialog;
   };
   try{
@@ -864,6 +867,7 @@ test('An account backup restores only into the matching local account', async ({
       account.put('questions',{id:'questao',tipo:'discursiva',enunciado:'Questão individual'});
     });
     const origin=await open(page);
+    await origin.locator('#paBackupCriar').click();await origin.getByLabel('Acervo',{exact:true}).selectOption('conta');
     await page.locator('#rpPass').fill('teste-local-12345');await page.locator('#rpRepeat').fill('teste-local-12345');
     const downloading=page.waitForEvent('download');
     await origin.getByRole('button',{name:'Baixar backup'}).click();
@@ -873,8 +877,10 @@ test('An account backup restores only into the matching local account', async ({
     await login(restorePage,'qa-backup-b');
     let dialog=await open(restorePage);
     const upload=async(password='teste-local-12345',buffer=payload)=>{
-      await dialog.locator('#rpPass').fill(password);
+      if(await dialog.locator('#paBackupImportar').isVisible()){await dialog.locator('#paBackupImportar').click();await dialog.getByLabel('Acervo',{exact:true}).selectOption('conta');}
       await dialog.locator('input[type=file]').setInputFiles({name:'conta.rpb',mimeType:'application/octet-stream',buffer});
+      await expect(dialog.locator('#paBackupNome')).toContainText('conta.rpb');
+      await dialog.locator('#rpRestorePass').fill(password);await dialog.locator('#paBackupConferir').click();
     };
     await upload('senha-errada');
     await expect(dialog.locator('#paBackupStatus')).toContainText('Senha incorreta');
@@ -1792,4 +1798,33 @@ test('Prévia de IA usa sugestões apenas quando o plano não tem escolha manual
    const manual=await preview();
    assert.match(manual,/EF67EF05/);assert.doesNotMatch(manual,/EF67EF0[34]/);
  }finally{await ctx.close();server.close()}
+});
+
+test('Backup mobile tem entrada única, seleção antes da senha e validação de arquivos',async({browser})=>{
+ const {server,base}=await serveBeta();
+ const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:360,height:720},isMobile:true,hasTouch:true});
+ try{
+  const page=await ctx.newPage();await page.goto(base);
+  await page.locator('#paMobileNav').getByRole('button',{name:'Menu',exact:true}).click();
+  await page.locator('#paMobileMenu').getByRole('button',{name:'Backup e segurança'}).click();
+  const d=page.locator('#paBackup');
+  await expect(d).toBeVisible();await expect(d.locator('#rpPass')).toBeHidden();
+  await d.locator('#paBackupImportar').click();
+  await expect(d.locator('#rpRestorePass')).toBeHidden();
+  await d.locator('#paBackupArquivo').setInputFiles({name:'arquivo.txt',mimeType:'text/plain',buffer:Buffer.from('teste')});
+  await expect(d.locator('#paBackupStatus')).toContainText('Escolha um arquivo de backup');
+  await d.locator('#paBackupArquivo').setInputFiles({name:'teste.rpb',mimeType:'application/octet-stream',buffer:Buffer.from('inválido')});
+  await expect(d.locator('#paBackupNome')).toContainText('teste.rpb');
+  await expect(d.locator('#rpRestorePass')).toBeVisible();
+  await d.locator('#rpRestorePass').fill('senha-ficticia-123');await d.locator('#paBackupConferir').click();
+  await expect(d.locator('#paBackupStatus')).toContainText('arquivo danificado');
+  await expect(d.locator('#paBackupNome')).toContainText('teste.rpb');
+  await expect(d.locator('#rpRestorePass')).toHaveValue('');
+  await expect(d.locator('#paBackupRestaurar')).toBeHidden();
+  await d.locator('#paBackupVoltar').click();
+  await d.locator('#paBackupCriar').click();
+  await expect(d.locator('#rpPass')).toBeVisible();
+  await expect(d.locator('#paBackupArquivo')).toBeHidden();
+  const bounds=await d.boundingBox();assert(bounds.width<=360);
+ }finally{await ctx.close();await new Promise(resolve=>server.close(resolve));}
 });
