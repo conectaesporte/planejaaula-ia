@@ -11,8 +11,11 @@ const formatoPara=ctx=>ctx.conta?BACKUP_V2:BACKUP_V3;
 const texto=v=>typeof v==='string'?v:'';
 const data=v=>Number.isFinite(Date.parse(v))?v:'1970-01-01T00:00:00.000Z';
 const objeto=v=>v&&typeof v==='object'&&!Array.isArray(v);
-let previa=null,ocupado=false,geracao=0;
-const status=mensagem=>$('paBackupStatus').textContent=mensagem;
+let previa=null,ocupado=false,geracao=0,modo="",arquivoPendente=null;
+const status=mensagem=>{
+ const el=$('paBackupStatus');el.textContent=mensagem;
+ if(mensagem&&dialog.open)el.scrollIntoView({block:'nearest'});
+};
 
 function ponte(evento){
  let api;
@@ -153,7 +156,8 @@ async function baixar(){
  const blob=await protect(bytes,password,true);
  exigirSessao(ctx);
  const url=URL.createObjectURL(blob),link=document.createElement('a');
- link.href=url;link.download='planejaaula-backup-'+new Date().toISOString().slice(0,10)+'.rpb';
+ link.href=url;const hoje=new Date(),local=[hoje.getFullYear(),String(hoje.getMonth()+1).padStart(2,'0'),String(hoje.getDate()).padStart(2,'0')].join('-');
+ link.download='redeprof-backup-'+local+'.rpb';
  link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  status(formato===BACKUP_V3?'Backup V3 criptografado pronto para baixar.':'Backup V2 da cópia individual pronto para baixar.');
 }
@@ -169,21 +173,19 @@ function classificar(incoming,atuais,colecao,ctx){
  }
  return {novos,conflitos,repetidos,porId};
 }
-async function conferir(){
+async function conferir(file,password=""){
  limparPrevia();
- const file=arquivo.files[0];
  if(!file)return;
  const ctx=contexto(),legacy=/\.json$/i.test(file.name);
  if(file.size>limite+(legacy?0:48))throw Error('Escolha um backup de até 12 MB.');
- const password=pass.value;clearPasswords();
  let raw;
  if(legacy){
   if(!confirm('Arquivo antigo sem criptografia. Abra somente se confiar na origem. Depois salve uma nova cópia protegida. Continuar?'))return;
   raw=await file.text();
  }else{
-  if(!password)throw Error('Preencha a senha e selecione o arquivo novamente.');
+  if(!password)throw Error('Digite a senha deste backup.');
   try{raw=await protect(new Uint8Array(await file.arrayBuffer()),password,false)}
-  catch{throw Error('Senha incorreta ou arquivo danificado. Confira a senha e selecione novamente.')}
+  catch{throw Error('Senha incorreta ou arquivo danificado. Confira a senha e tente novamente.')}
  }
  exigirSessao(ctx);
  const entrada=JSON.parse(raw,safeField);
@@ -215,7 +217,9 @@ async function conferir(){
  }));
  previa={ctx,dados,v3};$('paBackupPrevia').hidden=false;
  $('paBackupConflitos').value='manter';$('paBackupConflitos').disabled=v3;$('paBackupV3Aviso').hidden=!v3;
+ $('paBackupDesbloquear').hidden=true;
  status('Confira o que será restaurado.');
+ $('paBackupPrevia').scrollIntoView({block:'start'});
 }
 async function selecionarRegistros(estado,copiar){
  const itens=[...estado.novos],ids=new Set([...estado.porId.keys(),...itens.map(item=>String(item.id))]);
@@ -340,27 +344,82 @@ function limparPrevia(){
  previa=null;$('paBackupPrevia').hidden=true;$('paBackupConflitos').disabled=false;$('paBackupV3Aviso').hidden=true;
  $('paBackupContagem').replaceChildren();
 }
-async function acao(fn){
+async function acao(fn,mensagem){
  if(ocupado)return;
  ocupado=true;
- const controles=[$('paBackupBaixar'),$('paBackupRestaurar'),escopo,arquivo];
+ const controles=[...dialog.querySelectorAll('button,input,select')];
+ const estados=controles.map(el=>el.disabled);
  controles.forEach(el=>el.disabled=true);
+ $('paBackupProgresso').hidden=false;dialog.setAttribute('aria-busy','true');
+ status(mensagem);
  try{await fn();}catch(erro){status(erro instanceof SyntaxError?'O arquivo JSON está inválido.':erro.message);}
- finally{ocupado=false;controles.forEach(el=>el.disabled=false);}
+ finally{
+  ocupado=false;$('paBackupProgresso').hidden=true;dialog.removeAttribute('aria-busy');
+  controles.forEach((el,i)=>el.disabled=estados[i]);atualizarConta();
+  if(previa)$('paBackupConflitos').disabled=previa.v3;
+ }
 }
 function atualizarConta(){
  const habilitada=!!ponte('pa-backup-account');
  escopo.options[1].disabled=!habilitada;
+ $('paBackupConta').hidden=!habilitada;
  if(!habilitada)escopo.value='local';
+ $('paBackupAcervoInfo').textContent=escopo.value==='conta'?'Materiais, questões, provas e rascunhos das cópias individuais.':'Turmas, agenda, materiais, questões, provas e rascunhos. Preferências não incluídas.';
 }
-$('paBackupAbrir').onclick=()=>{
- atualizarConta();arquivo.value='';limparPrevia();status('');dialog.showModal();
+function limparArquivo(){
+ arquivoPendente=null;arquivo.value='';$('rpRestorePass').value='';
+ $('paBackupNome').hidden=true;$('paBackupNome').textContent='';
+ $('paBackupDesbloquear').hidden=true;limparPrevia();
+}
+function selecionarModo(novo){
+ if(ocupado)return;
+ geracao++;modo=novo;clearPasswords();limparArquivo();status('');
+ $('paBackupInicio').hidden=!!modo;$('paBackupFluxo').hidden=!modo;
+ $('paBackupCriacao').hidden=modo!=='criar';$('paBackupImportacao').hidden=modo!=='restaurar';
+ $('paBackupEtapa').textContent=modo==='criar'?'Criar backup':'Restaurar backup';
+ atualizarConta();dialog.scrollTop=0;
+}
+function abrir(){
+ if(ocupado)return;
+ escopo.value='local';selecionarModo('');
+ if(!dialog.open)dialog.showModal();
+}
+$('paBackupAbrir').onclick=abrir;
+document.querySelectorAll('[data-rp-backup-open]').forEach(el=>el.addEventListener('click',abrir));
+$('paBackupCriar').onclick=()=>selecionarModo('criar');
+$('paBackupImportar').onclick=()=>selecionarModo('restaurar');
+$('paBackupVoltar').onclick=()=>selecionarModo('');
+$('paBackupFechar').onclick=()=>{if(!ocupado)dialog.close();};
+$('paBackupConta').onclick=()=>{
+ if(ocupado)return;
+ dialog.close();window.dispatchEvent(new Event('rp-open-account-backup'));
 };
-escopo.onchange=()=>{geracao++;clearPasswords();arquivo.value='';limparPrevia();status('');};
-arquivo.onchange=()=>acao(async()=>{try{await conferir()}finally{arquivo.value=''}});
-$('paBackupBaixar').onclick=()=>acao(baixar);
-$('paBackupRestaurar').onclick=()=>acao(restaurar);
+dialog.addEventListener('cancel',e=>{if(ocupado)e.preventDefault();});
+dialog.addEventListener('close',()=>{geracao++;clearPasswords();limparArquivo();});
+escopo.onchange=()=>{geracao++;clearPasswords();limparArquivo();status('');atualizarConta();};
+arquivo.onchange=()=>{
+ if(ocupado||modo!=='restaurar')return;
+ const file=arquivo.files[0];limparArquivo();status('');
+ if(!file)return;
+ if(!/\.(rpb|json)$/i.test(file.name)){status('Escolha um arquivo de backup (.rpb ou .json).');return;}
+ if(file.size>limite+48){status('Escolha um backup de até 12 MB.');return;}
+ arquivoPendente=file;
+ $('paBackupNome').textContent='Arquivo selecionado: '+file.name;$('paBackupNome').hidden=false;
+ if(/\.json$/i.test(file.name))acao(()=>conferir(file),'Conferindo arquivo…');
+ else{
+  $('paBackupDesbloquear').hidden=false;
+  $('rpRestorePass').focus();
+ }
+};
+$('paBackupDesbloquear').onsubmit=e=>{
+ e.preventDefault();if(!arquivoPendente||ocupado)return;
+ const file=arquivoPendente,password=$('rpRestorePass').value;
+ $('rpRestorePass').value='';
+ acao(()=>conferir(file,password),'Conferindo senha e arquivo…');
+};
+$('paBackupBaixar').onclick=()=>acao(baixar,'Protegendo e preparando seu backup…');
+$('paBackupRestaurar').onclick=()=>acao(restaurar,'Recuperando seus registros…');
 window.addEventListener('pa-local-account-change',()=>{
- geracao++;clearPasswords();atualizarConta();arquivo.value='';limparPrevia();
+ geracao++;clearPasswords();limparArquivo();atualizarConta();
  if(dialog.open)status('A sessão mudou. Selecione o acervo e confira novamente o arquivo.');
 });

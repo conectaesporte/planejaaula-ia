@@ -1,5 +1,11 @@
 # Histórico da Beta
 
+## Beta 4.8.2
+
+- Central de backup acessível pelo menu, com criação e restauração separadas e acesso às cópias individuais.
+- Seleção de arquivo antes da senha, nome persistente, progresso e prévia automática após conferência; criptografia e validação de conteúdo preservadas.
+- Nomes de turmas na central da conta e nome do arquivo RedeProf com data local.
+
 ## 4.8.1 — Backup V3 do acervo principal
 
 - Exportação criptografada inclui turmas, agenda, materiais, questões, provas e os três rascunhos. Mantém importação V1/V2 e cópia individual V2.
