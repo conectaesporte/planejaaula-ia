@@ -26,7 +26,10 @@
    'minha biblioteca':'Encontrar material','buscar materiais':'Encontrar material','encontrar materiais':'Encontrar material',
    'ver meus materiais':'Encontrar material','mostre meus materiais':'Encontrar material',
    'criar prova':'Criar avaliação','montar prova':'Criar avaliação','fazer plano':'Criar plano de aula',
-   'minhas classes':'Minhas turmas','quais sao minhas turmas':'Minhas turmas'
+   'minhas classes':'Minhas turmas','quais sao minhas turmas':'Minhas turmas',
+   'me mostre minhas turmas':'Minhas turmas','quais turmas tenho':'Minhas turmas',
+   'o que eu tenho para hoje':'Minha rotina de hoje','me ajuda a organizar o dia':'Minha rotina de hoje',
+   'me ajuda a preparar a semana':'Organizar minha semana','o que falta preparar':'O que devo priorizar?'
   };
   if(Object.hasOwn(aliases,c))return aliases[c];
   // Retoma o assunto de uma consulta à agenda sem exigir o comando todo de novo.
@@ -49,7 +52,9 @@
   if(m)return 'Crie uma '+m[1]+m[2];
   m=pedido.match(/^(?:procura|busca|acha|cadê|cade|me mostra|me mostre|mostre)\s+(?:(?:o|a|um|uma|meu|minha|meus|minhas)\s+)?(?:materia(?:l|is)|planos?|atividades?)\s*(?:(?:sobre|de|do|da)\s+)?(.*)$/i);
   if(m)return 'Buscar material'+(m[1].trim()?' de '+m[1].trim():'');
-  if(contexto.topico==='material'&&(m=pedido.match(/^e\s+(?:sobre|de|do|da)\s+(.+)$/i)))return 'Buscar material de '+m[1];
+  m=pedido.match(/^(?:tenho|tem|existe|h[aá])\s+(?:algum(?:a)?\s+)?(?:material|plano|atividade)\s+(?:salv[oa]\s+)?(?:sobre|de)\s+(.+)$/i);
+  if(m)return 'Buscar material de '+m[1].trim();
+  if(contexto.topico==='material'&&(m=pedido.match(/^e\s+(?:(?:os?\s+)?(?:materiais|planos|atividades)\s+)?(?:sobre|de|do|da)\s+(.+)$/i)))return 'Buscar material de '+m[1];
   return null;
  }
  // Interpreta data/hora somente quando explicitadas; nenhum registro é salvo aqui.
