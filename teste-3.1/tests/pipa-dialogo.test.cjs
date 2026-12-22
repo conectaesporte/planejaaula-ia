@@ -119,3 +119,42 @@ test('planejador real preserva tema, duração e quantidades enquanto resolve um
  assert.equal(ctx.novoPlanoAssistente.config.objetivas,5);assert.equal(ctx.novoPlanoAssistente.config.discursivas,2);
  assert.equal(ctx.novoPlanoAssistente.config.dificuldade,'Fácil');assert.equal(ctx.novoPlanoAssistente.config.avValor,10);
 });
+
+test('conversa cotidiana e retomada de materiais sem criar ou consumir IA',()=>{
+ assert.equal(pipa.interpretar('Pipa, tenho algum plano sobre Vôlei?'),'Buscar material de Vôlei?');
+ assert.equal(pipa.interpretar('e os planos de Natação?',{topico:'material'}),'Buscar material de Natação?');
+ assert.equal(pipa.interpretar('e os planos de Natação?',{topico:'agenda'}),null);
+ assert.equal(pipa.interpretar('me ajuda a preparar a semana'),'Organizar minha semana');
+ assert.equal(pipa.interpretar('quais turmas tenho?'),'Minhas turmas');
+ assert.equal(pipa.interpretar('Não tenho algum plano sobre Vôlei?'),null);
+});
+test('roteiro corporal explicita aquecimento, recursos e participação dentro do tempo',()=>{
+ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+ const html=fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8');
+ const ctx=vm.createContext({normal:s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()});
+ vm.runInContext(html.slice(html.indexOf('function praticaCorporal('),html.indexOf('let uxPasso=')),ctx);
+ const d={disciplina:'Educação Física',tipo:'Teórico-prática',conteudo:'Jogos cooperativos',duracao:50,detalhe:'Detalhado'};
+ for(const curto of [true,false]){
+  const prompt=ctx.roteiroAplicavel(d,curto);
+  assert.match(prompt,/aquecimento progressivo/);
+  assert.match(prompt,/quantidades ajustáveis/i);
+  assert.match(prompt,/ação motora acessível/);
+  assert.match(prompt,/\[5 min\].*\[10 min\].*\[27 min\].*\[8 min\]/);
+ }
+ const parcial='### Preparação\nLimites, rodízio, piso e sinal de parada.\n### Metodologia\n[5 min] Abertura\n[10 min] Demonstração\n[27 min] Prática\n[8 min] Fechamento\n### Tarefa proposta\nPasse a bola.\n### Correção e avaliação\nObserve os passes.\n### Acessibilidade\nDiretor de fluxo.';
+ const avisos=ctx.avaliarRoteiro(parcial,d);
+ assert.ok(avisos.some(x=>x.includes('aquecimento')));
+ assert.ok(avisos.some(x=>x.includes('papéis sugeridos')));
+ assert.ok(!ctx.avaliarRoteiro(parcial.replace('Abertura','Abertura com aquecimento').replace('Diretor de fluxo.','Passes adaptados em rodízio.'),d).some(x=>/aquecimento|papéis sugeridos/.test(x)));
+ assert.doesNotMatch(ctx.roteiroAplicavel({...d,disciplina:'Matemática'},true),/aquecimento progressivo/);
+});
+test('reuso de plano por aula conserva vínculo de turma e prioriza material da própria turma',()=>{
+ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+ const html=fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8');
+ const ctx=vm.createContext({normal:s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()});
+ vm.runInContext(html.slice(html.indexOf('function materiaisParaAulaPipa('),html.indexOf('function vincularMaterialPipa(')),ctx);
+ const t={id:'g',disciplina:'Educação Física',serie:'2º ano - Ensino Médio'};
+ const mk=(id,turmaVinculo)=>({id,dados:{modo:'plano',conteudo:'Jogos cooperativos',disciplina:t.disciplina,serie:t.serie,turmaVinculo}});
+ const result=ctx.materiaisParaAulaPipa({assunto:'Jogos cooperativos'},t,[mk('livre',''),mk('outra','h'),mk('propria','g')]);
+ assert.deepEqual(Array.from(result,x=>x.id),['propria','livre']);
+});

@@ -1,5 +1,12 @@
 # Histórico da Beta
 
+## 4.8.4 — Qualidade pedagógica e contextualização da Pipa
+
+- Orientações de geração reforçam recursos disponíveis, quantidades ajustáveis, aquecimento nas aulas corporais, tarefas viáveis no tempo e participação motora ativa e inclusiva.
+- Revisão local sinaliza ausência de aquecimento e possíveis papéis fixos/passivos; não descarta resposta, não faz nova chamada e não substitui a revisão do professor.
+- Pipa reconhece novas consultas cotidianas e continua buscas de materiais por contexto; recomenda planos da mesma turma ou sem vínculo, sem sugerir planos vinculados a outra turma.
+- Sem alteração de cotas, servidor, acesso, sincronização ou registros reais. Testes locais com dados fictícios.
+
 ## 4.8.3 — Acesso único ao backup
 
 - Backup e segurança no menu é o ponto de entrada das ferramentas de backup. Removidos atalhos duplicados do perfil e das preferências; preservadas migração de dados e ferramentas de cópias da conta.

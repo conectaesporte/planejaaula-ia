@@ -1737,7 +1737,7 @@ test('Roteiro aplicável reconhece tarefas, orienta a quadra e distingue referê
    const result=await page.evaluate(async()=>{
      await cargaBNCC;
      const d={modo:'plano',tipo:'Prática',disciplina:'Educação Física',duracao:'50',conteudo:'Corrida de revezamento cooperativa. 30 participantes, seis bastões.'};
-     const modelo='### Preparação\nVerifique piso e limites. Defina a espera e o sinal de parada.\n### Metodologia\n[5 min] A\n[10 min] B\n[27 min] C\n[8 min] D\n### Correção e avaliação\nObserve a troca.\n### ';
+     const modelo='### Preparação\nVerifique piso e limites. Defina a espera e o sinal de parada.\n### Metodologia\n[5 min] Aquecimento progressivo e acessível\n[10 min] B\n[27 min] C\n[8 min] D\n### Correção e avaliação\nObserve a troca.\n### ';
      const revisar=secao=>avaliarRoteiro(modelo+secao,d);
      const linhas=BNCCFiltro.filtrar(baseAmpliada,d.disciplina,'6º ano - Fundamental',d.conteudo);
      const ref=BNCCFiltro.sugerir(linhas,d.conteudo);
@@ -1745,6 +1745,7 @@ test('Roteiro aplicável reconhece tarefas, orienta a quadra e distingue referê
        completo:roteiroAplicavel(d),curto:roteiroAplicavel(d,true),
        teoria:roteiroAplicavel({...d,tipo:'Teórica'}),
        validos:['Tarefa proposta\nEm duplas.','Tarefa do aluno\nEntregue o bastão.','**3. Atividade proposta:** Pratique a troca.'].map(revisar),
+       semAquecimento:avaliarRoteiro(modelo.replace('Aquecimento progressivo e acessível','A')+'Tarefa proposta\nEm duplas.',d),
        vazio:revisar('Tarefa proposta\n### Acessibilidade\nOutra coisa'),
        ausente:revisar('Observação\nTarefa proposta'),
        risco:avaliarRoteiro(modelo.replace(/Verifique.*parada\./,'Use uma bola.')+'Tarefa proposta\nEm duplas.',d),
@@ -1753,6 +1754,8 @@ test('Roteiro aplicável reconhece tarefas, orienta a quadra e distingue referê
      };
    });
    assert.deepEqual(result.validos,[[],[],[]]);
+   assert.equal(result.semAquecimento.length,1);
+   assert.match(result.semAquecimento[0],/aquecimento/);
    for(const lista of [result.vazio,result.ausente])assert(lista.some(s=>s.includes('Tarefa proposta')));
    assert.equal(result.risco.length,2);
    for(const prompt of [result.completo,result.curto]){
