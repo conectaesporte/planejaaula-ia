@@ -179,7 +179,10 @@ test('Question copies appear only in the selected local account', async ({ brows
     await page.locator('#paGoogleSession').click();
     const accountDialog = page.getByRole('dialog', { name: 'Conta Google' });
     await expect(accountDialog.locator('[data-questions]')).toHaveCount(0);
-    await accountDialog.getByRole('button', { name: 'Backup e sincronização' }).click();
+    await expect(accountDialog.getByRole('button', { name: /backup/i })).toHaveCount(0);
+    await accountDialog.getByRole('button',{name:'Fechar janela da conta'}).click();
+    await page.locator('#paBackupAbrir').click();
+    await page.locator('#paBackupConta').click();
     const backupDialog = page.getByRole('dialog', { name: 'Backup e sincronização' });
     await backupDialog.getByLabel('Seção', { exact: true }).selectOption('questions');
     const bank = backupDialog.locator('[data-questions]');
@@ -189,13 +192,12 @@ test('Question copies appear only in the selected local account', async ({ brows
     await expect(copied).toHaveCount(0);
     await bank.getByLabel('Origem').selectOption('manual');
     await expect(copied).toHaveCount(1);
-    const openCopies=async()=>{await page.locator('#paGoogleSession').click();await accountDialog.getByRole('button',{name:'Backup e sincronização'}).click();await backupDialog.getByLabel('Seção',{exact:true}).selectOption('questions');};
+    const openCopies=async()=>{await page.locator('#paBackupAbrir').click();await page.locator('#paBackupConta').click();await backupDialog.getByLabel('Seção',{exact:true}).selectOption('questions');};
     await switchAccount('qa-account-b');await openCopies();
     await expect(copied).toHaveCount(0);
     await switchAccount('qa-account-a');await openCopies();
     await expect(copied).toHaveCount(1);
     await backupDialog.getByRole('button', { name: 'Fechar backup e sincronização' }).click();
-    await accountDialog.getByRole('button', { name: 'Fechar janela da conta' }).click();
     await page.getByRole('button',{name:'Banco de questões',exact:true}).click();
     await expect(page.getByRole('heading', { name: question.enunciado })).toBeVisible();
 
@@ -679,8 +681,7 @@ test('Backup restores all three drafts, materials, questions and saved exams wit
   const date='2026-12-10T00:00:00Z',draftKey='planejaaula-rascunho-v1:visitante';
   const examKey='planejaaula-provas-montadas-v1:visitante:backup-prova';
   const openBackup=async page=>{
-    await page.locator('#paSidebar').getByRole('button',{name:'Preferências de documentos',exact:true}).click();
-    await page.getByRole('button',{name:'Backup e restauração',exact:true}).click();
+    await page.locator('#paBackupAbrir').click();
     return page.getByRole('dialog',{name:'Backup e restauração'});
   };
   try{
@@ -770,8 +771,7 @@ test('Encrypted Backup V3 preserves class and lesson links, rejects other accoun
  const source=await browser.newContext({serviceWorkers:'block',acceptDownloads:true}),target=await browser.newContext({serviceWorkers:'block'});
  const pwd='teste-v3-local-2026';
  const open=async page=>{
-  await page.locator('#paSidebar').getByRole('button',{name:'Preferências de documentos',exact:true}).click();
-  await page.getByRole('button',{name:'Backup e restauração',exact:true}).click();
+  await page.locator('#paBackupAbrir').click();
   return page.getByRole('dialog',{name:'Backup e restauração'});
  };
  const data='2026-12-21';
@@ -851,8 +851,7 @@ test('An account backup restores only into the matching local account', async ({
   const target=await browser.newContext({serviceWorkers:'block'});
   const login=(page,uid)=>switchIdentity(page,uid);
   const open=async page=>{
-    await page.locator('#paSidebar').getByRole('button',{name:'Preferências de documentos',exact:true}).click();
-    await page.getByRole('button',{name:'Backup e restauração',exact:true}).click();
+    await page.locator('#paBackupAbrir').click();
     const dialog=page.getByRole('dialog',{name:'Backup e restauração'});
     return dialog;
   };

@@ -12,7 +12,7 @@ export function mountSessionDialog(trigger){
  if(!trigger||trigger.dataset.sessionMounted)return;
  trigger.dataset.sessionMounted='true';
  const dialog=document.createElement('dialog');
- dialog.innerHTML='<header class="pa-account-heading"><div><span class="pa-account-beta">Beta</span><h2 id="paSessionTitle">Conta Google</h2></div><button type="button" data-close autofocus aria-label="Fechar janela da conta">×</button></header><div class="pa-account-summary"><p role="status" aria-live="polite" data-status></p><p data-profile></p><div class="pa-account-actions"><button type="button" class="primary" data-login aria-describedby="paAccountAccessHelp" disabled>Entrar com Google</button><button type="button" class="secondary" data-retry hidden>Tentar novamente</button><button type="button" class="secondary" data-logout hidden>Sair da conta</button><button type="button" class="secondary" data-open-backup hidden>Backup e sincronização</button></div><p id="paAccountAccessHelp" data-access-help></p><p class="pa-account-local">Seus materiais, turmas, agenda, perfil e preferências ficam separados por conta neste navegador. Visitantes têm um ambiente independente. Os dados antigos não são associados automaticamente. Este armazenamento local não substitui um perfil de navegador protegido.</p></div>';
+ dialog.innerHTML='<header class="pa-account-heading"><div><span class="pa-account-beta">Beta</span><h2 id="paSessionTitle">Conta Google</h2></div><button type="button" data-close autofocus aria-label="Fechar janela da conta">×</button></header><div class="pa-account-summary"><p role="status" aria-live="polite" data-status></p><p data-profile></p><div class="pa-account-actions"><button type="button" class="primary" data-login aria-describedby="paAccountAccessHelp" disabled>Entrar com Google</button><button type="button" class="secondary" data-retry hidden>Tentar novamente</button><button type="button" class="secondary" data-logout hidden>Sair da conta</button></div><p id="paAccountAccessHelp" data-access-help></p><p class="pa-account-local">Seus materiais, turmas, agenda, perfil e preferências ficam separados por conta neste navegador. Visitantes têm um ambiente independente. Os dados antigos não são associados automaticamente. Este armazenamento local não substitui um perfil de navegador protegido.</p></div>';
  dialog.setAttribute('aria-labelledby','paSessionTitle');
  dialog.classList.add('pa-account-hub');
  const style=document.createElement('style');
@@ -88,7 +88,6 @@ export function mountSessionDialog(trigger){
  });
  backupDialog.querySelector('[data-full-backup]').onclick=()=>{backupDialog.close();dialog.close();document.getElementById('paBackupAbrir')?.click();};
  backupDialog.querySelector('[data-close]').onclick = () => {backupDialog.close();if(window.RedeProfDados?.current().uid===user?.uid)window.rpAtualizarListas?.();};
- find('open-backup').onclick = () => openBackup();
  window.addEventListener('rp-open-account-backup',()=>openBackup());
  const probe=document.createElement('button');probe.type='button';probe.textContent='Testar conexão Firebase (documento fictício)';
  const probeStatus=document.createElement('p');probeStatus.setAttribute('role','status');
@@ -173,7 +172,7 @@ export function mountSessionDialog(trigger){
  const startVisitor=()=>{if(workspaceStarted||reloading)return;workspaceStarted=true;unveil();};
  // A stalled external SDK must not prevent safe visitor use; never infer an account from a cached UID.
  setTimeout(startVisitor,6000);
- const migrate=document.createElement('button');migrate.type='button';migrate.className='secondary';migrate.textContent='Migrar meus dados antigos';migrate.hidden=true;find('open-backup').after(migrate);
+ const migrate=document.createElement('button');migrate.type='button';migrate.className='secondary';migrate.textContent='Migrar meus dados antigos';migrate.hidden=true;find('logout').after(migrate);
  migrate.onclick=()=>{const owner=account,uid=user?.uid;if(!owner||!uid||!window.RedeProfDados||!navigator.locks)return;
   if(dialog.open)dialog.close();
   abrirMigracaoLegada({uid,active:()=>account===owner&&!reloading,refresh:()=>{window.rpCarregarAmbiente?.();render();}});
@@ -517,7 +516,7 @@ export function mountSessionDialog(trigger){
   renderHomeAccount();
   find('profile').textContent=user?[user.displayName,user.email].filter(Boolean).join(' · '):'';
   const offline = !navigator.onLine;
-  find('open-backup').hidden=!account;migrate.hidden=!account||!window.RedeProfDados;migrate.disabled=busy||!navigator.locks;
+  migrate.hidden=!account||!window.RedeProfDados;migrate.disabled=busy||!navigator.locks;
   if (!account && backupDialog.open) backupDialog.close();
   find('login').hidden=!!user;
   find('login').disabled=!api||!sessionReady||busy||offline;

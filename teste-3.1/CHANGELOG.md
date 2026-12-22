@@ -1,5 +1,9 @@
 # Histórico da Beta
 
+## 4.8.3 — Acesso único ao backup
+
+- Backup e segurança no menu é o ponto de entrada das ferramentas de backup. Removidos atalhos duplicados do perfil e das preferências; preservadas migração de dados e ferramentas de cópias da conta.
+
 ## Beta 4.8.2
 
 - Central de backup acessível pelo menu, com criação e restauração separadas e acesso às cópias individuais.

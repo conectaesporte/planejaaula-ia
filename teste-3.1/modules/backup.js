@@ -385,7 +385,6 @@ function abrir(){
  if(!dialog.open)dialog.showModal();
 }
 $('paBackupAbrir').onclick=abrir;
-document.querySelectorAll('[data-rp-backup-open]').forEach(el=>el.addEventListener('click',abrir));
 $('paBackupCriar').onclick=()=>selecionarModo('criar');
 $('paBackupImportar').onclick=()=>selecionarModo('restaurar');
 $('paBackupVoltar').onclick=()=>selecionarModo('');
