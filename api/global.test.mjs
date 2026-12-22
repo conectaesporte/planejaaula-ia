@@ -76,3 +76,17 @@ test('teto interno conserva margem em relação às cotas gratuitas verificadas'
  assert.equal(s.minuteCap,12);
  assert(s.cap<500&&s.minuteCap<15);
 });
+
+
+test('prévia isolada permite saúde e impede rotas de geração e administração',async()=>{
+ const {default:worker}=await import('./worker.js');
+ const env={REDEPROF_PREVIEW:'1'};
+ const health=await worker.fetch(new Request('https://preview.invalid/health'),env);
+ assert.equal(health.status,200);
+ assert.equal((await health.json()).revision,'global-400-v2');
+ for(const path of ['/generate','/access','/admin']){
+  const response=await worker.fetch(new Request('https://preview.invalid'+path,{method:'POST'}),env);
+  assert.equal(response.status,503);
+  assert.match((await response.json()).error,/Prévia isolada/);
+ }
+});
