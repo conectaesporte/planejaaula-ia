@@ -27,14 +27,7 @@
  // cache after activation. Repeat a bounded cleanup during the transition.
  // Only this app's legacy static cache names are ever eligible.
  let cleanupTimers=[];
- const cleanup=async()=>{
-  navigator.serviceWorker.controller?.postMessage({type:'PA_PRUNE_LEGACY'});
-  try{
-   if('caches' in window)for(const key of await caches.keys()){
-    if(/^planejaaula-beta31-offline-v\d+$/.test(key))await caches.delete(key);
-   }
-  }catch{}
- };
+ const cleanup=()=>navigator.serviceWorker.controller?.postMessage({type:'PA_PRUNE_LEGACY'});
  const schedule=()=>{
   cleanupTimers.forEach(clearTimeout);
   cleanup();
