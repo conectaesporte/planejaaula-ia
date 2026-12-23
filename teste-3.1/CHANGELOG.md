@@ -1,5 +1,12 @@
 # Histórico da Beta
 
+## 4.8.5 — Preferências pedagógicas por turma
+
+- Memória permite configurar duração, metodologia e formato de avaliação por turma, com padrão geral para campos vazios e revisão do professor.
+- A Pipa sugere duração contextual e preenche o rascunho somente após confirmação; preferências e hábitos permanecem locais e isolados por conta.
+- Recomendações da semana usam planos correspondentes da turma ou sem vínculo; não sugerem materiais vinculados a outra turma.
+- Sem mudança de API, tarifas, cotas, registros reais ou dados de estudantes.
+
 ## 4.8.4 — Qualidade pedagógica e contextualização da Pipa
 
 - Orientações de geração reforçam recursos disponíveis, quantidades ajustáveis, aquecimento nas aulas corporais, tarefas viáveis no tempo e participação motora ativa e inclusiva.
