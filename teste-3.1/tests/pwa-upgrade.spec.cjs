@@ -1866,3 +1866,29 @@ test('Preferências manuais por turma funcionam no celular e não migram entre c
   await expect(painel).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
+
+test('Pipa prepara adaptação inclusiva revisável no celular sem gerar conteúdo',async({browser})=>{
+ const {server,base}=await serveBeta();
+ const context=await browser.newContext({viewport:{width:360,height:780},serviceWorkers:'block'});
+ try{
+  const page=await context.newPage();await page.goto(base,{waitUntil:'domcontentloaded'});
+  await page.evaluate(()=>abrirAssistenteProfessor());
+  const pipa=page.locator('#assistenteProfessor');
+  await pipa.locator('#assistenteMensagem').fill('Crie uma atividade adaptada sobre Vôlei para nível alfabético');
+  await pipa.getByRole('button',{name:'Enviar mensagem',exact:true}).click();
+  await pipa.getByRole('button',{name:'Preparar adaptação',exact:true}).click();
+  const form=page.locator('#rpIncForm');await expect(form).toBeVisible();
+  await expect(form.locator('#rpIncTema')).toHaveValue('Vôlei');
+  await expect(form.locator('input[value="alfabetico"]')).toBeChecked();
+  await form.locator('#rpIncDificuldade').selectOption('Fácil');
+  await form.locator('#rpIncObjetivo').selectOption('Recomposição de aprendizagens');
+  await form.locator('input[value="multimodal"]').check();
+  await form.getByRole('button',{name:'Preparar rascunho adaptado'}).click();
+  await expect(page.locator('#planejamento')).toBeVisible();
+  await expect(page.locator('#conteudo')).toHaveValue('Vôlei');
+  await expect(page.locator('#iaContexto')).toHaveValue(/frases curtas.*respostas orais/);
+  await expect(page.locator('#dificuldade')).toHaveValue('Fácil');
+  await expect(page.locator('#iaObjetivo')).toHaveValue('Recomposição de aprendizagens');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
