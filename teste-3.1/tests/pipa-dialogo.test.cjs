@@ -158,3 +158,23 @@ test('reuso de plano por aula conserva vínculo de turma e prioriza material da 
  const result=ctx.materiaisParaAulaPipa({assunto:'Jogos cooperativos'},t,[mk('livre',''),mk('outra','h'),mk('propria','g')]);
  assert.deepEqual(Array.from(result,x=>x.id),['propria','livre']);
 });
+
+test('Pipa identifica apoios explícitos e preserva o tema original',()=>{
+ assert.deepEqual(pipa.pedidoInclusao('Pipa, crie uma atividade adaptada sobre Vôlei para o nível alfabético'),{tipo:'novo',modo:'avaliacao',tema:'Vôlei',apoio:'alfabetico'});
+ assert.deepEqual(pipa.pedidoInclusao('Crie um plano de aula adaptado para grafismo sobre Atletismo'),{tipo:'novo',modo:'plano',tema:'Atletismo',apoio:'grafismo'});
+ assert.deepEqual(pipa.pedidoInclusao('Adapte minha prova de Capoeira para hipótese silábica'),{tipo:'existente',busca:'Capoeira',apoio:'silabico'});
+ assert.equal(pipa.pedidoInclusao('Não crie uma prova adaptada sobre Vôlei'),null);
+ assert.equal(pipa.pedidoInclusao('Crie uma prova sobre Vôlei'),null);
+});
+test('apoios inclusivos combináveis, sem diagnósticos ou truncamento',()=>{
+ const apoios=pipa.apoiosInclusao();
+ assert.equal(apoios.length,6);
+ for(const a of apoios){assert.ok(pipa.orientacaoInclusao([a.id]));}
+ assert.equal(pipa.orientacaoInclusao(['desconhecido']),null);
+ assert.equal(pipa.orientacaoInclusao([]),null);
+ const todos=pipa.orientacaoInclusao(apoios.map(a=>a.id));
+ assert.ok(todos&&todos.orientacao.length<=500);
+ assert.match(todos.orientacao,/participação ativa e segura/);
+ assert.match(todos.orientacao,/sem alegar gerá-las/);
+ assert.deepEqual(pipa.orientacaoInclusao(['grafismo','grafismo']),pipa.orientacaoInclusao(['grafismo']));
+});

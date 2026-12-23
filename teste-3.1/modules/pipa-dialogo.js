@@ -136,7 +136,47 @@
   if(topico==='rotina')return [{rotulo:'Ver agenda',comando:'Agenda de hoje'},{rotulo:'Prioridades da semana',comando:'Prioridades da semana'},{rotulo:'Criar um plano',comando:'Crie um plano de aula'}];
   return (modo==='ia'?['Criar um plano','Criar avaliação','Consultar BNCC']:['Minha rotina de hoje','Resumo da gestão','Minhas turmas']).map(rotulo=>({rotulo,comando:rotulo==='Criar um plano'?'Crie um plano de aula':rotulo}));
  }
- const api=Object.freeze({chave,interpretar,agendamento,pedidosCompostos,referenciaTurma,personalizar,sugestoes});
+
+ // Apoios pedagógicos, não diagnósticos nem classificação automática de estudantes.
+ const APOIOS=Object.freeze([
+  {id:'grafismo',rotulo:'Grafismo e reconhecimento visual',opcao:'Leitura simplificada e apoio visual',orientacao:'Use traçados, símbolos e apontamento; sugira imagens, sem alegar gerá-las.'},
+  {id:'silabico',rotulo:'Hipótese silábica',opcao:'Leitura simplificada e apoio visual',orientacao:'Use palavras familiares, sílabas e leitura mediada, respeitando a faixa etária.'},
+  {id:'alfabetico',rotulo:'Leitura e escrita alfabética',opcao:'Leitura simplificada e apoio visual',orientacao:'Use frases curtas, exemplos e escrita apoiada; preserve conceitos e faixa etária.'},
+  {id:'multimodal',rotulo:'Comunicação multimodal',opcao:'Comunicação multimodal',orientacao:'Aceite respostas orais, gestuais, escritas ou visuais conforme o objetivo.'},
+  {id:'motora',rotulo:'Participação motora',opcao:'Alternativas de participação motora',orientacao:'Adapte movimentos, espaço, regras e materiais para participação ativa e segura.'},
+  {id:'autonomia',rotulo:'Organização e autonomia',opcao:'Atividades graduadas e apoio individual',orientacao:'Divida tarefas em etapas, com pistas graduais, tempo flexível e autonomia.'}
+ ].map(Object.freeze));
+ function apoiosInclusao(){return APOIOS;}
+ function orientacaoInclusao(ids){
+  if(!Array.isArray(ids)||!ids.length||ids.some(id=>!APOIOS.some(a=>a.id===id)))return null;
+  const apoios=APOIOS.filter(a=>ids.includes(a.id));
+  const orientacao='Preserve objetivos. '+apoios.map(a=>a.orientacao).join(' ');
+  if(orientacao.length>500)return null;
+  const categorias=[...new Set(apoios.map(a=>a.opcao))];
+  return {opcao:categorias.length===1?categorias[0]:'Atividades graduadas e apoio individual',orientacao};
+ }
+ function pedidoInclusao(texto){
+  const c=chave(texto);
+  if(!c||/\b(?:nao|nunca|cancelar|excluir|apagar|remover)\b/.test(c)||pedidosCompostos(texto).length>1)return null;
+  const original=String(texto).trim().replace(/^(?:(?:oi|olá|opa|bom dia|boa tarde|boa noite)[,!: ]+)?pipa\b[,!: ]*/i,'').replace(/\s*,?\s*por favor[.!?]*$/i,'').replace(/[.!?]+$/,'').trim();
+  const nivel=/(?:n[ií]vel\s+|hip[oó]tese\s+)?(grafismo|sil[aá]bic[oa]|alfab[eé]tic[oa])/.source;
+  const obter=v=>/^grafismo$/.test(normalizar(v))?'grafismo':/^silabic[oa]$/.test(normalizar(v))?'silabico':'alfabetico';
+  let m=original.match(/^(?:(?:quero|preciso de)\s+)?(?:criar|crie|fazer|faça|montar|monte|preparar|prepare)\s+(?:um[a]?\s+)?(plano(?:\s+de\s+aula)?|prova|atividade|avalia[cç][aã]o)\s+adaptad[oa](?:\s+(.*))?$/i);
+  if(m){
+   let resto=(m[2]||'').trim(),apoio='';
+   const a=resto.match(new RegExp('^(?:para\\s+(?:o\\s+)?)?'+nivel+'(?=\\s|$)','i'))||resto.match(new RegExp('\\s+para\\s+(?:o\\s+)?'+nivel+'$','i'));
+   if(a){apoio=obter(a[1]);resto=(resto.slice(0,a.index)+' '+resto.slice(a.index+a[0].length)).trim();}
+   if(resto&&!/^(?:sobre|de)\s+/i.test(resto))return null;
+   return {tipo:'novo',modo:/^plano/i.test(m[1])?'plano':'avaliacao',tema:resto.replace(/^(?:sobre|de)\s+/i,'').trim(),apoio};
+  }
+  m=original.match(/^(?:quero\s+)?(?:adaptar|adapte|simplificar|simplifique)\s+(?:(?:o|a|um|uma|meu|minha)\s+)?(?:material|plano|prova|atividade|avalia[cç][aã]o)\s+(.+)$/i);
+  if(m){
+   const a=m[1].match(new RegExp('(?:^|\\s+)para\\s+(?:o\\s+)?'+nivel+'$','i'));
+   if(a)return {tipo:'existente',busca:m[1].slice(0,a.index).replace(/^(?:de|sobre)\s+/i,'').trim(),apoio:obter(a[1])};
+  }
+  return null;
+ }
+ const api=Object.freeze({chave,interpretar,agendamento,pedidosCompostos,referenciaTurma,personalizar,sugestoes,apoiosInclusao,orientacaoInclusao,pedidoInclusao});
  if(typeof module==='object'&&module.exports)module.exports=api;
  else root.PipaDialogo=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

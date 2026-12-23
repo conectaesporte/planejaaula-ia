@@ -1,5 +1,12 @@
 # Histórico da Beta
 
+## 4.8.6 — Inclusão pedagógica na Pipa
+
+- Reconhece pedidos explícitos de adaptação por grafismo, hipótese silábica e leitura/escrita alfabética.
+- Central de inclusão permite combinar apoios, escolher dificuldade e finalidade de recomposição; prepara um rascunho revisável sem chamar IA.
+- Adaptação de materiais existentes preserva o original, mantém o formato e dificuldade e respeita os apoios.
+- Sem alteração de faturamento, API, cotas ou registros reais.
+
 ## 4.8.5 — Preferências pedagógicas por turma
 
 - Memória permite configurar duração, metodologia e formato de avaliação por turma, com padrão geral para campos vazios e revisão do professor.
