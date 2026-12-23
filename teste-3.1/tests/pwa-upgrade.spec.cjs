@@ -1831,3 +1831,38 @@ test('Backup mobile tem entrada única, seleção antes da senha e validação d
   const bounds=await d.boundingBox();assert(bounds.width<=360);
  }finally{await ctx.close();await new Promise(resolve=>server.close(resolve));}
 });
+
+
+test('Preferências manuais por turma funcionam no celular e não migram entre contas',async({browser})=>{
+ const {server,base}=await serveBeta();
+ const context=await browser.newContext({viewport:{width:360,height:780},serviceWorkers:'block'});
+ try{
+  const page=await context.newPage();await page.goto(base,{waitUntil:'domcontentloaded'});
+  await page.evaluate(()=>{turmas=[
+   {id:'qa-pref-g',serie:'2º ano - Ensino Médio',letra:'G',disciplina:'Educação Física',turno:'Manhã'},
+   {id:'qa-pref-h',serie:'2º ano - Ensino Médio',letra:'H',disciplina:'Educação Física',turno:'Manhã'}
+  ];turmasErro=false;abrirAssistenteProfessor();});
+  const pipa=page.locator('#assistenteProfessor'),painel=page.locator('#pipaMemoriaDialogo'),scope=painel.locator('#pipaPreferenciaEscopo'),tempo=painel.getByRole('spinbutton'),salvar=painel.getByRole('button',{name:'Salvar preferências'});
+  await pipa.getByRole('button',{name:'Memória e preferências'}).click();
+  await tempo.fill('50');await salvar.click();
+  await scope.selectOption('qa-pref-g');await expect(tempo).toHaveValue('');
+  await tempo.fill('70');await painel.getByLabel('Formato habitual de avaliação').selectOption('Simulado');await salvar.click();
+  await expect(painel).toContainText('Preferências atualizadas');
+  await scope.selectOption('qa-pref-h');await expect(tempo).toHaveValue('');
+  await scope.selectOption('');await expect(tempo).toHaveValue('50');
+  await scope.selectOption('qa-pref-g');await expect(tempo).toHaveValue('70');
+  await painel.getByRole('button',{name:'Fechar',exact:true}).click();
+  const enviar=async(texto)=>{await pipa.locator('#assistenteMensagem').fill(texto);await pipa.getByRole('button',{name:'Enviar mensagem',exact:true}).click();};
+  await enviar('Crie um plano de aula sobre Futsal para o 2º G');
+  const ultima=()=>pipa.locator('#assistenteConversa li.pa-chat-assistant').last();
+  await expect(ultima()).toContainText('para esta turma é 70 minutos');
+  await enviar('Cancelar');await enviar('Crie um plano de aula sobre Vôlei para o 2º H');
+  await expect(ultima()).toContainText('geral é 50 minutos');
+  await enviar('Cancelar');
+  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('pa-local-account-change',{detail:{uid:'qa-pref-outro'}})));
+  await pipa.getByRole('button',{name:'Memória e preferências'}).click();
+  await expect(tempo).toHaveValue('');
+  await expect(painel.locator('#pipaMemoriaAtiva')).not.toBeChecked();
+  await expect(painel).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});

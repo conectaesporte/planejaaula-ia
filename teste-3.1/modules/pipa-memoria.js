@@ -116,6 +116,52 @@
   }
   return saida.slice(-10).reverse();
  }
- const api=Object.freeze({ler,ativar,limpar,gravar,sugerir,atalho,acao,preferencia,descrever});
+
+ // Preferências manuais por turma: apenas campos enumerados e identidade da turma.
+ const CAMPOS=['duracao','metodologia','formato'];
+ function validarPreferencias(p){
+  const n=Number(p?.duracao);
+  return {duracao:inteiro(n,10,300)?n:null,
+   metodologia:['Expositiva dialogada','Aprendizagem colaborativa','Aprendizagem baseada em problemas','Prática orientada'].includes(p?.metodologia)?p.metodologia:'',
+   formato:['Prova','Atividade de revisão','Simulado'].includes(p?.formato)?p.formato:''};
+ }
+ function identidadeTurma(t){
+  if(!t||!texto(t.id,160)||!texto(t.disciplina,100)||!texto(t.serie,100))return null;
+  return {id:t.id,disciplina:t.disciplina,serie:t.serie};
+ }
+ function chaveTurmas(conta){return chave(conta)+':preferencias-turmas-v1';}
+ function lerTurmas(storage,conta){
+  const raw=storage.getItem(chaveTurmas(conta));if(raw===null)return [];
+  const a=JSON.parse(raw);if(!Array.isArray(a)||a.length>120)throw Error('Preferências de turmas indisponíveis.');
+  return a.map(x=>{const t=identidadeTurma(x);if(!t)throw Error('Preferência inválida.');return {...t,preferencias:validarPreferencias(x.preferencias)};});
+ }
+ function preferenciaTurma(storage,conta,t){
+  const i=identidadeTurma(t);if(!i)return validarPreferencias(null);
+  try{return lerTurmas(storage,conta).find(x=>x.id===i.id&&x.serie===i.serie&&x.disciplina===i.disciplina)?.preferencias||validarPreferencias(null);}
+  catch{return {...validarPreferencias(null),indisponivel:true};}
+ }
+ function salvarPreferenciaTurma(storage,conta,t,p){
+  const i=identidadeTurma(t);if(!i)throw Error('Turma inválida.');
+  const v=validarPreferencias(p),lista=lerTurmas(storage,conta).filter(x=>x.id!==i.id);
+  if(CAMPOS.some(k=>v[k]))lista.push({...i,preferencias:v});
+  if(lista.length>120)throw Error('Limite de preferências por turma.');
+  storage.setItem(chaveTurmas(conta),JSON.stringify(lista));return v;
+ }
+ function combinarPreferencias(geral,turma){
+  const g=validarPreferencias(geral),t=validarPreferencias(turma),valores={},origens={};
+  for(const k of CAMPOS){valores[k]=t[k]||g[k];origens[k]=t[k]?'turma':g[k]?'geral':'';}
+  return {...valores,origens};
+ }
+ // Recomendação textual: nunca sugere material de outra turma, mesmo da mesma série.
+ function recomendarMaterial(a,t,registros=[]){
+  if(!a||!t||a.turma!==t.id)return null;
+  const palavras=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/\W+/).filter(x=>x.length>=4);
+  const termos=[...new Set(palavras(a.assunto))];if(!termos.length)return null;
+  const candidatos=registros.filter(m=>m?.dados?.modo==='plano'&&m.dados.disciplina===t.disciplina&&m.dados.serie===t.serie&&(!m.dados.turmaVinculo||m.dados.turmaVinculo===t.id))
+   .map(m=>({m,p:termos.filter(w=>palavras(m.dados.conteudo).includes(w)).length,vinculo:m.dados.turmaVinculo===t.id})).filter(x=>x.p>0)
+   .sort((a,b)=>b.p-a.p||Number(b.vinculo)-Number(a.vinculo));
+  return candidatos[0]?.m||null;
+ }
+ const api=Object.freeze({ler,ativar,limpar,gravar,sugerir,atalho,acao,preferencia,descrever,validarPreferencias,preferenciaTurma,salvarPreferenciaTurma,combinarPreferencias,recomendarMaterial});
  if(typeof module==='object'&&module.exports)module.exports=api;else root.PipaMemoria=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
