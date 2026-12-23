@@ -2254,7 +2254,7 @@ function prepararRecomposicaoPipa(conta,id,modo){
  const registros=lerIndicadoresPipa(conta),r=registros?.find(x=>x.id===id),t=r&&turmas.find(x=>x.id===r.turma),a=r&&PipaDialogo.analisarIndicador(registros,id);
  if(!t||!a){mensagemAssistente('O registro ou a turma não está mais disponível.');return;}
  if(!iniciarRascunho(modo))return;
- selecionarTurma(t.id);document.getElementById('conteudo').value=r.tema;
+ atualizarVinculos();selecionarTurma(t.id);document.getElementById('conteudo').value=r.tema;
  document.getElementById('iaObjetivo').value=a.finalidade;document.getElementById('iaAvaliacao').value='Formativa';
  document.getElementById('iaContexto').value=a.orientacao;
  if(modo==='avaliacao'){document.getElementById('formato').value='Atividade de revisão';document.getElementById('dificuldade').value='Mista';}
