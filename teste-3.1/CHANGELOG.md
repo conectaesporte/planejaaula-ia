@@ -1,5 +1,11 @@
 # Histórico da Beta
 
+## 4.8.9 — Versão visível e atualização segura
+
+- Exibe a versão carregada ao lado da marca, inclusive em telas estreitas e no aplicativo instalado.
+- Tocar na versão permite consultar atualizações, reabrir aviso adiado e distinguir a versão em uso da publicada quando necessário.
+- Mantém confirmação explícita antes de recarregar, sem limpar dados ou forçar saída da conta.
+
 ## 4.8.8 — Pipa proativa
 
 - Sugestões locais na página inicial e na conversa: aulas próximas sem vínculo, materiais correspondentes, vínculos indisponíveis e indicadores coletivos recentes.

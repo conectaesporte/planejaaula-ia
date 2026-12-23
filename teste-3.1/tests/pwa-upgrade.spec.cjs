@@ -921,6 +921,13 @@ test('The redesigned dashboard keeps its actions usable on desktop and narrow mo
     expect(startupErrors).not.toContain('renderPainelInteligenteRP is not defined');
     const left=await hero.boundingBox(),right=await progress.boundingBox();
     expect(right.y).toBeGreaterThanOrEqual(left.y+left.height);
+    const label=page.locator('.version');
+    await expect(label).toBeVisible();
+    for(const width of [1024,800,390,360,320]){
+      await page.setViewportSize({width,height:780});
+      await expect(label).toBeInViewport();
+      const b=await label.boundingBox();expect(b.x+b.width).toBeLessThanOrEqual(width);
+    }
     await page.setViewportSize({width:360,height:780});
     const account = page.locator('header #paHomeAccount');
     const assistant = dashboard.getByRole('button', { name: 'Converse com a Pipa', exact: true });
@@ -1414,6 +1421,11 @@ test('RedeProf keeps the current page until the user presses Update', async ({ b
     const a=await aviso.boundingBox(),h=await header.boundingBox();
     expect(a.y+a.height).toBeLessThanOrEqual(h.y);
     await expect(page.locator('.version')).toContainText(oldLabel);
+    await aviso.getByRole('button',{name:'Mais tarde'}).click();
+    await expect(aviso).toHaveCount(0);
+    await page.locator('#paVersionCheck').click();
+    await expect(update).toBeVisible();
+    await expect(page.locator('#assistenteMensagem')).toHaveValue('Mensagem de teste ainda não enviada');
     const second=await context.newPage();await second.goto(base);
     await expect(second.locator('.version')).toContainText(oldLabel);
     await second.close();
@@ -1961,4 +1973,24 @@ test('Pipa proativa mostra materiais e recuperação, exige ação e invalida su
   await page.evaluate(()=>window.dispatchEvent(new CustomEvent('pa-local-account-change',{detail:{uid:'qa-pro-outra-conta'}})));
   await expect(painel).toBeHidden();await expect(painel.getByRole('button')).toHaveCount(0);
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
+
+test('Visible version checks the installed release without deleting local data, including offline',async({browser})=>{
+  const {server,base}=await serveBeta();
+  const context=await browser.newContext({viewport:{width:360,height:780}});
+  try{
+    const page=await context.newPage();
+    await page.goto(base);
+    await page.waitForFunction(()=>navigator.serviceWorker.controller);
+    const version=JSON.parse(fs.readFileSync(path.join(folder,'release.json'),'utf8')).version;
+    await expect(page.locator('.version')).toHaveText('BETA '+version);
+    await page.evaluate(()=>localStorage.setItem('qa-version-check','preservado'));
+    await page.locator('#paVersionCheck').click();
+    await expect(page.locator('#paUpdateNotice')).toContainText('Você está usando a versão mais recente: BETA '+version);
+    await page.locator('#paUpdateNotice').getByRole('button',{name:'Fechar'}).click();
+    await context.setOffline(true);
+    await page.locator('#paVersionCheck').click();
+    await expect(page.locator('#paUpdateNotice')).toContainText('Sem internet');
+    expect(await page.evaluate(()=>localStorage.getItem('qa-version-check'))).toBe('preservado');
+  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
