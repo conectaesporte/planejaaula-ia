@@ -1,5 +1,11 @@
 # Histórico da Beta
 
+## 4.9.0 — Programa de professores Beta
+
+- Página de boas-vindas acessível pelo menu e pelo link de convite, com atalhos de gestão, Pipa e solicitação existente de acesso à IA.
+- Relato de experiência com categoria, nota opcional e prévia; cópia ou compartilhamento explícito pelo dispositivo. Não transmite nem armazena automaticamente o conteúdo e não inclui conta ou registros pedagógicos.
+- Sem mudança em permissões, faturamento, cotas ou API. Coleta centralizada e confirmação de convite ficam para etapa posterior.
+
 ## 4.8.9 — Versão visível e atualização segura
 
 - Exibe a versão carregada ao lado da marca, inclusive em telas estreitas e no aplicativo instalado.
