@@ -145,7 +145,7 @@
       ['Destaques', ['criar', 'google']],
       ['Materiais', ['plano', 'avaliacao', 'banco', 'livro']],
       ['Organização', ['inicio', 'calendario', 'turmas', 'descobrir']],
-      ['Configurações e ajuda', ['perfil', 'backup', 'preferencias', 'atelie', 'ajuda']]
+      ['Configurações e ajuda', ['perfil', 'backup', 'preferencias', 'atelie', 'programaBeta', 'ajuda']]
     ]);
     const sources = new Map([...sidebar.querySelectorAll('button')].map(source => {
       const key = source.dataset.nav || (source.id === 'paGoogleSession' ? 'google' : source.classList.contains('primary') ? 'criar' : 'ajuda');

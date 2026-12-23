@@ -1994,3 +1994,37 @@ test('Visible version checks the installed release without deleting local data, 
     expect(await page.evaluate(()=>localStorage.getItem('qa-version-check'))).toBe('preservado');
   }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
+
+test('Programa Beta welcomes invited teachers and prepares feedback without sending data',async({browser})=>{
+ const {server,base}=await serveBeta();
+ const context=await browser.newContext({viewport:{width:360,height:780},serviceWorkers:'block'});
+ try{
+  const page=await context.newPage();
+  await page.goto(base+'?programa=beta');
+  const programa=page.locator('#rpProgramaBeta');
+  await expect(programa).toBeVisible();
+  await expect(programa.getByRole('heading',{name:'Programa de professores Beta'})).toBeVisible();
+  await expect(programa.getByText('Nada será enviado automaticamente.',{exact:false})).toBeVisible();
+  await programa.getByRole('button',{name:'Conversar com a Pipa'}).click();
+  await expect(page.locator('#assistenteProfessor')).toBeVisible();
+  await page.locator('#paMobileNav [data-mobile-menu]').click();
+  await page.locator('#paMobileMenu').getByRole('button',{name:'Programa de professores Beta'}).click();
+  await expect(programa).toBeVisible();
+  let apiPosts=0;await page.route('**/generate',route=>{apiPosts++;return route.abort()});
+  await programa.locator('#rpBetaTipo').selectOption('Sugestão de melhoria');
+  await programa.locator('#rpBetaNota').selectOption('4');
+  await programa.locator('#rpBetaMensagem').fill('Um relato fictício para testar o programa.');
+  await context.setOffline(true);
+  await programa.getByRole('button',{name:'Preparar relato'}).click();
+  const release=JSON.parse(fs.readFileSync(path.join(folder,'release.json'),'utf8')).version;
+  const report=await programa.locator('#rpBetaRelato').inputValue();expect(report).toContain('BETA '+release);expect(report).toContain('Experiência: 4/5');expect(report).toContain('relato fictício');
+  await expect(programa.locator('#rpBetaStatus')).toContainText('Nada foi enviado');
+  await programa.getByRole('button',{name:'Abrir acesso à IA'}).click();
+  await expect(programa.locator('#rpBetaAcessoStatus')).toContainText('Conecte-se');
+  await programa.getByRole('button',{name:'Limpar relato'}).click();
+  await expect(programa.locator('#rpBetaPrevia')).toBeHidden();
+  await expect(programa.locator('#rpBetaMensagem')).toHaveValue('');
+  expect(apiPosts).toBe(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
