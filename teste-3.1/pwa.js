@@ -27,11 +27,24 @@
  // cache after activation. Repeat a bounded cleanup during the transition.
  // Only this app's legacy static cache names are ever eligible.
  let cleanupTimers=[];
- const cleanup=()=>navigator.serviceWorker.controller?.postMessage({type:'PA_PRUNE_LEGACY'});
+ const cleanup=()=>{
+  const worker=navigator.serviceWorker.controller;if(!worker)return;
+  // Só limpe diretamente após confirmação do worker ativo: uma página antiga
+  // ainda pode estar usando o cache legado durante a atualização.
+  const canal=new MessageChannel();
+  const timer=setTimeout(()=>canal.port1.close(),2000);
+  canal.port1.onmessage=async e=>{
+   clearTimeout(timer);canal.port1.close();
+   const versao=document.querySelector('.version')?.textContent.trim().match(/^BETA (\d+\.\d+\.\d+)$/)?.[1];
+   if(!versao||worker!==navigator.serviceWorker.controller||e.data?.cache!=='planejaaula-beta31-offline-build-'+versao)return;
+   try{for(const key of await caches.keys())if(/^planejaaula-beta31-offline-v\d+$/.test(key))await caches.delete(key);}catch{}
+  };
+  worker.postMessage({type:'PA_PRUNE_LEGACY'},[canal.port2]);
+ };
  const schedule=()=>{
   cleanupTimers.forEach(clearTimeout);
   cleanup();
-  cleanupTimers=[250,1000,2500,4000,8000].map(delay=>setTimeout(cleanup,delay));
+  cleanupTimers=[250,500,1000,1500,2000,3000,4000,5000,6500,8000].map(delay=>setTimeout(cleanup,delay));
  };
  navigator.serviceWorker.addEventListener('controllerchange',schedule);
  window.addEventListener('pageshow',schedule);

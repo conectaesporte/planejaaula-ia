@@ -178,3 +178,23 @@ test('apoios inclusivos combináveis, sem diagnósticos ou truncamento',()=>{
  assert.match(todos.orientacao,/sem alegar gerá-las/);
  assert.deepEqual(pipa.orientacaoInclusao(['grafismo','grafismo']),pipa.orientacaoInclusao(['grafismo']));
 });
+
+test('análise coletiva compara somente registros anteriores de mesma turma, tema e critério',()=>{
+ const r=(id,turma,tema,criterio,total,atingiram,data='2026-12-21')=>({id,turma,turmaNome:turma,tema,criterio,total,atingiram,data});
+ const registros=[r('1','g','Vôlei','Explica regras',30,15),r('2','h','Vôlei','Explica regras',30,29),r('3','g','Vôlei','Identifica posições',30,25),r('4','g','Vôlei','Explica regras',20,14,'2026-12-22')];
+ const a=pipa.analisarIndicador(registros,'4');
+ assert.equal(a.pendentes,6);assert.equal(a.percentual,70);assert.equal(a.comparacao.diferenca,20);
+ assert.equal(a.comparacao.total,30);assert.equal(a.finalidade,'Recomposição de aprendizagens');
+ assert.match(a.orientacao,/sondagem/);assert.match(a.orientacao,/mesmo critério/);
+ assert.equal(pipa.analisarIndicador(registros,'3').comparacao,null);
+ assert.equal(pipa.analisarIndicador(registros,'2').comparacao,null);
+ assert.equal(pipa.analisarIndicador([r('5','g','Vôlei','Regra',3,3)],'5').finalidade,'Consolidação e aplicação');
+});
+test('indicadores rejeitam dados inválidos e identificadores duplicados antes da análise',()=>{
+ const r={id:'id',turma:'g',turmaNome:'2º G',tema:'Vôlei',criterio:'Explica regras',total:20,atingiram:10,data:'2026-12-21'};
+ assert.equal(pipa.validarIndicadores([]),true);
+ for(const bad of [null,{},[null],[{...r,total:0}],[{...r,atingiram:21}],[r,r],[{...r,data:'x'}],[{...r,criterio:''}]]){
+  assert.equal(pipa.validarIndicadores(bad),false);assert.equal(pipa.analisarIndicador(bad,'id'),null);
+ }
+ assert.equal(pipa.analisarIndicador([r],'inexistente'),null);
+});

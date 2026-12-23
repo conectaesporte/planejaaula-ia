@@ -176,7 +176,28 @@
   }
   return null;
  }
- const api=Object.freeze({chave,interpretar,agendamento,pedidosCompostos,referenciaTurma,personalizar,sugestoes,apoiosInclusao,orientacaoInclusao,pedidoInclusao});
+
+ // Indicadores coletivos: não inferir causas, estudantes, habilidades ou diagnósticos.
+ function validarIndicadores(registros){
+  if(!Array.isArray(registros))return false;
+  const ids=new Set();
+  return registros.every(r=>{
+   if(!r||typeof r!=='object'||!['id','turma','turmaNome','tema','criterio','data'].every(k=>typeof r[k]==='string'&&r[k].trim())||ids.has(r.id))return false;
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(r.data)||r.tema.length>150||r.criterio.length>200||!Number.isInteger(r.total)||!Number.isInteger(r.atingiram)||r.total<1||r.total>1000||r.atingiram<0||r.atingiram>r.total)return false;
+   ids.add(r.id);return true;
+  });
+ }
+ function analisarIndicador(registros,id){
+  if(!validarIndicadores(registros))return null;
+  const i=registros.findIndex(r=>r.id===id);if(i<0)return null;
+  const r=registros[i],percentual=100*r.atingiram/r.total,pendentes=r.total-r.atingiram;
+  // Só compara registros anteriores da mesma turma, conteúdo e critério escritos.
+  const anterior=registros.slice(0,i).reverse().find(a=>a.turma===r.turma&&normalizar(a.tema)===normalizar(r.tema)&&normalizar(a.criterio)===normalizar(r.criterio)&&a.data<=r.data);
+  const comparacao=anterior?{data:anterior.data,total:anterior.total,atingiram:anterior.atingiram,diferenca:Math.round((percentual-100*anterior.atingiram/anterior.total)*10)/10}:null;
+  return {percentual,pendentes,comparacao,finalidade:pendentes?'Recomposição de aprendizagens':'Consolidação e aplicação',
+   orientacao:pendentes?'Inicie com sondagem breve para identificar dificuldades reais. Retome o conteúdo com exemplos e tarefas graduadas, ofereça apoios variados, observe a aprendizagem e finalize com nova avaliação formativa usando o mesmo critério. Não presuma causas ou déficits individuais.':'Proponha aprofundamento, aplicação do conteúdo em novos contextos e avaliação formativa para verificar a manutenção da aprendizagem.'};
+ }
+ const api=Object.freeze({chave,interpretar,agendamento,pedidosCompostos,referenciaTurma,personalizar,sugestoes,apoiosInclusao,orientacaoInclusao,pedidoInclusao,validarIndicadores,analisarIndicador});
  if(typeof module==='object'&&module.exports)module.exports=api;
  else root.PipaDialogo=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
