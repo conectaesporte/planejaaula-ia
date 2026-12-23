@@ -1,5 +1,12 @@
 # Histórico da Beta
 
+## 4.8.8 — Pipa proativa
+
+- Sugestões locais na página inicial e na conversa: aulas próximas sem vínculo, materiais correspondentes, vínculos indisponíveis e indicadores coletivos recentes.
+- Prioriza aulas do dia; considera os próximos sete dias e avaliações dos últimos 30 dias, apenas no mesmo contexto.
+- Revalida os registros e a conta antes de qualquer ação. Não cria, vincula ou gera materiais automaticamente.
+- Sem alteração de API, cotas, faturamento ou registros reais.
+
 ## 4.8.7 — Recomposição de aprendizagens
 
 - Consulta e análise de indicadores coletivos por turma, tema e critério; comparação descritiva de registros anteriores, sem inferência individual.

@@ -197,7 +197,44 @@
   return {percentual,pendentes,comparacao,finalidade:pendentes?'Recomposição de aprendizagens':'Consolidação e aplicação',
    orientacao:pendentes?'Inicie com sondagem breve para identificar dificuldades reais. Retome o conteúdo com exemplos e tarefas graduadas, ofereça apoios variados, observe a aprendizagem e finalize com nova avaliação formativa usando o mesmo critério. Não presuma causas ou déficits individuais.':'Proponha aprofundamento, aplicação do conteúdo em novos contextos e avaliação formativa para verificar a manutenção da aprendizagem.'};
  }
- const api=Object.freeze({chave,interpretar,agendamento,pedidosCompostos,referenciaTurma,personalizar,sugestoes,apoiosInclusao,orientacaoInclusao,pedidoInclusao,validarIndicadores,analisarIndicador});
+
+ // Sugestões locais: apenas registros existentes, janelas explícitas e ações revisáveis.
+ function planoCorrespondente(a,t,materiais){
+  if(!a||!t||!t.disciplina||!t.serie||!normalizar(a.assunto))return null;
+  return materiais.filter(m=>m&&typeof m.id==='string'&&m.id&&m.dados?.modo==='plano'&&normalizar(m.dados.disciplina)===normalizar(t.disciplina)&&m.dados.serie===t.serie&&normalizar(m.dados.conteudo)===normalizar(a.assunto)&&(!m.dados.turmaVinculo||m.dados.turmaVinculo===t.id))
+   .sort((x,y)=>Number(y.dados.turmaVinculo===t.id)-Number(x.dados.turmaVinculo===t.id)||String(y.atualizado||'').localeCompare(String(x.atualizado||''))||x.id.localeCompare(y.id))[0]||null;
+ }
+ function proximasAcoes({turmas=[],aulas=[],materiais=[],indicadores=null,hoje='',limite='',desde='',agendaDisponivel=true,bibliotecaDisponivel=true,turmasDisponiveis=true}={}){
+  if(!turmasDisponiveis||!Array.isArray(turmas)||!hoje||!limite||!desde)return [];
+  const classes=new Map(turmas.filter(t=>t&&typeof t.id==='string'&&t.id&&t.serie&&t.disciplina).map(t=>[t.id,t]));
+  const agenda=[];
+  if(agendaDisponivel&&bibliotecaDisponivel&&Array.isArray(aulas)&&Array.isArray(materiais)){
+   const ids=new Set(materiais.filter(m=>m&&typeof m.id==='string').map(m=>m.id));
+   for(const a of aulas){
+    if(!a||typeof a.id!=='string'||!a.id||a.estado!=='Planejada'||typeof a.data!=='string'||a.data<hoje||a.data>limite||!classes.has(a.turma)||typeof a.assunto!=='string'||!a.assunto.trim()||ids.has(a.material))continue;
+    const m=a.material?null:planoCorrespondente(a,classes.get(a.turma),materiais);
+    agenda.push({tipo:a.material?'vinculo':m?'reutilizar':'preparar',id:a.id,turma:a.turma,tema:a.assunto,data:a.data,hora:String(a.hora||''),material:m?.id||'',materialAnterior:a.material||''});
+   }
+   agenda.sort((x,y)=>x.data.localeCompare(y.data)||x.hora.localeCompare(y.hora)||x.id.localeCompare(y.id));
+  }
+  const recuperacao=[];
+  if(validarIndicadores(indicadores)){
+   const ultimos=new Map();
+   for(const r of indicadores){
+    if(!classes.has(r.turma)||r.data>hoje)continue;
+    const k=JSON.stringify([r.turma,normalizar(r.tema),normalizar(r.criterio)]),anterior=ultimos.get(k);
+    if(!anterior||r.data>=anterior.data)ultimos.set(k,r);
+   }
+   const turmasVistas=new Set();
+   for(const r of [...ultimos.values()].sort((x,y)=>y.data.localeCompare(x.data))){
+    if(r.data<desde||r.atingiram>=r.total||turmasVistas.has(r.turma))continue;
+    turmasVistas.add(r.turma);recuperacao.push({tipo:'recuperacao',id:r.id,turma:r.turma,tema:r.tema,data:r.data});
+   }
+  }
+  // Até três aulas e uma recuperação; sem esconder a recuperação quando há muita agenda.
+  return [...agenda.filter(x=>x.data===hoje).slice(0,3),...recuperacao.slice(0,1),...agenda.filter(x=>x.data!==hoje).slice(0,Math.max(0,3-agenda.filter(x=>x.data===hoje).length)),...(!agenda.length?recuperacao.slice(1,4):[])].slice(0,4);
+ }
+ const api=Object.freeze({chave,interpretar,agendamento,pedidosCompostos,referenciaTurma,personalizar,sugestoes,apoiosInclusao,orientacaoInclusao,pedidoInclusao,validarIndicadores,analisarIndicador,proximasAcoes});
  if(typeof module==='object'&&module.exports)module.exports=api;
  else root.PipaDialogo=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
