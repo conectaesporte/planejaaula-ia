@@ -198,3 +198,27 @@ test('indicadores rejeitam dados inválidos e identificadores duplicados antes d
  }
  assert.equal(pipa.analisarIndicador([r],'inexistente'),null);
 });
+
+test('sugestões proativas relacionam agenda e biblioteca sem cruzar turmas ou substituir vínculo',()=>{
+ const g={id:'g',serie:'2º ano',disciplina:'Educação Física'},h={...g,id:'h'};
+ const aula=(id,turma,assunto,data='2026-12-23',estado='Planejada',material='')=>({id,turma,assunto,data,estado,material});
+ const m=(id,turmaVinculo)=>({id,dados:{modo:'plano',conteudo:'Vôlei',serie:g.serie,disciplina:g.disciplina,turmaVinculo}});
+ const base={turmas:[g,h],hoje:'2026-12-23',limite:'2026-12-29',desde:'2026-11-23',
+  aulas:[aula('x','g','Vôlei'),aula('y','h','Atletismo','2026-12-24'),aula('z','g','Vôlei','2026-12-25','Planejada','ausente'),aula('v','g','Vôlei','2026-12-22'),aula('c','g','Vôlei','2026-12-23','Cancelada'),aula('l','g','Vôlei','2026-12-26','Planejada','livre')],
+  materiais:[m('outra','h'),m('livre',''),m('propria','g')]};
+ const a=pipa.proximasAcoes(base);
+ assert.deepEqual(a.map(x=>[x.id,x.tipo,x.material]),[['x','reutilizar','propria'],['y','preparar',''],['z','vinculo','']]);
+ assert.equal(pipa.proximasAcoes({...base,materiais:[m('outra','h')],aulas:[base.aulas[0]]})[0].tipo,'preparar');
+ assert.deepEqual(pipa.proximasAcoes({...base,bibliotecaDisponivel:false}),[]);
+ assert.deepEqual(pipa.proximasAcoes({...base,turmasDisponiveis:false}),[]);
+});
+test('recuperação usa último indicador por contexto, ignora superados, antigos e turmas excluídas',()=>{
+ const turma=id=>({id,serie:'2º ano',disciplina:'Educação Física'});
+ const r=(id,turma,tema,criterio,atingiram,data='2026-12-22')=>({id,turma,turmaNome:turma,tema,criterio,total:20,atingiram,data});
+ const indicadores=[r('antigo','g','Vôlei','Regras',10,'2026-11-10'),r('antes','g','Vôlei','Regras',10,'2026-12-20'),r('depois','g','Vôlei','Regras',20),
+ r('recuperar','g','Atletismo','Provas',15),r('velho','h','Dança','Ritmo',2,'2026-11-01'),r('excluida','x','Vôlei','Regras',0),r('futuro','g','Atletismo','Provas',20,'2027-01-01')];
+ const base={turmas:[turma('g'),turma('h')],indicadores,hoje:'2026-12-23',limite:'2026-12-29',desde:'2026-11-23'};
+ assert.deepEqual(pipa.proximasAcoes(base).map(x=>x.id),['recuperar']);
+ assert.deepEqual(pipa.proximasAcoes({...base,agendaDisponivel:false,bibliotecaDisponivel:false}).map(x=>x.id),['recuperar']);
+ assert.deepEqual(pipa.proximasAcoes({...base,indicadores:[...indicadores,indicadores[0]]}),[]);
+});

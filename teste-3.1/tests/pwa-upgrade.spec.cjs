@@ -1926,3 +1926,39 @@ test('aprendizagem coletiva filtra turma, compara critério e prepara recuperaç
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
+
+test('Pipa proativa mostra materiais e recuperação, exige ação e invalida sugestões antigas',async({browser})=>{
+ const {server,base}=await serveBeta();
+ const context=await browser.newContext({viewport:{width:360,height:780},serviceWorkers:'block'});
+ try{
+  const page=await context.newPage();await page.goto(base,{waitUntil:'domcontentloaded'});
+  await page.evaluate(()=>{
+   const hoje=dataLocal(new Date()),g={id:'qa-pro-g',serie:'2º ano - Ensino Médio',letra:'G',disciplina:'Educação Física',turno:'Manhã'};
+   turmas=[g];turmasErro=false;agendaErro=false;erroBiblioteca=false;
+   agenda=[{id:'qa-aula',turma:g.id,assunto:'Vôlei',data:hoje,hora:'08:00',estado:'Planejada',material:''}];
+   biblioteca=[{id:'qa-plano',html:'<p>Plano fictício</p>',dados:{modo:'plano',conteudo:'Vôlei',serie:g.serie,disciplina:g.disciplina,turmaVinculo:g.id}}];
+   localStorage.setItem(baseRascunho+':aprendizagem-v1',JSON.stringify([{id:'qa-ind',turma:g.id,turmaNome:'2º G',tema:'Atletismo',criterio:'Identifica provas',total:20,atingiram:12,data:hoje}]));
+   renderPainelInteligenteRP();
+  });
+  const painel=page.locator('#rpPipaProativa');
+  await expect(painel.getByRole('button',{name:/Reaproveitar plano: Vôlei/})).toBeVisible();
+  await expect(painel.getByRole('button',{name:/Revisar aprendizagem: Atletismo/})).toBeVisible();
+  expect(await page.evaluate(()=>agenda[0].material)).toBe('');
+  await painel.getByRole('button',{name:/Reaproveitar plano: Vôlei/}).click();
+  const pipa=page.locator('#assistenteProfessor'),msg=()=>pipa.locator('#assistenteConversa li.pa-chat-assistant').last();
+  await expect(msg()).toContainText('Nada será vinculado sem sua confirmação');
+  await expect(msg().getByRole('button',{name:'Vincular plano à aula'})).toBeVisible();
+  expect(await page.evaluate(()=>agenda[0].material)).toBe('');
+  await page.evaluate(()=>{agenda[0].estado='Cancelada';});
+  await msg().getByRole('button',{name:'Vincular plano à aula'}).click();
+  await expect(msg()).toContainText('A sugestão mudou');
+  expect(await page.evaluate(()=>agenda[0].material)).toBe('');
+  await pipa.locator('#assistenteMensagem').fill('Sugestões da Pipa');
+  await pipa.getByRole('button',{name:'Enviar mensagem',exact:true}).click();
+  await msg().getByRole('button',{name:'Revisar aprendizagem: Atletismo'}).click();
+  await expect(msg()).toContainText('12 de 20');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('pa-local-account-change',{detail:{uid:'qa-pro-outra-conta'}})));
+  await expect(painel).toBeHidden();await expect(painel.getByRole('button')).toHaveCount(0);
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
