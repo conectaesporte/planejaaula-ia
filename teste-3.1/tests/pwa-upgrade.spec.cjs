@@ -80,7 +80,7 @@ test('Beta update preserves the archived legacy plan and replaces only its old c
     assert.deepEqual(await newPage.evaluate(()=>JSON.parse(localStorage.getItem('planejaaula-teste212-biblioteca-v1')).find(item=>item.id==='qa-upgrade')),plan);
     // The controller transition and legacy in-flight fetches are asynchronous.
     // The new shell/assets and the client cleanup message must remove stale caches.
-    await expect.poll(()=>newPage.evaluate(()=>caches.has('planejaaula-beta31-offline-v23'))).toBe(false);
+    await expect.poll(()=>newPage.evaluate(()=>caches.has('planejaaula-beta31-offline-v23')),{timeout:12000}).toBe(false);
     const keys = await newPage.evaluate(() => caches.keys());
     assert(keys.includes('planejaaula-beta31-offline-build-' + release.version));
     assert(keys.includes('qa-unrelated-cache'));
@@ -1889,6 +1889,40 @@ test('Pipa prepara adaptação inclusiva revisável no celular sem gerar conteú
   await expect(page.locator('#iaContexto')).toHaveValue(/frases curtas.*respostas orais/);
   await expect(page.locator('#dificuldade')).toHaveValue('Fácil');
   await expect(page.locator('#iaObjetivo')).toHaveValue('Recomposição de aprendizagens');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
+
+test('aprendizagem coletiva filtra turma, compara critério e prepara recuperação sem enviar IA',async({browser})=>{
+ const {server,base}=await serveBeta();
+ const context=await browser.newContext({viewport:{width:360,height:780},serviceWorkers:'block'});
+ try{
+  const page=await context.newPage();await page.goto(base,{waitUntil:'domcontentloaded'});
+  await page.evaluate(()=>{
+   turmas=[{id:'qa-apr-g',serie:'2º ano - Ensino Médio',letra:'G',disciplina:'Educação Física',turno:'Manhã'},{id:'qa-apr-h',serie:'2º ano - Ensino Médio',letra:'H',disciplina:'Educação Física',turno:'Manhã'}];turmasErro=false;
+   const r=(id,turma,tema,criterio,total,atingiram,data)=>({id,turma,turmaNome:turma,tema,criterio,total,atingiram,data});
+   localStorage.setItem(baseRascunho+':aprendizagem-v1',JSON.stringify([r('a','qa-apr-g','Vôlei','Explica as regras',20,10,'2026-12-20'),r('b','qa-apr-g','Vôlei','Explica as regras',20,14,'2026-12-21'),r('c','qa-apr-h','Atletismo','Identifica provas',20,18,'2026-12-21')]));
+   abrirAssistenteProfessor();
+  });
+  const pipa=page.locator('#assistenteProfessor'),d=page.locator('#rpAprendizagem');
+  await pipa.locator('#assistenteMensagem').fill('Recomposição de aprendizagens');
+  await pipa.getByRole('button',{name:'Enviar mensagem',exact:true}).click();
+  await expect(d).toBeVisible();
+  await expect(d.getByLabel('Registro de aprendizagem').locator('option')).toHaveCount(2);
+  await d.locator('#rpAprTurma').selectOption('qa-apr-h');
+  await expect(d.getByLabel('Registro de aprendizagem').locator('option')).toHaveCount(1);
+  await d.locator('#rpAprTurma').selectOption('qa-apr-g');
+  await d.getByRole('button',{name:'Analisar registro'}).click();
+  const msg=pipa.locator('#assistenteConversa li.pa-chat-assistant').last();
+  await expect(msg).toContainText('14 de 20');await expect(msg).toContainText('+20 pontos percentuais');
+  await msg.getByRole('button',{name:'Preparar atividade de revisão'}).click();
+  await expect(page.locator('#planejamento')).toBeVisible();
+  await expect(page.locator('#turmaVinculo')).toHaveValue('qa-apr-g');
+  await expect(page.locator('#conteudo')).toHaveValue('Vôlei');
+  await expect(page.locator('#iaObjetivo')).toHaveValue('Recomposição de aprendizagens');
+  await expect(page.locator('#iaAvaliacao')).toHaveValue('Formativa');
+  await expect(page.locator('#iaContexto')).toHaveValue(/sondagem breve/);
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem(baseRascunho+':aprendizagem-v1')).length)).toBe(3);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });

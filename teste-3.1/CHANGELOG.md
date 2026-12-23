@@ -1,5 +1,12 @@
 # Histórico da Beta
 
+## 4.8.7 — Recomposição de aprendizagens
+
+- Consulta e análise de indicadores coletivos por turma, tema e critério; comparação descritiva de registros anteriores, sem inferência individual.
+- Pipa prepara plano de recuperação, aprofundamento ou atividade de revisão formativa, com rascunho editável e sem chamada de IA.
+- Validação dos registros e proteção de conta; dados anteriores permanecem no armazenamento local.
+- Reforço da limpeza de caches estáticos legados pela página e pelo service worker.
+
 ## 4.8.6 — Inclusão pedagógica na Pipa
 
 - Reconhece pedidos explícitos de adaptação por grafismo, hipótese silábica e leitura/escrita alfabética.
