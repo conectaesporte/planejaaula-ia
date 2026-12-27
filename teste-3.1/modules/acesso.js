@@ -25,7 +25,7 @@ function reset(){
  conceal();$('gate').hidden=true;
  session?.abort();session=new AbortController();
  rows=[];history=[''];next='';$('rows').replaceChildren();$('search').value=$('filter').value='';
- $('betaSelf').hidden=$('betaForm').hidden=true;$('betaForm').reset();$('betaState').textContent=$('betaFeedbackStatus').textContent='';
+ $('betaSelf').hidden=$('betaForm').hidden=true;$('betaForm').reset();$('betaState').textContent=$('betaFeedbackStatus').textContent=$('betaReportCount').textContent='';$('betaDelete').hidden=true;$('betaPrivacy').open=false;
  $('admin').hidden=$('self').hidden=true;$('account').textContent='';$('title').textContent='Acesso à IA';
  $('status').textContent='';$('state').textContent='';
 }
@@ -113,6 +113,10 @@ async function loadBeta(signal){
      const b=add(el,'button','Encerrar participação','warn');
      b.onclick=()=>{if(confirm('Encerrar a participação deste professor? O acesso à IA não será alterado.'))run(async s=>{await call('/admin',{action:'beta-end',uid:p.uid,version:p.version},s);await load(s)})};
    }
+   if(p.reports.length){
+     const del=add(el,'button','Apagar relatos','warn');
+     del.onclick=()=>{if(confirm('Apagar todos os relatos de '+p.email+' da base ativa? A participação e o acesso à IA serão mantidos.'))run(async s=>{await call('/admin',{action:'beta-delete-admin',uid:p.uid,version:p.version},s);await load(s);$('betaSummary').textContent+=' · Exclusão concluída.'})};
+   }
    const detail=add(el,'details','');add(detail,'summary',p.reports.length+' relato(s)');
    for(const r of p.reports){
      add(detail,'small',new Date(r.at).toLocaleString('pt-BR')+' · '+r.type+(r.rating===null?'':' · '+r.rating+'/5'));
@@ -134,6 +138,10 @@ async function load(signal,pages=history){
  $('page').textContent='Página '+pages.length;$('back').hidden=pages.length===1;$('next').hidden=!next;
  $('admin').hidden=false;await loadBeta(signal);render();
 }
+function showReportCount(count){
+ $('betaReportCount').textContent=Number.isInteger(count)?count+' relato(s) na base ativa.':'';
+ $('betaDelete').hidden=!(count>0);
+}
 async function view(signal,action='me'){
  const info=await call('/access',{action},signal);
  $('self').hidden=false;$('request').hidden=info.state!=='new';
@@ -144,8 +152,8 @@ async function view(signal,action='me'){
  try{
    const p=await call('/access',{action:'beta-me'},signal);
    $('betaState').textContent=({none:'Você ainda não está na lista de participantes. Aguarde a inclusão pela administração.',active:'Você participa até '+new Date(p.until).toLocaleDateString('pt-BR')+'.',ended:'Sua participação foi encerrada.',expired:'Seu período de participação terminou.'})[p.state];
-   $('betaForm').hidden=p.state!=='active';
- }catch(e){if(signal.aborted)throw e;$('betaState').textContent='A central do Programa Beta está indisponível no momento.';$('betaForm').hidden=true}
+   $('betaForm').hidden=p.state!=='active';showReportCount(p.reportCount);
+ }catch(e){if(signal.aborted)throw e;$('betaState').textContent='A central do Programa Beta está indisponível no momento.';$('betaForm').hidden=true;showReportCount(null)}
 
  if(info.admin){
    $('title').textContent='Painel administrativo';
@@ -166,7 +174,7 @@ $('historyButton').onclick=()=>run(async signal=>{
  if(!box.hidden){box.hidden=true;box.replaceChildren();return}
  const {events}=await call('/admin',{action:'audit'},signal);
  box.replaceChildren();add(box,'h3','Últimas 50 ações');
- const names={'beta-enroll':'Participante incluído','beta-end':'Participação encerrada',register:'Chave cadastrada',open:'Painel aberto',lock:'Painel bloqueado',approve:'Acesso aprovado',deny:'Pedido recusado',suspend:'Acesso suspenso',restore:'Acesso reativado'};
+ const names={'beta-enroll':'Participante incluído','beta-end':'Participação encerrada','beta-delete-admin':'Relatos excluídos',register:'Chave cadastrada',open:'Painel aberto',lock:'Painel bloqueado',approve:'Acesso aprovado',deny:'Pedido recusado',suspend:'Acesso suspenso',restore:'Acesso reativado'};
  for(const event of events){
    const row=add(box,'article','');add(row,'strong',names[event.action]);add(row,'span',event.target).style.overflowWrap='anywhere';add(row,'small',new Date(event.at).toLocaleString('pt-BR'));
  }
@@ -182,6 +190,17 @@ $('request').onclick=()=>run(signal=>view(signal,'request'));
 $('search').oninput=$('filter').onchange=render;
 $('refresh').onclick=()=>run(signal=>load(signal));
 $('betaRefresh').onclick=()=>run(async signal=>{await loadBeta(signal);render()});
+$('betaDelete').onclick=()=>{
+ if(!confirm('Apagar todos os seus relatos da base ativa? Essa ação não afeta seus registros pedagógicos, participação ou acesso à IA.'))return;
+ run(async signal=>{
+   $('betaFeedbackStatus').textContent='Apagando relatos…';
+   try{
+     const result=await call('/access',{action:'beta-delete',confirm:true},signal);
+     if(!result.ok)throw Error('error');
+     showReportCount(0);$('betaFeedbackStatus').textContent='Seus relatos foram apagados da base ativa.';
+   }catch(e){if(!signal.aborted)$('betaFeedbackStatus').textContent='Não foi possível confirmar a exclusão. Tente novamente.';}
+ });
+};
 $('betaForm').onsubmit=e=>{
  e.preventDefault();
  const form=$('betaForm');
@@ -192,7 +211,7 @@ $('betaForm').onsubmit=e=>{
    try{
      const result=await call('/access',data,signal);
      if(!result.ok)throw Error('error');
-     form.reset();$('betaFeedbackStatus').textContent='Relato recebido. Obrigado por ajudar a melhorar o RedeProf!';
+     form.reset();$('betaDelete').hidden=false;$('betaReportCount').textContent='Você possui relatos enviados.';$('betaFeedbackStatus').textContent='Relato recebido. Obrigado por ajudar a melhorar o RedeProf!';
    }catch(err){
      if(signal.aborted)return;
      $('betaFeedbackStatus').textContent=({DAILY_REPORT:'Você já enviou um relato neste período. Tente novamente amanhã.',INVALID_REPORT:'Revise o texto e retire informações pessoais. Use entre 10 e 1200 caracteres.',NOT_PARTICIPANT:'Sua participação não está ativa.'})[err.message]||'Não foi possível confirmar o envio. Seu texto continua aqui; tente novamente.';

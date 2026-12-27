@@ -1,10 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {pilotSelf,pilotAdmin,pilotState,reportInput,PILOT_MS} from './pilot.mjs';
+import {pilotSelf,pilotAdmin,pilotState,reportInput,PILOT_MS,RETENTION_MS,purgePilot} from './pilot.mjs';
 class Storage{
  constructor(){this.map=new Map();this.tail=Promise.resolve()}
  async get(k){return structuredClone(this.map.get(k))}
  async put(k,v){this.map.set(k,structuredClone(v))}
+ async delete(k){return this.map.delete(k)}
  async list({prefix,limit}){return new Map([...this.map].filter(([k])=>k.startsWith(prefix)).sort(([a],[b])=>a.localeCompare(b)).slice(0,limit??Infinity).map(([k,v])=>[k,structuredClone(v)]))}
  transaction(fn){const result=this.tail.then(()=>fn(this));this.tail=result.catch(()=>{});return result}
 }
@@ -71,4 +72,54 @@ test('end and expiry do not change AI permission',async()=>{
  assert.equal((await self(db,'beta-report',{report})).error,'NOT_PARTICIPANT');
  assert.equal((await db.get('u:t0')).state,'pending');
  assert.equal(pilotState({until:now},now),'expired');
+});
+
+test('self deletion is isolated, repeatable and does not reset daily limit',async()=>{
+ const db=await setup();
+ await admin(db,'beta-enroll',{uid:'t0',version:1});
+ await admin(db,'beta-enroll',{uid:'t1',version:1});
+ await self(db,'beta-report',{report});
+ await self(db,'beta-report',{uid:'t1',email:'t1@example.invalid',report});
+ assert.equal((await self(db,'beta-me')).reportCount,1);
+ assert.equal((await self(db,'beta-delete',{email:'mismatch@example.invalid'})).error,'NOT_PARTICIPANT');
+ assert.deepEqual(await self(db,'beta-delete'),{ok:true,deleted:1});
+ assert.equal((await self(db,'beta-delete')).deleted,0);
+ assert.equal((await self(db,'beta-report',{report})).error,'DAILY_REPORT');
+ assert.equal((await self(db,'beta-me')).reportCount,0);
+ assert.equal((await self(db,'beta-me',{uid:'t1',email:'t1@example.invalid'})).reportCount,1);
+ assert.equal((await db.get('u:t0')).state,'pending');
+ assert.equal((await self(db,'beta-report',{report},now+86400000)).ok,true);
+});
+test('admin deletion requires active gate and does not erase enrollment',async()=>{
+ const db=await setup();
+ await admin(db,'beta-enroll',{uid:'t0',version:1});
+ await self(db,'beta-report',{report});
+ assert.equal((await admin(db,'beta-delete-admin',{uid:'t0',version:1,sid:'wrong'})).error,'LOCKED');
+ assert.equal((await admin(db,'beta-delete-admin',{uid:'t0',version:2})).error,'CONFLICT');
+ assert.deepEqual(await admin(db,'beta-delete-admin',{uid:'t0',version:1}),{ok:true,deleted:1});
+ assert.equal((await self(db,'beta-me')).state,'active');
+ assert.equal((await self(db,'beta-me')).reportCount,0);
+});
+test('retention excludes expired feedback even before cleanup, then purges only pilot keys',async()=>{
+ const db=await setup();
+ await admin(db,'beta-enroll',{uid:'t0',version:1});
+ await self(db,'beta-report',{report});
+ await self(db,'beta-report',{report},now+86400000);
+ await db.put('unrelated',{keep:true});
+ assert.equal((await admin(db,'beta-list',{},now+RETENTION_MS)).rows[0].reports.length,1);
+ assert.equal((await self(db,'beta-me',{},now+RETENTION_MS)).reportCount,1);
+ assert.equal(await purgePilot(db,now+RETENTION_MS),now+RETENTION_MS+86400000);
+ assert.equal((await db.list({prefix:'beta:r:'})).size,1);
+ assert.equal(await purgePilot(db,now+PILOT_MS+RETENTION_MS),null);
+ assert.equal((await db.list({prefix:'beta:'})).size,0);
+ assert.equal((await db.get('u:t0')).state,'pending');
+ assert.deepEqual(await db.get('unrelated'),{keep:true});
+});
+test('after end the professor can delete their feedback before expiry',async()=>{
+ const db=await setup();
+ await admin(db,'beta-enroll',{uid:'t0',version:1});
+ await self(db,'beta-report',{report});
+ await admin(db,'beta-end',{uid:'t0',version:1},now+1000);
+ assert.equal((await self(db,'beta-delete',{},now+2000)).deleted,1);
+ assert.equal((await self(db,'beta-me',{},now+2000)).state,'ended');
 });

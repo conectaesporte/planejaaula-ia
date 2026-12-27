@@ -69,8 +69,15 @@ test('Beta update preserves the archived legacy plan and replaces only its old c
     await newPage.goto(new URL('/qa-status', base).href);
     await newPage.waitForFunction(async scope => {
       const registration = await navigator.serviceWorker.getRegistration(scope);
-      return registration?.active?.state === 'activated' && !registration.waiting &&
-        !(await caches.has('planejaaula-beta31-offline-v23'));
+      if(registration?.active?.state!=='activated'||registration.waiting)return false;
+      // The legacy version can report activated while the new registration is taking over.
+      // Require an acknowledgement from the actual versioned worker, not merely a state flag.
+      const reply=await new Promise(resolve=>{
+        const channel=new MessageChannel();const timer=setTimeout(()=>{channel.port1.close();resolve(null)},500);
+        channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data)};
+        try{registration.active.postMessage({type:'PA_PRUNE_LEGACY'},[channel.port2])}catch{clearTimeout(timer);channel.port1.close();resolve(null)}
+      });
+      return /^planejaaula-beta31-offline-build-/.test(reply?.cache||'')&&!(await caches.has('planejaaula-beta31-offline-v23'));
     }, base);
     await newPage.goto(base, { waitUntil: 'domcontentloaded' });
     await newPage.waitForFunction(() => navigator.serviceWorker.controller);
@@ -2027,4 +2034,86 @@ test('Programa Beta welcomes invited teachers and prepares feedback without send
   expect(apiPosts).toBe(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
+
+test('Beta pilot mobile: voluntary feedback, deletion, and clearing on account change', async ({ browser }) => {
+ const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?`
+ export async function prepareAuth(){
+  return {generationToken:async()=> 'qa-token',signIn:async()=>{},signOut:async()=>{},
+  subscribe(listener){listener({uid:'teacher',email:'teacher@example.invalid'});window.addEventListener('qa-beta-logout',()=>listener(null));}};
+ }`:undefined);
+ const context=await browser.newContext({viewport:{width:360,height:780},isMobile:true,hasTouch:true});
+ try{
+  const page=await context.newPage();let count=0;const calls=[];
+  await page.route('https://planejaaula-api.helisondesouza13.workers.dev/**',async route=>{
+   if(route.request().method()==='OPTIONS'){await route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'POST, OPTIONS'}});return}
+   const data=route.request().postDataJSON();calls.push(data);
+   const reply=data.action==='me'?{admin:false,state:'approved',used:2}:data.action==='beta-me'?{state:'active',until:Date.now()+86400000,reportCount:count}:data.action==='beta-report'?(count++,{ok:true}):data.action==='beta-delete'?(count=0,{ok:true,deleted:1}):{};
+   await route.fulfill({status:200,headers:{'Access-Control-Allow-Origin':'*'},json:reply});
+  });
+  await page.goto(base+'acesso.html');
+  await expect(page.locator('#betaForm')).toBeVisible();
+  await page.locator('#betaType').selectOption('Experiência geral');
+  await page.locator('#betaRating').selectOption('4');
+  await page.locator('#betaMessage').fill('Teste fictício no celular.');
+  await page.locator('#betaSend').click();
+  assert.equal(calls.some(c=>c.action==='beta-report'),false);
+  await page.locator('#betaConsent').check();
+  await page.locator('#betaSend').click();
+  await expect(page.locator('#betaFeedbackStatus')).toContainText('Relato recebido');
+  assert.equal(calls.filter(c=>c.action==='beta-report').length,1);
+  assert.equal(calls.find(c=>c.action==='beta-report').consent,true);
+  await page.locator('#betaPrivacy summary').click();
+  await expect(page.locator('#betaPrivacy')).toContainText('90 dias');
+  page.once('dialog',d=>d.accept());
+  await page.locator('#betaDelete').click();
+  await expect(page.locator('#betaFeedbackStatus')).toContainText('apagados da base ativa');
+  assert.equal(calls.find(c=>c.action==='beta-delete').confirm,true);
+  await expect(page.locator('#betaDelete')).toBeHidden();
+  await page.locator('#betaMessage').fill('Um rascunho que não pode vazar');
+  await page.evaluate(()=>window.dispatchEvent(new Event('qa-beta-logout')));
+  await expect(page.locator('#betaSelf')).toBeHidden();
+  await expect(page.locator('#betaMessage')).toHaveValue('');
+  assert.equal(calls.some(c=>c.action==='generate'),false);
+ }finally{await context.close();server.close();}
+});
+test('Beta pilot admin: protected display, safe text and manual lock',async ({browser})=>{
+ const context=await browser.newContext({viewport:{width:390,height:844}});
+ try{
+  const page=await context.newPage();let unlocked=false,deleted=false;const calls=[];
+  await page.route('https://planejaaula-ia.web.app/**',async route=>{
+   const pathName=new URL(route.request().url()).pathname;
+   if(pathName==='/firebase/auth.js')return route.fulfill({contentType:'text/javascript',body:`export async function prepareAuth(){return {generationToken:async()=> 'qa-admin',subscribe(listener){listener({uid:'admin',email:'admin@example.invalid'})}}}`});
+   const file=pathName==='/acesso.html'?'acesso.html':pathName==='/modules/acesso.js'?'modules/acesso.js':null;
+   if(!file)return route.fulfill({status:404});
+   return route.fulfill({contentType:file.endsWith('.html')?'text/html':'text/javascript',body:fs.readFileSync(path.join(folder,file))});
+  });
+  await page.route('https://planejaaula-api.helisondesouza13.workers.dev/**',async route=>{
+   if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'POST, OPTIONS'}});
+   const data=route.request().postDataJSON();calls.push(data);let reply={};
+   if(data.action==='me')reply={admin:true,state:'approved',used:0};
+   if(data.action==='beta-me')reply={state:'none'};
+   if(data.action==='open'){unlocked=true;reply={sid:'qa-session'}}
+   if(data.action==='list')reply={rows:[],next:''};
+   if(data.action==='beta-list'){assert.equal(unlocked,true);reply={limit:10,rows:[{uid:'teacher',email:'teacher@example.invalid',state:'active',aiState:'pending',until:Date.now()+86400000,version:1,reports:deleted?[]:[{type:'Experiência geral',rating:5,at:Date.now(),message:'<img src=x onerror=alert(1)> relato fictício'}]}]}}
+   if(data.action==='beta-delete-admin'){assert.equal(data.sid,'qa-session');deleted=true;reply={ok:true,deleted:1}}
+   if(data.action==='lock'){unlocked=false;reply={locked:true}}
+   await route.fulfill({status:200,headers:{'Access-Control-Allow-Origin':'*'},json:reply});
+  });
+  await page.goto('https://planejaaula-ia.web.app/acesso.html');
+  await expect(page.locator('#unlock')).toBeVisible();
+  await expect(page.locator('#admin')).toBeHidden();
+  await page.locator('#unlock').click();
+  await expect(page.locator('#betaSummary')).toContainText('1 relatos');
+  await page.locator('#betaRows summary').click();
+  await expect(page.locator('#betaRows')).toContainText('<img src=x onerror=alert(1)>');
+  assert.equal(await page.locator('#betaRows img').count(),0);
+  page.once('dialog',d=>d.accept());
+  await page.getByRole('button',{name:'Apagar relatos',exact:true}).click();
+  await expect(page.locator('#betaSummary')).toContainText('Exclusão concluída');
+  await expect(page.locator('#betaRows')).not.toContainText('relato fictício');
+  await page.locator('#lock').click();
+  await expect(page.locator('#admin')).toBeHidden();
+  await expect(page.locator('#betaRows')).toBeEmpty();
+ }finally{await context.close();}
 });

@@ -1,16 +1,36 @@
 import {authorize,active,audit} from './gate.mjs';
-import {pilotSelf,pilotAdmin} from './pilot.mjs';
+import {pilotSelf,pilotAdmin,purgePilot,RETENTION_MS} from './pilot.mjs';
 export class StaffDirectory {
- constructor(ctx){this.db=ctx.storage}
+ constructor(ctx){this.db=ctx.storage;this.ctx=ctx}
+ async ensureCleanup(){
+   // Establish an alarm before accepting any new pilot data. Do not postpone an existing alarm.
+   await this.ctx.blockConcurrencyWhile(async()=>{
+     const now=Date.now(),scheduled=await this.db.getAlarm();
+     if(scheduled===null||scheduled>now+RETENTION_MS)await this.db.setAlarm(now+RETENTION_MS);
+   });
+ }
+ async alarm(){
+   await this.ctx.blockConcurrencyWhile(async()=>{
+     const next=await purgePilot(this.db);
+     if(next!==null)await this.db.setAlarm(Math.max(Date.now()+1000,next));
+   });
+ }
  async fetch(req){
    const input=await req.json();
    const {action,uid,email,version,cursor}=input;
-   if(['beta-me','beta-report'].includes(action))return Response.json(await pilotSelf(this.db,input));
+   if(['beta-me','beta-report','beta-delete'].includes(action)){
+     if(action==='beta-report')await this.ensureCleanup();
+     return Response.json(await pilotSelf(this.db,input));
+   }
    if(!['request','lookup'].includes(action)){
      const result=await authorize(this.db,input);
      if(!result.ok)return Response.json(result);
    }
-   if(['beta-list','beta-enroll','beta-end'].includes(action))return Response.json(await pilotAdmin(this.db,input,{active,audit}));
+   if(['beta-list','beta-enroll','beta-end','beta-delete-admin'].includes(action)){
+     if(action==='beta-enroll')await this.ensureCleanup();
+     if(action==='beta-list'||action==='beta-enroll')await purgePilot(this.db);
+     return Response.json(await pilotAdmin(this.db,input,{active,audit}));
+   }
    if(action==='audit'){
      return Response.json({events:Array.from((await this.db.list({prefix:'log:',reverse:true,limit:50})).values())});
    }

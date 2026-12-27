@@ -93,11 +93,12 @@ export async function manage(request,env,reply,verify){
  const {action,uid,version,cursor=''}=data||{};
  const staff=directory(env);
  if(!admin){
-   if(['beta-me','beta-report'].includes(action)){
+   if(['beta-me','beta-report','beta-delete'].includes(action)){
      const origin=request.headers.get('Origin');
      if(!['https://planejaaula-ia.web.app','https://conectaesporte.github.io','https://redeprof.com.br','https://www.redeprof.com.br'].includes(origin))return reply({},403);
      const report=action==='beta-report'?reportInput(data,sensitive):null;
      if(action==='beta-report'&&!report)return reply({error:'INVALID_REPORT'},422);
+     if(action==='beta-delete'&&data.confirm!==true)return reply({},400);
      const result=await staff.call({action,uid:who.uid,email:who.email,report});
      return reply(result,result.error==='DAILY_REPORT'?429:result.error?403:200);
    }
@@ -114,7 +115,7 @@ export async function manage(request,env,reply,verify){
  const context={action,owner:who.uid,authTime:who.authTime,origin,sid:typeof data.sid==='string'?data.sid:'',proof:data.proof};
  const gateResult=r=>reply(r,r.error?403:200);
  if(['open','audit','lock','beta-list'].includes(action))return gateResult(await staff.call(context));
- if(['beta-enroll','beta-end'].includes(action)&&typeof uid==='string'&&uid.length>0&&uid.length<=128&&Number.isSafeInteger(version)){
+ if(['beta-enroll','beta-end','beta-delete-admin'].includes(action)&&typeof uid==='string'&&uid.length>0&&uid.length<=128&&Number.isSafeInteger(version)){
    const result=await staff.call({...context,uid,version});
    return reply(result,['CONFLICT','PILOT_FULL'].includes(result.error)?409:result.error?403:200);
  }
