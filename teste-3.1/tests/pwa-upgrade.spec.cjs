@@ -2117,3 +2117,48 @@ test('Beta pilot admin: protected display, safe text and manual lock',async ({br
   await expect(page.locator('#betaRows')).toBeEmpty();
  }finally{await context.close();}
 });
+
+test('Guia opcional da Pipa preserva texto e só prepara exemplos, inclusive offline',async({browser})=>{
+ const {server,base}=await serveBeta();
+ const context=await browser.newContext({viewport:{width:360,height:780},serviceWorkers:'block'});
+ try{
+  const page=await context.newPage();const calls=[];
+  await page.route('https://planejaaula-api.helisondesouza13.workers.dev/**',route=>{calls.push(route.request().url());return route.abort();});
+  await page.goto(base,{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
+  await page.evaluate(()=>abrirAssistenteProfessor());
+  const pipa=page.locator('#assistenteProfessor'),guide=pipa.locator('#rpPipaGuia'),input=pipa.locator('#assistenteMensagem'),log=pipa.locator('#assistenteConversa li');
+  await expect(guide).toBeHidden();
+  const count=await log.count(),requests=calls.length;
+  await context.setOffline(true);
+  await pipa.locator('#rpPipaGuiaAbrir').click();
+  await expect(guide).toBeVisible();
+  await expect(guide.locator('#rpPipaGuiaTitulo')).toHaveText('Consulte sua agenda');
+  await expect(guide.locator('#rpPipaGuiaAnterior')).toBeDisabled();
+  await guide.locator('#rpPipaGuiaProximo').click();
+  await expect(guide.locator('#rpPipaGuiaTitulo')).toHaveText('Encontre seus materiais');
+  await input.fill('Minha mensagem ainda em edição');
+  await guide.locator('#rpPipaGuiaUsar').click();
+  await expect(input).toHaveValue('Minha mensagem ainda em edição');
+  await expect(guide.locator('#rpPipaGuiaStatus')).toContainText('mensagem em edição');
+  await input.fill('');
+  await guide.locator('#rpPipaGuiaUsar').click();
+  await expect(input).toHaveValue('Me mostre o material de futsal');
+  await expect(guide).toBeHidden();
+  await expect(log).toHaveCount(count);
+  expect(calls.length).toBe(requests);
+  await input.fill('');
+  await pipa.locator('#rpPipaGuiaAbrir').click();
+  await guide.locator('#rpPipaGuiaProximo').click();
+  await guide.locator('#rpPipaGuiaProximo').click();
+  await expect(guide.locator('#rpPipaGuiaTitulo')).toHaveText('Prepare uma aula');
+  await guide.locator('#rpPipaGuiaProximo').click();
+  await expect(guide.locator('#rpPipaGuiaTitulo')).toHaveText('Adapte uma atividade');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.evaluate(()=>window.dispatchEvent(new Event('pa-account-session-ending')));
+  await expect(guide).toBeHidden();
+  await pipa.locator('#rpPipaGuiaAbrir').click();
+  await expect(guide.locator('#rpPipaGuiaEtapa')).toHaveText('Etapa 1 de 4');
+  await expect(log).toHaveCount(count);
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});

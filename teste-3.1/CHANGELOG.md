@@ -1,5 +1,11 @@
 # Histórico da Beta
 
+## 4.9.2 — Guia de primeiros passos da Pipa (candidata)
+
+- Guia opcional e local com quatro exemplos editáveis: agenda, biblioteca, planejamento e adaptação inclusiva.
+- Acessível na conversa e na página de boas-vindas; não sobrescreve mensagens em edição nem envia exemplos automaticamente.
+- Incluído no cache offline, sem alterar API, cotas, permissões ou registros pedagógicos.
+
 ## 4.9.1 — Central do programa Beta (candidata)
 
 - Participação independente da aprovação de IA, até dez cadastros existentes, com prazo individual de 30 dias.
