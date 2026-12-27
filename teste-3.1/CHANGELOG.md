@@ -1,5 +1,11 @@
 # Histórico da Beta
 
+## 4.9.3 — Contexto pedagógico por turma (candidata)
+
+- Turma de trabalho opcional e temporária na Pipa, com consultas contextualizadas e continuidade de agenda/biblioteca.
+- Distingue materiais vinculados de correspondências por disciplina e série, excluindo vínculos de outras turmas; revisa material existente antes de preparar um novo plano.
+- Ações revalidam a turma e os registros; não geram IA automaticamente, não alteram cotas nem registros.
+
 ## 4.9.2 — Guia de primeiros passos da Pipa (candidata)
 
 - Guia opcional e local com quatro exemplos editáveis: agenda, biblioteca, planejamento e adaptação inclusiva.

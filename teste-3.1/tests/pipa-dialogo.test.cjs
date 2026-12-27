@@ -222,3 +222,20 @@ test('recuperação usa último indicador por contexto, ignora superados, antigo
  assert.deepEqual(pipa.proximasAcoes({...base,agendaDisponivel:false,bibliotecaDisponivel:false}).map(x=>x.id),['recuperar']);
  assert.deepEqual(pipa.proximasAcoes({...base,indicadores:[...indicadores,indicadores[0]]}),[]);
 });
+
+test('contexto de turma só interpreta pedidos explícitos e continuidades seguras',()=>{
+ assert.equal(pipa.acaoTurma('Agenda desta turma hoje'),'hoje');
+ assert.equal(pipa.acaoTurma('E amanhã?','agenda'),'amanha');
+ assert.equal(pipa.acaoTurma('E os materiais?','agenda'),'materiais');
+ assert.equal(pipa.acaoTurma('Preparar próxima aula desta turma'),'proxima');
+ assert.equal(pipa.acaoTurma('E amanhã?','materiais'),null);
+ assert.equal(pipa.acaoTurma('E os materiais?'),null);
+ for(const frase of ['Não consulte a agenda da turma','Agenda da turma e criar prova','Planejar para outra turma','Apagar materiais desta turma'])assert.equal(pipa.acaoTurma(frase,'agenda'),null);
+});
+test('materiais contextuais excluem vínculos alheios, séries distintas e turma textual não confirmada',()=>{
+ const t={id:'A',disciplina:'Educação Física',serie:'2º ano - Ensino Médio'};
+ const m=(id,extras={})=>({id,dados:{conteudo:id,disciplina:t.disciplina,serie:t.serie,...extras}});
+ const itens=[m('livre'),m('vinculado',{turmaVinculo:'A'}),m('outra',{turmaVinculo:'B'}),m('manual',{turmaIdentificacao:'2º B'}),m('outra serie',{serie:'3º ano - Ensino Médio'}),m('outra disciplina',{disciplina:'Matemática'})];
+ assert.deepEqual(pipa.materiaisTurma(t,itens).map(x=>[x.id,x.vinculado]),[['vinculado',true],['livre',false]]);
+ assert.deepEqual(pipa.materiaisTurma(null,itens),[]);
+});
