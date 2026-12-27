@@ -2162,3 +2162,59 @@ test('Guia opcional da Pipa preserva texto e só prepara exemplos, inclusive off
   await expect(log).toHaveCount(count);
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
+
+test('Pipa trabalha com a turma selecionada, retoma contexto e reaproveita materiais sem gerar IA',async({browser})=>{
+ const {server,base}=await serveBeta();
+ const context=await browser.newContext({viewport:{width:360,height:780},serviceWorkers:'block'});
+ try{
+  const page=await context.newPage();const calls=[];
+  await page.route('https://planejaaula-api.helisondesouza13.workers.dev/**',route=>{calls.push(route.request().url());return route.abort();});
+  await page.goto(base,{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
+  await page.evaluate(()=>{
+   const serie='2º ano - Ensino Médio',disciplina='Educação Física';
+   turmas=[{id:'qa-foco-a',serie,disciplina,letra:'A',turno:'Manhã'},{id:'qa-foco-b',serie,disciplina,letra:'B',turno:'Manhã'}];
+   const dt=new Date(),amanha=new Date(dt);amanha.setDate(dt.getDate()+1);
+   agenda=[
+    {id:'qa-aula-a',turma:'qa-foco-a',assunto:'Futsal',data:dataLocal(dt),hora:'08:00',estado:'Planejada',material:''},
+    {id:'qa-aula-b',turma:'qa-foco-b',assunto:'Atletismo',data:dataLocal(dt),hora:'09:00',estado:'Planejada',material:''},
+    {id:'qa-amanha-a',turma:'qa-foco-a',assunto:'Vôlei',data:dataLocal(amanha),hora:'10:00',estado:'Planejada',material:''}
+   ];
+   biblioteca=[
+    {id:'qa-mat-a',dados:{modo:'plano',conteudo:'Futsal',serie,disciplina,turmaVinculo:'qa-foco-a'},html:'<p>Fictício</p>'},
+    {id:'qa-mat-b',dados:{modo:'plano',conteudo:'Outro material',serie,disciplina,turmaVinculo:'qa-foco-b'},html:'<p>Fictício</p>'},
+    {id:'qa-mat-livre',dados:{modo:'plano',conteudo:'Dança',serie,disciplina},html:'<p>Fictício</p>'}
+   ];
+   abrirAssistenteProfessor();
+  });
+  const pipa=page.locator('#assistenteProfessor'),foco=pipa.locator('#rpPipaFoco'),sel=foco.locator('select');
+  const ultima=()=>pipa.locator('#assistenteConversa li.pa-chat-assistant').last();
+  const send=async texto=>{await pipa.locator('#assistenteMensagem').fill(texto);await pipa.getByRole('button',{name:'Enviar mensagem',exact:true}).click();};
+  await foco.locator('summary').click();await sel.selectOption('qa-foco-a');
+  await expect(foco.locator('summary')).toContainText('Educação Física');
+  const requests=calls.length;await context.setOffline(true);
+  await foco.getByRole('button',{name:'Agenda da turma',exact:true}).click();
+  await expect(ultima()).toContainText('Futsal');await expect(ultima()).not.toContainText('Atletismo');
+  await send('E amanhã?');await expect(ultima()).toContainText('Vôlei');await expect(ultima()).not.toContainText('Futsal');
+  await send('E os materiais?');await expect(ultima()).toContainText('Futsal');await expect(ultima()).toContainText('Dança');await expect(ultima()).not.toContainText('Outro material');
+  await expect(ultima()).toContainText('vinculado à turma');
+  await foco.getByRole('button',{name:'Preparar próxima aula',exact:true}).click();
+  await expect(ultima()).toContainText('Há material disponível para revisão');
+  await expect(ultima().getByRole('button',{name:'Revisar: Futsal'})).toBeVisible();
+  await ultima().getByRole('button',{name:'Preparar novo plano'}).click();
+  await expect(ultima()).toContainText(/Quanto tempo/);
+  expect(await page.evaluate(()=>[novoPlanoAssistente.turmaId,novoPlanoAssistente.disciplina,novoPlanoAssistente.tema])).toEqual(['qa-foco-a','Educação Física','Futsal']);
+  await sel.selectOption('qa-foco-b');await expect(sel).toHaveValue('qa-foco-a');await expect(foco.locator('#rpPipaFocoStatus')).toContainText('Conclua ou cancele');
+  await send('Cancelar');await sel.selectOption('qa-foco-b');
+  await foco.getByRole('button',{name:'Materiais da turma',exact:true}).click();
+  await expect(ultima()).toContainText('Outro material');await expect(ultima()).not.toContainText('Futsal');
+  expect(await page.evaluate(()=>[agenda.length,biblioteca.length])).toEqual([3,3]);
+  expect(calls.length).toBe(requests);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await pipa.locator('#pipaNovaConversa').click();await expect(foco.locator('#rpPipaFocoAcoes')).toBeHidden();await expect(sel).toHaveValue('');
+  await foco.locator('summary').click();await sel.selectOption('qa-foco-a');
+  await page.evaluate(()=>window.dispatchEvent(new Event('pa-account-session-ending')));
+  await expect(sel.locator('option')).toHaveCount(1);
+  await expect(foco.locator('#rpPipaFocoAcoes')).toBeHidden();
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});

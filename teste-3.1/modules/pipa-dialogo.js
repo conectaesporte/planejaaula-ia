@@ -234,7 +234,31 @@
   // Até três aulas e uma recuperação; sem esconder a recuperação quando há muita agenda.
   return [...agenda.filter(x=>x.data===hoje).slice(0,3),...recuperacao.slice(0,1),...agenda.filter(x=>x.data!==hoje).slice(0,Math.max(0,3-agenda.filter(x=>x.data===hoje).length)),...(!agenda.length?recuperacao.slice(1,4):[])].slice(0,4);
  }
- const api=Object.freeze({chave,interpretar,agendamento,pedidosCompostos,referenciaTurma,personalizar,sugestoes,apoiosInclusao,orientacaoInclusao,pedidoInclusao,validarIndicadores,analisarIndicador,proximasAcoes});
+ // Contexto de turma: só comandos explícitos ou continuações inequívocas.
+ function acaoTurma(texto,topico=''){
+  const c=chave(texto);
+  if(/^(?:minha turma de trabalho|escolher turma de trabalho|trocar turma de trabalho|qual turma estou usando)$/.test(c))return 'selecionar';
+  if(/^(?:agenda (?:desta|da) turma|aulas (?:desta|da) turma)(?: (?:hoje|amanha|esta semana))?$/.test(c)){
+   return /\bamanha$/.test(c)?'amanha':/\bhoje$/.test(c)?'hoje':'semana';
+  }
+  if(/^(?:materiais (?:desta|da) turma|biblioteca (?:desta|da) turma)$/.test(c))return 'materiais';
+  if(/^(?:planejar (?:para )?(?:esta|a) turma|preparar aula (?:para )?(?:esta|a) turma)$/.test(c))return 'planejar';
+  if(/^(?:preparar (?:a )?proxima aula (?:desta|da) turma)$/.test(c))return 'proxima';
+  if((topico==='agenda'||topico==='materiais')&&/^e (?:os )?materiais$/.test(c))return 'materiais';
+  if((topico==='agenda'||topico==='materiais')&&/^e (?:a )?agenda$/.test(c))return 'semana';
+  if(topico==='agenda'&&/^e (?:amanha|hoje|esta semana)$/.test(c))return c==='e amanha'?'amanha':c==='e hoje'?'hoje':'semana';
+  return null;
+ }
+ function materiaisTurma(turma,registros=[]){
+  if(!turma?.id||!turma.disciplina||!turma.serie||!Array.isArray(registros))return [];
+  return registros.flatMap(m=>{
+   const d=m?.dados;if(!m?.id||!d||normalizar(d.disciplina)!==normalizar(turma.disciplina)||d.serie!==turma.serie)return [];
+   if(d.turmaVinculo&&d.turmaVinculo!==turma.id)return [];
+   if(!d.turmaVinculo&&String(d.turmaIdentificacao||'').trim())return [];
+   return [{id:m.id,vinculado:d.turmaVinculo===turma.id,titulo:String(d.conteudo||'Material salvo'),atualizado:String(m.atualizado||'')}];
+  }).sort((a,b)=>Number(b.vinculado)-Number(a.vinculado)||b.atualizado.localeCompare(a.atualizado));
+ }
+ const api=Object.freeze({acaoTurma,materiaisTurma,chave,interpretar,agendamento,pedidosCompostos,referenciaTurma,personalizar,sugestoes,apoiosInclusao,orientacaoInclusao,pedidoInclusao,validarIndicadores,analisarIndicador,proximasAcoes});
  if(typeof module==='object'&&module.exports)module.exports=api;
  else root.PipaDialogo=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
