@@ -11,8 +11,16 @@ return [...new Map(rows.map(x=>[x[0],x])).values()].map(x=>({x,score:terms.reduc
 
 const palavras=s=>norm(s).replace(/oes\b/g,'ao').split(/[^a-z]+/).filter(t=>t.length>=4).map(t=>t.replace(/s$/,''));
 const ignorar=new Set(palavras('aulas atividades ensino estudo fundamentos introdução exercício exemplos processo grupos trabalho equipe estudantes alunos participantes minutos objetivo aprendizagem professor prática turma materiais espaço escola recurso avaliação conteúdo desenvolvimento observação sobre para esta este esse essa como pelo pela suas seus entre cada mais diferentes formas seus usando meio partir durante apresentar fazer realizar explicar conhecer compreender identificar comparar analisar relacionar utilizar construir experimentar resolver problemas situações aplicar discutir coletiva coletivo regras'));
-function sugerir(rows,tema){
+function sugerir(rows,tema,disciplina=''){
  const topico=norm(tema).split(/[.;\n]/)[0];
+ // Relações temáticas conservadoras: apenas códigos já presentes no recorte
+ // de componente/etapa; não inventa nem altera a redação oficial.
+ const coop=/\b(?:cooper\w*|colabora\w*|inclus\w*|acessibil\w*|exclus\w*|preconceit\w*|respeito as diferencas)\b/.test(topico);
+ const corporal=/\b(?:jogos?|brincadeiras?|esportes?|praticas? corporais|movimentos?|dancas?|lutas?|ginastica|atividade fisica)\b/.test(topico);
+ if(norm(disciplina)==='educacao fisica'&&coop&&corporal){
+   const em=['EM13LGG501','EM13LGG502'].map(c=>rows.find(r=>r[0]===c&&norm(r[2]).includes('praticas corporais'))).filter(Boolean);
+   if(em.length)return em;
+ }
  if(/\b(revezamentos?|atletismo|corridas? de (velocidade|resistencia|fundo))\b/.test(topico)){
    const esporte=['EF67EF03','EF67EF04'].map(c=>rows.find(r=>r[0]===c&&norm(r[2]).includes('esportes de marca'))).filter(Boolean);
    if(esporte.length)return esporte;
