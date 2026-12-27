@@ -52,6 +52,39 @@
   if(t.includes('graduadas')||t.includes('individual'))return 'Gradue complexidade e apoios em etapas, com retirada progressiva e evidência do mesmo objetivo.';
   return 'Vincule uma alternativa acessível ao objetivo e à evidência de aprendizagem, sem presumir necessidades.';
  }
+ function orientacaoDisciplina(dados){
+  const d=norm(dados?.disciplina),tipo=norm(dados?.tipo);
+  if(d==='educacao fisica')return tipo.includes('pratica')?'Inclua vivência corporal real, acessível e segura pelos estudantes, seguida de reflexão; não substitua a prática por cartazes ou observação.':'Em aula teórica, use análise de situações corporais e exemplos concretos; vivência breve e segura apenas se compatível com recursos e objetivo.';
+  if(d==='matematica')return 'Use problema resolvido, justificativa do raciocínio, verificação de resultados e erro conceitual plausível.';
+  if(/ciencias|biologia|fisica|quimica/.test(d))return 'Relacione hipótese, observação e evidência; quando houver experimento, descreva procedimento seguro, sem inventar resultados.';
+  if(/historia|geografia|filosofia|sociologia/.test(d))return 'Proponha análise de fontes, perspectivas e argumentos; diferencie fatos de interpretações.';
+  if(/lingua portuguesa|ingles|artes/.test(d))return 'Inclua leitura, interpretação ou produção autoral coerente com o componente e dê critérios específicos de revisão.';
+  return 'Escolha estratégias próprias do componente e da etapa, com evidências observáveis.';
+ }
+ function revisarPlano(texto,dados){
+  const avisos=[],erros=[],raw=String(texto??''),t=norm(raw);
+  const blocos=raw.replace(/\*\*|__/g,'').split(/^\s*#{1,6}\s+/m).slice(1).map(b=>{const [titulo,...linhas]=b.trim().split(/\r?\n/);return {titulo:norm(titulo),corpo:linhas.join('\n').trim()};});
+  const metodologia=blocos.find(b=>/^(metodologia|desenvolvimento)\b/.test(b.titulo));
+  if(!metodologia?.corpo)avisos.push('Inclua a seção Metodologia com as etapas da aula.');
+  else {
+   const tempos=[...metodologia.corpo.matchAll(/^\s*(?:[-*]\s*)?\[(\d+)\s*min\]/gim)].map(m=>Number(m[1]));
+   if(tempos.length!==4||tempos.some(n=>n<=0))avisos.push('Confira as quatro etapas com tempos positivos no formato [n min].');
+   else if(tempos.reduce((a,b)=>a+b,0)!==Number(dados.duracao))erros.push('Os minutos da metodologia precisam somar '+dados.duracao+' min.');
+   if(norm(dados.disciplina)==='educacao fisica'&&norm(dados.tipo).includes('pratica')){
+    const pratica=metodologia.corpo.split(/\r?\n/).find(l=>/\]\s*\*{0,2}pratica\b/.test(norm(l)));
+    if(!pratica||!/(?:arremess|lancament|lanc[aeiou]m|desloc|moviment|passes|passar a bola|salt|corrid|danc[ae]m|execut|vivenci|experiment|joguem|jogam)/.test(norm(pratica).replace(/^.*?\]\s*\*{0,2}pratica\s*:\s*/,'')))avisos.push('Confira se a etapa prática inclui ação corporal real dos estudantes, e não apenas discussão ou produção escrita.');
+   }
+  }
+  if(/(?:alun[oa]|colega|estudante).{0,110}(?:responsavel por validar|apenas (?:marcar|observar|supervisionar|segurar)|somente (?:marcar|observar|segurar))/.test(t))avisos.push('Revise a inclusão: a responsabilidade pelas adaptações é compartilhada; não atribua papel passivo ou de validação a um estudante por sua condição.');
+  if(/ensino medio/.test(norm(dados.serie))&&/unidade tematica\s+["“']?jogos e brincadeiras/.test(t))avisos.push('No Ensino Médio, relacione as práticas corporais às competências e habilidades de Linguagens; não confunda com a estrutura do Ensino Fundamental.');
+  return {erros,avisos};
+ }
+ function referenciasVisiveis(texto,linhas,avaliacao=false){
+  if(!linhas?.length)return texto;
+  const bloco=linhas.map(x=>'- '+x[0]+' (BNCC, p. '+x[1]+'): '+x[2]).join('\n')+'\nConfira a pertinência dessas habilidades às atividades e à avaliação; a indicação não certifica o alinhamento do material.';
+  if(avaliacao)return texto.replace(/^###\s+Orientações ao professor\s*$/im,m=>'\nReferências locais para conferência:\n'+bloco+'\n\n'+m);
+  return texto+'\n\n### Habilidades da BNCC — referências locais para conferência\n'+bloco;
+ }
  function avisosGerais(texto,dados){
   const c=norm(texto),avisos=[];
   if(/\b(?:doi\s*:|https?:\/\/|www\.)/.test(c))avisos.push('Links e referências não foram verificados. Confira a fonte antes de utilizar.');
@@ -59,6 +92,6 @@
   if(dados?.iaInclusao&&!/adapt|acessib|apoio|alternativ|participa/.test(c))avisos.push('Confira se o apoio inclusivo escolhido foi contemplado de forma concreta.');
   return avisos;
  }
- const api=Object.freeze({referencia,curricular,avaliarProva,orientacaoInclusiva,avisosGerais});
+ const api=Object.freeze({referencia,curricular,avaliarProva,orientacaoInclusiva,orientacaoDisciplina,revisarPlano,referenciasVisiveis,avisosGerais});
  if(typeof module==='object'&&module.exports)module.exports=api;else g.QualidadePedagogica=api;
 })(globalThis);
