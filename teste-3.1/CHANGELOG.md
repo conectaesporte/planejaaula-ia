@@ -1,5 +1,11 @@
 # Histórico da Beta
 
+## 4.9.4 — Qualidade pedagógica e revisão de IA (candidata)
+
+- Valida códigos BNCC contra a base curricular local antes do envio; usa redação da base quando disponível e impede códigos não conferidos na resposta.
+- Detecta questões/alternativas duplicadas, gabarito conflitante e critérios percentuais inconsistentes. Respostas problemáticas podem ser corrigidas localmente antes de salvar, sem solicitar nova geração.
+- Instruções inclusivas por apoio escolhido, variação de questões e marcação de incertezas; alertas indicativos sem promessa de verificação factual.
+
 ## 4.9.3 — Contexto pedagógico por turma (candidata)
 
 - Turma de trabalho opcional e temporária na Pipa, com consultas contextualizadas e continuidade de agenda/biblioteca.
