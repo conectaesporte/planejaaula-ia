@@ -1,5 +1,12 @@
 # Histórico da Beta
 
+## 4.9.5 — Inteligência pedagógica e precisão curricular (candidata)
+
+- Sugestões locais de BNCC por tema e disciplina, também em avaliações; referências da base ficam visíveis mesmo se a IA não citar os códigos. Para Educação Física no Ensino Médio, jogos cooperativos e inclusão recuperam EM13LGG501/502.
+- Conferência de duração e alertas de coerência, participação corporal e responsabilidade compartilhada pelas adaptações; orientação por componente curricular.
+- Perfil profissional preenche dados locais e exportação de PDF/Word usa a marca RedeProf. Nenhum dado de identificação do professor é acrescentado ao pedido de IA.
+- Revisão local e prompt limitado a 5000 caracteres, sem segunda chamada automática. Sem alteração de regras, faturamento, quotas ou dados reais.
+
 ## 4.9.4 — Qualidade pedagógica e revisão de IA (candidata)
 
 - Valida códigos BNCC contra a base curricular local antes do envio; usa redação da base quando disponível e impede códigos não conferidos na resposta.
