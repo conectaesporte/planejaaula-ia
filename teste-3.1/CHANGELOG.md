@@ -1,5 +1,12 @@
 # Histórico da Beta
 
+## 4.9.1 — Central do programa Beta (candidata)
+
+- Participação independente da aprovação de IA, até dez cadastros existentes, com prazo individual de 30 dias.
+- Relatos voluntários associados à conta, com consentimento, limite diário, validação e leitura pela administração autenticada.
+- Preserva geração, cotas, dados pedagógicos, e o compartilhamento manual da versão anterior.
+- Antes de publicação: verificar integração protegida, definir retenção e exclusão de relatos, confirmar fluxo em dispositivos reais.
+
 ## 4.9.0 — Programa de professores Beta
 
 - Página de boas-vindas acessível pelo menu e pelo link de convite, com atalhos de gestão, Pipa e solicitação existente de acesso à IA.

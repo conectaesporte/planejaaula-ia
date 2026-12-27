@@ -1,4 +1,5 @@
 import {createRemoteJWKSet, jwtVerify} from 'jose';
+import {reportInput} from './pilot.mjs';
 const project='planejaaula-ia';
 const keys=createRemoteJWKSet(new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'));
 export async function identity(request,env,verify=jwtVerify){
@@ -85,13 +86,21 @@ export async function manage(request,env,reply,verify){
  const decoder=new TextDecoder();
  for(;;){
    const {done,value}=await reader.read();if(done)break;
-   size+=value.length;if(size>(admin?32768:2048)){await reader.cancel();return reply({},413)}
+   size+=value.length;if(size>(admin?32768:8192)){await reader.cancel();return reply({},413)}
    raw+=decoder.decode(value,{stream:true});
  }
  try{data=JSON.parse(raw+decoder.decode())}catch{return reply({},400)}
  const {action,uid,version,cursor=''}=data||{};
  const staff=directory(env);
  if(!admin){
+   if(['beta-me','beta-report'].includes(action)){
+     const origin=request.headers.get('Origin');
+     if(!['https://planejaaula-ia.web.app','https://conectaesporte.github.io','https://redeprof.com.br','https://www.redeprof.com.br'].includes(origin))return reply({},403);
+     const report=action==='beta-report'?reportInput(data,sensitive):null;
+     if(action==='beta-report'&&!report)return reply({error:'INVALID_REPORT'},422);
+     const result=await staff.call({action,uid:who.uid,email:who.email,report});
+     return reply(result,result.error==='DAILY_REPORT'?429:result.error?403:200);
+   }
    if(!['me','request'].includes(action))return reply({},400);
    const record=action==='request'?await staff.call({action,uid:who.uid,email:who.email}):await staff.lookup(who.uid);
    let used=0;
@@ -104,7 +113,11 @@ export async function manage(request,env,reply,verify){
  if(!env.ADMIN_ORIGIN||origin!==env.ADMIN_ORIGIN)return reply({},403);
  const context={action,owner:who.uid,authTime:who.authTime,origin,sid:typeof data.sid==='string'?data.sid:'',proof:data.proof};
  const gateResult=r=>reply(r,r.error?403:200);
- if(['open','audit','lock'].includes(action))return gateResult(await staff.call(context));
+ if(['open','audit','lock','beta-list'].includes(action))return gateResult(await staff.call(context));
+ if(['beta-enroll','beta-end'].includes(action)&&typeof uid==='string'&&uid.length>0&&uid.length<=128&&Number.isSafeInteger(version)){
+   const result=await staff.call({...context,uid,version});
+   return reply(result,['CONFLICT','PILOT_FULL'].includes(result.error)?409:result.error?403:200);
+ }
  if(action==='list'&&typeof cursor==='string'&&cursor.length<=128){
    const page=await staff.call({...context,cursor});
    if(page.error)return gateResult(page);

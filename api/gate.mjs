@@ -25,7 +25,7 @@ export async function authorize(db,input){
    });
    return {locked:true};
  }
- if(action==='list'||action==='audit'){
+ if(action==='list'||action==='audit'||action==='beta-list'){
    if(!active(session,input))return fail;
    return db.transaction(async tx=>{
      const current=await tx.get('session');

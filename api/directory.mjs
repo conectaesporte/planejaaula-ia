@@ -1,13 +1,16 @@
 import {authorize,active,audit} from './gate.mjs';
+import {pilotSelf,pilotAdmin} from './pilot.mjs';
 export class StaffDirectory {
  constructor(ctx){this.db=ctx.storage}
  async fetch(req){
    const input=await req.json();
    const {action,uid,email,version,cursor}=input;
+   if(['beta-me','beta-report'].includes(action))return Response.json(await pilotSelf(this.db,input));
    if(!['request','lookup'].includes(action)){
      const result=await authorize(this.db,input);
      if(!result.ok)return Response.json(result);
    }
+   if(['beta-list','beta-enroll','beta-end'].includes(action))return Response.json(await pilotAdmin(this.db,input,{active,audit}));
    if(action==='audit'){
      return Response.json({events:Array.from((await this.db.list({prefix:'log:',reverse:true,limit:50})).values())});
    }
