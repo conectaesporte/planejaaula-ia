@@ -28,3 +28,31 @@ test('apoios específicos, alerta de fonte e anexos sem afirmar precisão',()=>{
  assert.match(q.orientacaoInclusiva('Atividades graduadas e apoio individual'),/retirada progressiva/);
  assert.equal(q.avisosGerais('Consulte https://example.invalid e imagem abaixo.',{}).length,2);
 });
+
+// Regressoes da Beta 4.9.5
+{
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),test=require('node:test');
+const dir=__dirname+'/..',html=fs.readFileSync(dir+'/index.html','utf8'),Q=require(dir+'/modules/qualidade-pedagogica.js');require(dir+'/modules/bncc-filtro.js');const F=globalThis.BNCCFiltro,base=JSON.parse(fs.readFileSync(dir+'/bncc-curricular-extraida.json','utf8'));
+const rows=F.filtrar(base,'Educação Física','2º ano - Ensino Médio','Jogos cooperativos e inclusão social');
+const ref=F.sugerir(rows,'Jogos cooperativos e inclusão social','Educação Física');
+const d={disciplina:'Educação Física',serie:'2º ano - Ensino Médio',tipo:'Teórico-prática',duracao:'50'};
+const good='### Metodologia\n- [5 min] Abertura: aquecimento\n- [10 min] Demonstração: passes\n- **[27 min] Prática:** estudantes arremessam e passam a bola.\n- [8 min] Fechamento: reflexão.';
+test('BNCC recuperação temática EM',()=>assert.deepEqual(ref.map(r=>r[0]),['EM13LGG501','EM13LGG502']));
+test('BNCC sem conjurar códigos em recorte Fundamental',()=>assert.ok(F.sugerir(F.filtrar(base,'Educação Física','6º ano - Fundamental'),'Jogos cooperativos e inclusão social','Educação Física').every(r=>r[0].startsWith('EF'))));
+test('BNCC não força especialização em Artes',()=>assert.notDeepEqual(F.sugerir(F.filtrar(base,'Artes','2º ano - Ensino Médio'),'Jogos cooperativos e inclusão social','Artes').map(r=>r[0]),['EM13LGG501','EM13LGG502']));
+test('BNCC sem linhas não inventa',()=>assert.deepEqual(F.sugerir([],'Jogos cooperativos e inclusão','Educação Física'),[]));
+test('referência local expõe códigos e página',()=>{const r=Q.referenciasVisiveis('### Objetivos\nAnalisar regras.',ref);assert.match(r,/EM13LGG501 \(BNCC, p\. 495\)/);assert.match(r,/EM13LGG502/);assert.match(r,/não certifica/);});
+test('referências avaliação antes orientação sem cabeçalho extra',()=>{const result=Q.referenciasVisiveis('### Alinhamento curricular\nTema.\n### Orientações ao professor\nSugestões.',ref,true);assert.ok(result.indexOf('EM13LGG501')<result.indexOf('### Orientações'));assert.equal((result.match(/^###/gm)||[]).length,2)});
+test('quatro etapas com markdown',()=>assert.deepEqual(Q.revisarPlano(good,d).erros,[]));
+test('soma divergente exige correção local',()=>assert.match(Q.revisarPlano(good.replace('[27 min]','[30 min]'),d).erros.join(),/somar 50/));
+test('etapa omitida sinaliza revisão',()=>assert.ok(Q.revisarPlano(good.replace(/- \[8 min\].*/,''),d).avisos.length));
+test('inclusão não transfere validação',()=>assert.match(Q.revisarPlano(good+'\nO aluno será o responsável por validar a regra.',d).avisos.join(),/responsabilidade/));
+test('organização da BNCC no EM',()=>assert.match(Q.revisarPlano(good+'\nUnidade temática "Jogos e Brincadeiras"',d).avisos.join(),/Ensino Médio/));
+test('detecção de prática apenas escrita',()=>assert.match(Q.revisarPlano(good.replace('estudantes arremessam e passam a bola.','grupos escrevem cartazes e discutem regras.'),d).avisos.join(),/ação corporal/));
+test('prática real sem falso aviso',()=>assert.equal(Q.revisarPlano(good,d).avisos.length,0));
+test('orientação por componentes',()=>{assert.match(Q.orientacaoDisciplina(d),/vivência corporal/);assert.match(Q.orientacaoDisciplina({disciplina:'Matemática'}),/raciocínio/);assert.match(Q.orientacaoDisciplina({disciplina:'História'}),/fontes/);assert.match(Q.orientacaoDisciplina({disciplina:'Biologia'}),/evidência/)});
+test('identidade e versão',()=>{assert.ok(!html.includes('PlanejaAula IA —'));assert.match(html,/RedeProf — Plano de aula|RedeProf — Documento pedagógico/);assert.match(html,/BETA 4\.9\.5/);assert.equal(JSON.parse(fs.readFileSync(dir+'/release.json')).version,'4.9.5');assert.match(fs.readFileSync(dir+'/sw.js','utf8'),/bncc-filtro\.js\?v=4\.9\.5/)});
+test('scripts inline sintaxe',()=>{for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){if(/src=|type="module"|application\/json/.test(m[1]))continue;new vm.Script(m[2]);}});
+
+
+}
