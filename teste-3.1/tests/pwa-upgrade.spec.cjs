@@ -2218,3 +2218,48 @@ test('Pipa trabalha com a turma selecionada, retoma contexto e reaproveita mater
   await expect(foco.locator('#rpPipaFocoAcoes')).toBeHidden();
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
+
+test('Qualidade pedagógica rejeita BNCC incompatível antes do envio e revisa retorno localmente',async({browser})=>{
+ const auth=`export async function prepareAuth(){return {async generationToken(){return 'ficticio-local'},subscribe(listener){listener(null);},synchronizationEnabled(){return false}}}`;
+ const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
+ const context=await browser.newContext({viewport:{width:360,height:780},serviceWorkers:'block'});
+ try{
+  const page=await context.newPage(),prompts=[];
+  const correto=['### Questões','1. Qual ação ajuda a organizar um revezamento cooperativo?','A) Combinar a zona de troca','B) Bloquear todos os colegas','C) Ignorar o percurso','D) Descartar as regras','E) Parar sem aviso','### Gabarito e critérios','1. A','### Alinhamento curricular','EF67EF03: confira a relação com esportes de marca.','### Orientações ao professor','Ofereça comandos curtos e exemplo visual descrito.'].join('\n');
+  const ruim=correto.replace('B) Bloquear todos os colegas','B) Combinar a zona de troca').replace('EF67EF03','EF06MA07').replace('1. A\n','1. A\n1. B\n');
+  await page.route('https://planejaaula-api.helisondesouza13.workers.dev/generate',async route=>{
+   const headers={'access-control-allow-origin':'*','access-control-allow-headers':'content-type,authorization'};
+   if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+   prompts.push(route.request().postDataJSON().prompt);return route.fulfill({json:{text:ruim,remaining:4},headers});
+  });
+  await page.goto(base);await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
+  await page.evaluate(()=>{
+   abrirAvaliacao();
+   for(const [id,v] of Object.entries({disciplina:'Educação Física',serie:'6º ano - Fundamental',conteudo:'Corrida de revezamento',objetivas:'1',discursivas:'0',bncc:'EF06MA07',iaInclusao:'Leitura simplificada e apoio visual'}))document.getElementById(id).value=v;
+   passoUX(2);
+  });
+  const antes=await page.evaluate(()=>biblioteca.length);
+  await page.locator('#gerarIA').click();
+  await expect(page.locator('#statusIA')).toContainText('EF06MA07');
+  await expect(page.locator('#statusIA')).toContainText('Nenhuma IA foi solicitada');
+  assert.equal(prompts.length,0);
+  await page.evaluate(()=>{document.getElementById('bncc').value='EF67EF03';});
+  await page.locator('#gerarIA').click();
+  await expect(page.getByLabel('Texto para a IA')).toBeVisible();expect(await page.getByLabel('Texto para a IA').inputValue()).toContain('EF67EF03');
+  await page.getByText('Revisei e quero enviar').click();
+  const dialog=page.locator('#rpQualidadeRevisao');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('#rpQualidadeErros')).toContainText('EF06MA07');
+  await expect(dialog.locator('#rpQualidadeErros')).toContainText('alternativas vazias ou repetidas');
+  await expect(dialog.locator('#rpQualidadeErros')).toContainText('mais de uma resposta');
+  assert.equal(await page.evaluate(()=>biblioteca.length),antes);
+  await dialog.getByRole('button',{name:'Conferir e salvar'}).click();await expect(dialog).toBeVisible();
+  await dialog.locator('textarea').fill(correto);await context.setOffline(true);
+  await dialog.getByRole('button',{name:'Conferir e salvar'}).click();
+  await expect(page.locator('#painelResultado')).toBeVisible();
+  await expect(page.locator('#resultado')).toContainText('EF67EF03');
+  await expect(page.locator('#resultado')).not.toContainText('EF06MA07');
+  assert.equal(prompts.length,1);assert.equal(await page.evaluate(()=>biblioteca.length),antes+1);
+  expect(prompts[0]).toContain('comandos curtos');expect(prompts[0].length).toBeLessThanOrEqual(5000);
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
