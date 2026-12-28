@@ -1,5 +1,11 @@
 # Histórico da Beta
 
+## 4.9.6 — Controle e transparência do consumo (candidata)
+
+- Identificação única por solicitação para evitar duplicidade em reenvios; bloqueio de chamadas simultâneas no cliente atualizado.
+- Histórico diário de situações de pedidos, sem guardar conteúdo pedagógico; falhas não são reembolsadas automaticamente. Pedidos antigos podem não ter situação registrada.
+- Identificação da versão e atualização coordenada do cache do aplicativo. A publicação depende de validação do Worker e dos testes da candidata.
+
 ## 4.9.5 — Inteligência pedagógica e precisão curricular (candidata)
 
 - Sugestões locais de BNCC por tema e disciplina, também em avaliações; referências da base ficam visíveis mesmo se a IA não citar os códigos. Para Educação Física no Ensino Médio, jogos cooperativos e inclusão recuperam EM13LGG501/502.
