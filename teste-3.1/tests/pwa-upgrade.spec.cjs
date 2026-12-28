@@ -459,7 +459,7 @@ test('Mobile planner keeps step and generation actions above the bottom menu', a
     const nav = page.locator('#uxWizardNav');
     const steps = page.locator('#passosUX');
     const next = nav.getByRole('button', { name: /Continuar/ });
-    await expect(steps.getByRole('button', { name: /Informações/ })).toHaveAttribute('aria-current','step');
+    await expect(steps.getByRole('button', { name: /Dados/ })).toHaveAttribute('aria-current','step');
     await page.locator('#disciplina').selectOption('Educação Física');
     await page.locator('#serie').selectOption({ index: 1 });
     await page.locator('#conteudo').fill('Atletismo fictício');
@@ -948,11 +948,23 @@ test('The redesigned dashboard keeps its actions usable on desktop and narrow mo
     await page.locator('#rpUserToggle').click();
     const quick=dashboard.getByRole('region',{name:'Acesso rápido'});
     expect((await quick.boundingBox()).y).toBeLessThan((await progress.boundingBox()).y);
+    const tiles=quick.locator('button.pa-quick-item:not([hidden])');
+    await expect(tiles).toHaveCount(3);
+    const [firstTile,secondTile]=await Promise.all([tiles.nth(0).boundingBox(),tiles.nth(1).boundingBox()]);
+    expect(Math.abs(firstTile.y-secondTile.y)).toBeLessThan(5);
+    expect(firstTile.height).toBeLessThan(120);
+    expect((await hero.boundingBox()).height).toBeLessThan(240);
+    await expect(quick.locator('small').first()).toBeHidden();
+    await expect(tiles.nth(0).locator('.pa-quick-num')).toBeVisible();
+    await expect(tiles.nth(1).locator('.pa-quick-num')).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
     const theme=page.locator('#temaUX');
     await theme.click();
     await expect(page.locator('html')).toHaveAttribute('data-tema','escuro');
     await dashboard.locator('#redeprofAmbientes').getByRole('button',{name:'IA e criação',exact:true}).click();
+    await expect(quick.getByRole('button',{name:'Inclusão',exact:true})).toBeVisible();
+    await expect(quick.getByRole('button',{name:'BNCC',exact:true})).toBeVisible();
+    await expect(quick.locator('button.pa-quick-item:not([hidden])')).toHaveCount(6);
     await hero.getByRole('button',{name:'+ Criar material',exact:true}).click();
     await expect(page.getByRole('dialog',{name:'Criar material'})).toBeVisible();
   }finally{
@@ -1107,7 +1119,7 @@ test('Studio shows clear library, editor and document controls on a narrow scree
   await page.emulateMedia({media:'screen'});
   await page.evaluate(()=>novoPlano());
   const steps=page.locator('#passosUX');
-  await expect(steps.getByRole('button',{name:'Informações',exact:true})).toHaveAttribute('aria-current','step');
+  await expect(steps.getByRole('button',{name:'Dados',exact:true})).toHaveAttribute('aria-current','step');
   await expect(steps.locator('.pa-step-numero')).toHaveCount(3);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
  }finally{
@@ -1825,14 +1837,20 @@ test('Prévia de IA usa sugestões apenas quando o plano não tem escolha manual
    await page.goto(base);
    await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
    await page.getByText('IA e criação',{exact:true}).first().click();
-   await page.getByRole('button',{name:/Plano de aula Planejar/}).first().click();
+   await page.locator('.pa-quick').getByRole('button',{name:'Plano de aula',exact:true}).click();
+   await expect(page.locator('#rpTipoMaterial')).not.toHaveAttribute('open','');
+   await expect(page.locator('#modo')).toHaveValue('plano');
    await page.locator('#disciplina').selectOption({label:'Educação Física'});
    await page.locator('#serie').selectOption({label:'6º ano - Fundamental'});
    await page.locator('#conteudo').fill('Corrida de revezamento cooperativa. 30 participantes, meia quadra e seis bastões de papel.');
    await page.locator('#uxProximo').click();
    await page.locator('#tipo').selectOption({label:'Prática'});
+   await expect(page.locator('#detalhe')).toBeHidden();
+   await page.locator('#rpEstiloPedagogico > summary').click();
    await page.locator('#detalhe').selectOption({label:'Completo'});
    await page.locator('#uxProximo').click();
+   await expect(page.locator('#resumoUX')).toContainText('Corrida de revezamento cooperativa');
+   await expect(page.locator('#resumoUX')).toContainText('Prática');
    const prompts=[];
    await page.route('https://planejaaula-api.helisondesouza13.workers.dev/generate',async route=>{
      const headers={'access-control-allow-origin':'*','access-control-allow-headers':'content-type,authorization'};
@@ -2305,5 +2323,44 @@ test('Qualidade pedagógica rejeita BNCC incompatível antes do envio e revisa r
   await expect(page.locator('#resultado')).not.toContainText('EF06MA07');
   assert.equal(prompts.length,1);assert.equal(await page.evaluate(()=>biblioteca.length),antes+1);
   expect(prompts[0]).toContain('comandos curtos');expect(prompts[0].length).toBeLessThanOrEqual(5000);
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
+
+
+test('Class list shows records first, and opens creation or editing on demand', async ({browser}) => {
+ const auth=`export async function prepareAuth(){return {subscribe(fn){fn(null)},synchronizationEnabled(){return false}}}`;
+ const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
+ const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
+ try{
+  const page=await context.newPage();await page.goto(base);
+  await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
+  await page.evaluate(()=>abrirTurmas());
+  await expect(page.locator('#formTurma')).toBeHidden();
+  await page.locator('#rpNovaTurma').click();
+  await expect(page.locator('#formTurma')).toBeVisible();
+  await expect(page.locator('#turmaQtd')).toBeHidden();
+  await page.locator('#turmaSerie').selectOption({label:'2º ano - Ensino Médio'});
+  await page.locator('#turmaLetra').fill('QA fictícia');
+  await page.locator('#turmaDisciplina').selectOption({label:'Educação Física'});
+  await page.locator('#rpTurmaExtras > summary').click();
+  await page.locator('#turmaQtd').fill('30');
+  await page.locator('#turmaSalvar').click();
+  await expect(page.locator('#formTurma')).toBeHidden();
+  await expect(page.locator('#turmaLista')).toContainText('QA fictícia');
+  await expect(page.locator('#turmaLista')).toContainText('30 estudantes');
+  const card=page.locator('#turmaLista .rp-turma-card').filter({hasText:'QA fictícia'});
+  await expect(card.getByRole('button',{name:'Excluir',exact:true})).toBeHidden();
+  await card.locator('summary').click();
+  await card.getByRole('button',{name:'Editar',exact:true}).click();
+  await expect(page.locator('#turmaQtd')).toHaveValue('30');
+  await page.locator('#turmaLetra').fill('QA não salva');
+  await page.locator('#formTurma').getByRole('button',{name:'Cancelar',exact:true}).click();
+  await expect(page.locator('#turmaLista')).not.toContainText('QA não salva');
+  await card.getByRole('button',{name:'Abrir turma',exact:true}).click();
+  await expect(page.locator('#rpCentralTurma')).toBeVisible();
+  await expect(page.locator('#rpTurmaAcoes')).toContainText('Rotina da turma');
+  await expect(page.locator('#rpTurmaAcoes')).toContainText('Planejamento');
+  await expect(page.locator('#rpTurmaAcoes').getByRole('button')).toHaveCount(12);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
