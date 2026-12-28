@@ -1283,6 +1283,8 @@ test('Mobile profile opens below the header and keeps the logo and save controls
     await expect(page.locator('#perfilNomeResumo')).toHaveText('Perfil de teste');
     await expect(profile.locator('#perfilLogo')).toHaveAttribute('type', 'file');
     await expect(profile.locator('label[for="perfilLogo"]')).toHaveText('Escolher imagem');
+    await expect(profile.locator('#rpPerfilMateriais')).not.toHaveAttribute('open','');
+    await profile.locator('#rpPerfilMateriais > summary').click();
     const chooser = page.waitForEvent('filechooser');
     await profile.locator('label[for="perfilLogo"]').click();
     expect((await chooser).isMultiple()).toBe(false);
@@ -2159,7 +2161,7 @@ test('Beta pilot admin: protected display, safe text and manual lock',async ({br
    if(data.action==='me')reply={admin:true,state:'approved',used:0};
    if(data.action==='beta-me')reply={state:'none'};
    if(data.action==='open'){unlocked=true;reply={sid:'qa-session'}}
-   if(data.action==='list')reply={rows:[],next:''};
+   if(data.action==='list')reply={rows:[{uid:'teacher',email:'teacher@example.invalid',state:'pending',version:1,changed:Date.now(),used:0,attempts:[],untracked:0}],next:'',global:{used:12,providerUsed:14,cap:400,remaining:386,minute:1,minuteCap:10,queue:0}};
    if(data.action==='beta-list'){assert.equal(unlocked,true);reply={limit:10,rows:[{uid:'teacher',email:'teacher@example.invalid',state:'active',aiState:'pending',until:Date.now()+86400000,version:1,reports:deleted?[]:[{type:'Experiência geral',rating:5,at:Date.now(),message:'<img src=x onerror=alert(1)> relato fictício'}]}]}}
    if(data.action==='beta-delete-admin'){assert.equal(data.sid,'qa-session');deleted=true;reply={ok:true,deleted:1}}
    if(data.action==='lock'){unlocked=false;reply={locked:true}}
@@ -2169,7 +2171,20 @@ test('Beta pilot admin: protected display, safe text and manual lock',async ({br
   await expect(page.locator('#unlock')).toBeVisible();
   await expect(page.locator('#admin')).toBeHidden();
   await page.locator('#unlock').click();
+  await expect(page.locator('#globalUsage')).toBeVisible();
+  await expect(page.locator('#totalUsage')).toContainText('Brasília: 12 de 400');
+  await expect(page.locator('#adminTeachers')).toBeHidden();
+  await expect(page.locator('#betaAdmin')).toBeHidden();
   await expect(page.locator('#betaSummary')).toContainText('1 relatos');
+  const initialCalls=calls.length;
+  await page.locator('[data-admin-view=teachers]').click();
+  await expect(page.locator('#rows')).toContainText('teacher@example.invalid');
+  await expect(page.getByRole('button',{name:'Aprovar',exact:true})).toBeHidden();
+  await page.locator('.admin-person-actions > summary').click();
+  await expect(page.getByRole('button',{name:'Aprovar',exact:true})).toBeVisible();
+  await page.locator('[data-admin-view=beta]').click();
+  await expect(page.locator('#betaSummary')).toContainText('1 relatos');
+  expect(calls.length).toBe(initialCalls);
   await page.locator('#betaRows summary').click();
   await expect(page.locator('#betaRows')).toContainText('<img src=x onerror=alert(1)>');
   assert.equal(await page.locator('#betaRows img').count(),0);
@@ -2180,6 +2195,8 @@ test('Beta pilot admin: protected display, safe text and manual lock',async ({br
   await page.locator('#lock').click();
   await expect(page.locator('#admin')).toBeHidden();
   await expect(page.locator('#betaRows')).toBeEmpty();
+  await expect(page.locator('#totalUsage')).toBeEmpty();
+  await expect(page.locator('#rows')).toBeEmpty();
  }finally{await context.close();}
 });
 

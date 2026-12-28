@@ -502,6 +502,8 @@ html body #paMain #assistenteProfessor #assistenteConversa li{overflow-wrap:anyw
 html body #paMain #assistenteProfessor #assistenteConversa li button{white-space:normal!important;max-width:100%}
 @media(max-width:620px){#rpPipaBoas{min-height:98px;padding:12px 34% 12px 14px}html body #paMain #assistenteProfessor #assistenteConversaTitulo{font-size:25px!important}html body #paMain #assistenteProfessor #pipaSubtitulo{font-size:14px!important}html body #paMain #assistenteProfessor #pipaSugestoes button.rp-pipa-prompt{min-height:44px!important;padding:6px 3px!important}html body #paMain #assistenteProfessor .pa-assistant-header .pa-owl-badge{width:36px!important;height:36px!important}}
 }
+</style><style id="rpPerfilCompacto">
+@media screen{html body #paMain #perfil #rpPerfilMateriais{padding:10px 12px!important;margin:8px 0!important;border:1px solid var(--rp-line)!important;border-radius:14px!important;min-width:0}html body #paMain #perfil #rpPerfilMateriais summary{font-weight:700;min-height:44px;cursor:pointer;padding:10px 4px;overflow-wrap:anywhere}html body #paMain #perfil #rpPerfilMateriais[open] .pa-profile-fields{margin-top:9px}html body #paMain #perfil .pa-profile-actions{margin-top:10px!important}}
 </style></head>
 <body><div id="rpSessionVeil" role="status" style="position:fixed;inset:0;display:grid;place-items:center;background:#f8fafc;color:#164e43;font:600 16px system-ui;z-index:9999">Preparando seu ambiente…</div><style>html[data-rp-session-loading] body > :not(#rpSessionVeil){visibility:hidden!important}html:not([data-rp-session-loading]) #rpSessionVeil{display:none!important}</style>
 <a class="pa-skip" href="#paMain">Ir para o conteúdo</a>
@@ -677,8 +679,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&b.getAttribute('ari
         <div class="field"><label for="perfilDisciplina">Disciplina padrão</label><select data-pa-picker id="perfilDisciplina"></select></div>
       </div>
     </section>
-    <section class="pa-profile-group" aria-labelledby="perfilMateriaisTitulo">
-      <h3 id="perfilMateriaisTitulo">Preferências dos materiais</h3>
+    <details id="rpPerfilMateriais" class="pa-profile-group" aria-labelledby="perfilMateriaisTitulo">
+      <summary id="perfilMateriaisTitulo">Preferências dos materiais</summary>
       <div class="pa-profile-fields">
         <div class="field"><label for="perfilModelo">Modelo de PDF</label><select data-pa-picker id="perfilModelo"><option value="institucional">Institucional</option><option value="compacto">Compacto</option><option value="classico">Clássico</option></select></div>
         <div class="field pa-profile-logo">
@@ -694,7 +696,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&b.getAttribute('ari
           </div>
         </div>
       </div>
-    </section>
+    </details>
     <div class="pa-profile-actions">
       <button class="primary" type="submit">Salvar perfil</button>
       <small id="perfilStatus" role="status"></small>
@@ -1573,7 +1575,7 @@ function atualizarResumoPerfil(){
 }
 for(const id of ['perfilNome','perfilEscola'])document.getElementById(id).addEventListener('input',atualizarResumoPerfil);
 function perfilMostrarLogo(){document.getElementById('perfilRemoverLogo').hidden=!perfilLogoRascunho;const img=document.getElementById('perfilLogoPreview');img.hidden=!perfilLogoRascunho;if(perfilLogoRascunho)img.src=perfilLogoRascunho;else img.removeAttribute('src');}
-function abrirPerfil(){telaUX('perfil');const p=document.getElementById('perfil');p.hidden=false;marcarNav('perfil');document.getElementById('perfilNome').value=docPrefs.professor;document.getElementById('perfilEscola').value=docPrefs.escola;document.getElementById('perfilSubtitulo').value=docPrefs.subtitulo;document.getElementById('perfilModelo').value=docPrefs.modelo;perfilSelect.value=perfilDisciplina;perfilLogoRascunho=docPrefs.logo;perfilMostrarLogo();atualizarResumoPerfil();document.dispatchEvent(new Event('pa-update-pickers'));window.scrollTo({top:0,behavior:'instant'});}
+function abrirPerfil(){document.getElementById('rpPerfilMateriais').open=false;telaUX('perfil');const p=document.getElementById('perfil');p.hidden=false;marcarNav('perfil');document.getElementById('perfilNome').value=docPrefs.professor;document.getElementById('perfilEscola').value=docPrefs.escola;document.getElementById('perfilSubtitulo').value=docPrefs.subtitulo;document.getElementById('perfilModelo').value=docPrefs.modelo;perfilSelect.value=perfilDisciplina;perfilLogoRascunho=docPrefs.logo;perfilMostrarLogo();atualizarResumoPerfil();document.dispatchEvent(new Event('pa-update-pickers'));window.scrollTo({top:0,behavior:'instant'});}
 function aplicarPerfilPadrao(){for(const [id,v] of [['professor',docPrefs.professor],['escola',docPrefs.escola],['disciplina',perfilDisciplina]]){const el=document.getElementById(id);if(!el.value.trim()&&v){el.value=v;el.dispatchEvent(new Event('change'));}}}
 document.getElementById('perfilLogo').onchange=async e=>{const epoch=RedeProfDados.epoch(),f=e.target.files[0];if(!f)return;if(!['image/png','image/jpeg'].includes(f.type)||f.size>2097152){alert('Selecione PNG ou JPEG de até 2 MB.');e.target.value='';return;}perfilLogoPendente=true;try{const b=await createImageBitmap(f),c=document.createElement('canvas'),scale=Math.min(1,400/Math.max(b.width,b.height));c.width=Math.max(1,Math.round(b.width*scale));c.height=Math.max(1,Math.round(b.height*scale));c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close();if(epoch!==RedeProfDados.epoch())return;perfilLogoRascunho=c.toDataURL('image/png');perfilMostrarLogo();}catch{alert('Não foi possível ler a imagem.');}finally{perfilLogoPendente=false;e.target.value='';}};
 document.getElementById('perfilRemoverLogo').onclick=()=>{if(perfilLogoPendente)return;perfilLogoRascunho='';perfilMostrarLogo();};

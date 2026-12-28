@@ -5,9 +5,18 @@ const labels={pending:'Pendente',approved:'Aprovado',suspended:'Suspenso'};
 const actions={approve:'Aprovar',suspend:'Suspender',deny:'Recusar',restore:'Reativar'};
 let auth,session,rows=[],history=[''],next='';
 let sid='',timer,deadline=0,betaRows=[],betaReady=false;
+const adminViews={overview:'adminOverview',teachers:'adminTeachers',beta:'betaAdmin'};
+function selectAdminView(view){
+ if(!Object.hasOwn(adminViews,view))return;
+ for(const [key,id] of Object.entries(adminViews))$(id).hidden=key!==view;
+ for(const b of document.querySelectorAll('[data-admin-view]'))b.setAttribute('aria-pressed',String(b.dataset.adminView===view));
+ if(view!=='overview'){$('events').hidden=true;$('events').replaceChildren();$('historyButton').setAttribute('aria-expanded','false');}
+}
+for(const b of document.querySelectorAll('[data-admin-view]'))b.addEventListener('click',()=>{if(sid&&!$('admin').hidden)selectAdminView(b.dataset.adminView);});
 function conceal(){
  clearTimeout(timer);deadline=0;sid='';rows=[];history=[''];next='';
- $('globalUsage').hidden=true; $('admin').hidden=$('events').hidden=true;
+ $('globalUsage').hidden=true;$('globalUnavailable').hidden=true; $('admin').hidden=$('events').hidden=true;selectAdminView('overview');$('historyButton').setAttribute('aria-expanded','false');
+ for(const id of ['totalUsage','capacity','traffic','page'])$(id).textContent='';$('totalBar').value=0;
  betaRows=[];betaReady=false;$('betaRows').replaceChildren();$('betaSummary').textContent='';
  $('rows').replaceChildren();$('events').replaceChildren();$('search').value=$('filter').value='';
 }
@@ -70,9 +79,9 @@ function add(parent,tag,text,cls=''){
  const el=document.createElement(tag);el.className=cls;el.textContent=text;parent.append(el);return el;
 }
 const statusTentativa={reserved:'Resultado ainda não confirmado',succeeded:'Concluída',failed:'Falha na geração',not_sent:'Interrompida antes do Gemini',unconfirmed:'Resultado não confirmado'};
-function renderTentativas(root,info){
+function renderTentativas(root,info,compact=false){
  if(!Array.isArray(info.attempts)||!Number.isInteger(info.untracked))return; // API anterior
- const box=add(root,'div','','');add(box,'strong','Tentativas de hoje');
+ const box=add(root,'div','','');if(!compact)add(box,'strong','Tentativas de hoje');
  if(info.untracked>0)add(box,'small',info.untracked+' uso(s) sem histórico detalhado.');
  const list=add(box,'ul','');
  for(const item of info.attempts){
@@ -90,10 +99,10 @@ function render(){
    add(id,'strong',row.email);
    add(id,'small','Atualizado em '+new Date(row.changed).toLocaleString('pt-BR'));
    add(card,'mark',labels[row.state],row.state);
-   const usage=add(card,'div',row.used+' de 5 hoje');
+   const usage=add(card,'div',row.used+' de 5 hoje','admin-usage');
    const bar=add(usage,'meter','');bar.max=5;bar.value=row.used;bar.setAttribute('aria-label','Gerações utilizadas');
-   renderTentativas(usage,row);
-   const buttons=add(card,'div','','line');
+   if(Array.isArray(row.attempts)&&Number.isInteger(row.untracked)){const attempts=add(usage,'details','');add(attempts,'summary','Tentativas de hoje');renderTentativas(attempts,row,true);}
+   const actionPanel=add(card,'details','','admin-person-actions');add(actionPanel,'summary','Gerenciar acesso e participação');const buttons=add(actionPanel,'div','','line');
    if(betaReady&&!betaRows.some(p=>p.uid===row.uid)&&betaRows.length<10){
      const b=add(buttons,'button','Incluir na Beta');
      b.onclick=()=>{if(confirm('Incluir '+row.email+' no programa de 30 dias? Isso não altera a autorização da IA.'))run(async signal=>{
@@ -141,7 +150,7 @@ async function loadBeta(signal){
 async function load(signal,pages=history){
  const result=await call('/admin',{action:'list',cursor:pages.at(-1)},signal);
  const g=result.global;
- $('globalUsage').hidden=!g;
+ $('globalUsage').hidden=!g;$('globalUnavailable').hidden=!!g;
  if(g){
    $('totalUsage').textContent='Brasília: '+g.used+' de '+g.cap+' · Pacífico: '+g.providerUsed+' de '+g.cap;
    $('totalBar').value=g.cap-g.remaining;
@@ -186,14 +195,14 @@ $('unlock').onclick=()=>run(async signal=>{
 $('lock').onclick=lockPanel;
 $('historyButton').onclick=()=>run(async signal=>{
  const box=$('events');
- if(!box.hidden){box.hidden=true;box.replaceChildren();return}
+ if(!box.hidden){box.hidden=true;box.replaceChildren();$('historyButton').setAttribute('aria-expanded','false');return}
  const {events}=await call('/admin',{action:'audit'},signal);
  box.replaceChildren();add(box,'h3','Últimas 50 ações');
  const names={'beta-enroll':'Participante incluído','beta-end':'Participação encerrada','beta-delete-admin':'Relatos excluídos',register:'Chave cadastrada',open:'Painel aberto',lock:'Painel bloqueado',approve:'Acesso aprovado',deny:'Pedido recusado',suspend:'Acesso suspenso',restore:'Acesso reativado'};
  for(const event of events){
    const row=add(box,'article','');add(row,'strong',names[event.action]);add(row,'span',event.target).style.overflowWrap='anywhere';add(row,'small',new Date(event.at).toLocaleString('pt-BR'));
  }
- box.hidden=false;
+ box.hidden=false;$('historyButton').setAttribute('aria-expanded','true');
 });
 document.addEventListener('visibilitychange',()=>{if(sid&&Date.now()>=deadline)lockPanel()});
 $('login').onclick=()=>run(()=>auth.signIn());

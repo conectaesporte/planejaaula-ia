@@ -1,6 +1,8 @@
 # Histórico da Beta
 
-## 4.9.9 — Agenda, biblioteca e Pipa (candidata)
+## 4.9.9 — Agenda, biblioteca, Pipa e administração (candidata)
+
+- Painel administrativo organizado em Consumo, Professores e Programa Beta, com histórico sob demanda e ações por professor recolhíveis. Preferências de materiais no perfil sob demanda, visual compacto e modo escuro do painel conforme sistema. Autenticação, sessões, permissões, cotas e operações do servidor mantidas.
 
 - Pipa com conversa em destaque, ferramentas e ajuda reunidas em seção recolhível, mensagem multilinha e atalhos que preservam texto ainda não enviado. Guia e foco de turma preservados; sem mudança de IA ou armazenamento.
 
