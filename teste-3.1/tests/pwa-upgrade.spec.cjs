@@ -2364,3 +2364,28 @@ test('Class list shows records first, and opens creation or editing on demand', 
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
+
+
+test('Agenda consults a day before opening the lesson form', async ({browser})=>{
+ const auth=`export async function prepareAuth(){return {subscribe(fn){fn(null)},synchronizationEnabled(){return false}}}`;
+ const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
+ const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
+ try{
+  const page=await context.newPage();await page.goto(base);
+  await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
+  await page.evaluate(()=>{persistirTurmas([{id:'qa-agenda',serie:'2º ano - Ensino Médio',letra:'QA',disciplina:'Educação Física',turno:'Manhã'}]);abrirCalendario(false);});
+  await expect(page.locator('#calForm')).toBeHidden();
+  const day=page.locator('#calGrade button[data-hoje=true]');
+  const date=await day.getAttribute('data-data');await day.click();
+  await expect(day).toHaveAttribute('aria-pressed','true');await expect(page.locator('#calForm')).toBeHidden();
+  await page.locator('#rpAgendaNova').click();await expect(page.locator('#calForm')).toBeVisible();
+  await expect(page.locator('#calData')).toHaveValue(date);
+  await page.locator('#calTurma').selectOption('qa-agenda');await page.locator('#calAssunto').fill('Aula fictícia');
+  await expect(page.locator('#calNotas')).toBeHidden();await page.locator('#rpAgendaExtras summary').click();await page.locator('#calNotas').fill('Observação coletiva fictícia');
+  await page.locator('#calForm button[type=submit]').click();await expect(page.locator('#calForm')).toBeHidden();await expect(page.locator('#calLista')).toContainText('Aula fictícia');
+  await page.locator('#calLista').getByRole('button',{name:'Editar',exact:true}).click();await expect(page.locator('#calNotas')).toHaveValue('Observação coletiva fictícia');
+  await page.locator('#calAssunto').fill('Não salvar');await page.locator('#calForm').getByRole('button',{name:'Cancelar',exact:true}).click();await expect(page.locator('#calLista')).toContainText('Aula fictícia');
+  await page.locator('#rpAgendaTodas').click();await expect(page.locator('#rpAgendaListaTitulo')).toHaveText('Aulas do período');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});

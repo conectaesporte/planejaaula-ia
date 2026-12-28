@@ -1,5 +1,11 @@
 # Histórico da Beta
 
+## 4.9.9 — Agenda visual (candidata)
+
+- Calendário e lista em primeiro plano; seleção de dia para consultar aulas e criação/edição sob demanda.
+- Material, situação e observações recolhíveis; ações agrupadas e integração com Pipa preservada.
+- Sem alterações na estrutura dos registros, API ou faturamento.
+
 ## 4.9.8 — Início mais compacto (candidata)
 
 - Turmas em primeiro plano: cadastro e edição sob demanda, dados opcionais recolhíveis, ações adicionais agrupadas e central da turma por áreas de trabalho.
