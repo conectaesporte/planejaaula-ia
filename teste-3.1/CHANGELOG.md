@@ -4,6 +4,7 @@
 
 - Tela inicial com saudação, Pipa e ações compactas; ferramentas em grade com ícones e menos descrições repetitivas.
 - Rotina e agenda com texto curto e ações em linha, favoritos editáveis com preferências salvas preservadas; atalhos Inclusão e BNCC.
+- Criação em etapas mais enxuta: tipo do material, estilo/metodologia e detalhes de impressão recolhíveis, revisão estruturada e destaque para gerar com a Pipa.
 - Layout responsivo e cache atualizado, sem alterações nos dados, API ou faturamento.
 
 ## 4.9.7 — Revisão antes de criar com a Pipa (candidata)

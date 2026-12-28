@@ -459,7 +459,7 @@ test('Mobile planner keeps step and generation actions above the bottom menu', a
     const nav = page.locator('#uxWizardNav');
     const steps = page.locator('#passosUX');
     const next = nav.getByRole('button', { name: /Continuar/ });
-    await expect(steps.getByRole('button', { name: /Informações/ })).toHaveAttribute('aria-current','step');
+    await expect(steps.getByRole('button', { name: /Dados/ })).toHaveAttribute('aria-current','step');
     await page.locator('#disciplina').selectOption('Educação Física');
     await page.locator('#serie').selectOption({ index: 1 });
     await page.locator('#conteudo').fill('Atletismo fictício');
@@ -1119,7 +1119,7 @@ test('Studio shows clear library, editor and document controls on a narrow scree
   await page.emulateMedia({media:'screen'});
   await page.evaluate(()=>novoPlano());
   const steps=page.locator('#passosUX');
-  await expect(steps.getByRole('button',{name:'Informações',exact:true})).toHaveAttribute('aria-current','step');
+  await expect(steps.getByRole('button',{name:'Dados',exact:true})).toHaveAttribute('aria-current','step');
   await expect(steps.locator('.pa-step-numero')).toHaveCount(3);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
  }finally{
@@ -1837,14 +1837,20 @@ test('Prévia de IA usa sugestões apenas quando o plano não tem escolha manual
    await page.goto(base);
    await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
    await page.getByText('IA e criação',{exact:true}).first().click();
-   await page.getByRole('button',{name:/Plano de aula Planejar/}).first().click();
+   await page.locator('.pa-quick').getByRole('button',{name:'Plano de aula',exact:true}).click();
+   await expect(page.locator('#rpTipoMaterial')).not.toHaveAttribute('open','');
+   await expect(page.locator('#modo')).toHaveValue('plano');
    await page.locator('#disciplina').selectOption({label:'Educação Física'});
    await page.locator('#serie').selectOption({label:'6º ano - Fundamental'});
    await page.locator('#conteudo').fill('Corrida de revezamento cooperativa. 30 participantes, meia quadra e seis bastões de papel.');
    await page.locator('#uxProximo').click();
    await page.locator('#tipo').selectOption({label:'Prática'});
+   await expect(page.locator('#detalhe')).toBeHidden();
+   await page.locator('#rpEstiloPedagogico > summary').click();
    await page.locator('#detalhe').selectOption({label:'Completo'});
    await page.locator('#uxProximo').click();
+   await expect(page.locator('#resumoUX')).toContainText('Corrida de revezamento cooperativa');
+   await expect(page.locator('#resumoUX')).toContainText('Prática');
    const prompts=[];
    await page.route('https://planejaaula-api.helisondesouza13.workers.dev/generate',async route=>{
      const headers={'access-control-allow-origin':'*','access-control-allow-headers':'content-type,authorization'};
