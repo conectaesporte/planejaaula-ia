@@ -985,11 +985,20 @@ test('A saved plan and its derived activity can each seed a new material', async
     await page.goto(base);
     await page.evaluate(()=>{
      persistirBiblioteca([{id:'material-base',dados:{modo:'plano',conteudo:'Corridas no atletismo',
-       disciplina:'Educação Física',serie:'2º ano - Ensino Médio',duracao:'50',bncc:'EM13LGG501'},
+       disciplina:'Educação Física',serie:'2º ano - Ensino Médio',duracao:'50',bncc:'EM13LGG501',professor:'Docente Fictício',escola:'Instituição Fictícia'},
        html:'<h3>Objetivos</h3><p>Organizar um circuito de corridas de revezamento.</p>',
        criado:'2026-12-10T00:00:00Z',atualizado:'2026-12-10T00:00:00Z'}]);
      abrirMaterial('material-base');
     });
+    await page.evaluate(()=>{const open=window.open;window.open=(...args)=>{const popup=open(...args);if(popup)popup.print=()=>{};return popup;};});
+    const planPopup=page.waitForEvent('popup');
+    await page.evaluate(()=>imprimirDocumento());
+    const planDocument=await planPopup;
+    await expect(planDocument.locator('header h1')).toHaveText('Corridas no atletismo');
+    await expect(planDocument.locator('header')).toContainText('Docente Fictício');
+    await expect(planDocument.locator('header')).toContainText('Instituição Fictícia');
+    await expect(planDocument.locator('meta[name=viewport]')).toHaveAttribute('content','width=device-width, initial-scale=1');
+    await planDocument.close();
     await page.getByRole('button',{name:'Criar atividade a partir do plano',exact:true}).click();
     await expect(page.locator('#planejamento')).toBeVisible();
     await expect(page.locator('#modo')).toHaveValue('avaliacao');
@@ -1032,6 +1041,8 @@ test('A saved plan and its derived activity can each seed a new material', async
     const [cabecalho,exportar]=await Promise.all([page.locator('body > header').boundingBox(),resultado.locator('#paExportarPrincipal').boundingBox()]);
     expect(exportar.y).toBeGreaterThanOrEqual(cabecalho.y+cabecalho.height);
     expect(prompts[0]).toContain('revezamento');
+    expect(prompts[0]).not.toContain('Docente Fictício');
+    expect(prompts[0]).not.toContain('Instituição Fictícia');
     expect(prompts[0]).toContain('Atividade de revisão');
     expect(prompts[0].length).toBeLessThanOrEqual(5000);
 

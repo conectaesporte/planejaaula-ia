@@ -54,7 +54,7 @@
  }
  function orientacaoDisciplina(dados){
   const d=norm(dados?.disciplina),tipo=norm(dados?.tipo);
-  if(d==='educacao fisica')return tipo.includes('pratica')?'Inclua vivência corporal real, acessível e segura pelos estudantes, seguida de reflexão; não substitua a prática por cartazes ou observação.':'Em aula teórica, use análise de situações corporais e exemplos concretos; vivência breve e segura apenas se compatível com recursos e objetivo.';
+  if(d==='educacao fisica')return tipo.includes('pratica')?'Inclua vivência corporal real e segura: estudantes executam e ajustam ações em rodadas, com alternativa motora acessível e reflexão. Não substitua a prática por cartazes ou observação.':'Em aula teórica, use análise de situações corporais e exemplos concretos; vivência breve e segura apenas se compatível com recursos e objetivo.';
   if(d==='matematica')return 'Use problema resolvido, justificativa do raciocínio, verificação de resultados e erro conceitual plausível.';
   if(/ciencias|biologia|fisica|quimica/.test(d))return 'Relacione hipótese, observação e evidência; quando houver experimento, descreva procedimento seguro, sem inventar resultados.';
   if(/historia|geografia|filosofia|sociologia/.test(d))return 'Proponha análise de fontes, perspectivas e argumentos; diferencie fatos de interpretações.';
@@ -71,8 +71,9 @@
    if(tempos.length!==4||tempos.some(n=>n<=0))avisos.push('Confira as quatro etapas com tempos positivos no formato [n min].');
    else if(tempos.reduce((a,b)=>a+b,0)!==Number(dados.duracao))erros.push('Os minutos da metodologia precisam somar '+dados.duracao+' min.');
    if(norm(dados.disciplina)==='educacao fisica'&&norm(dados.tipo).includes('pratica')){
-    const pratica=metodologia.corpo.split(/\r?\n/).find(l=>/\]\s*\*{0,2}pratica\b/.test(norm(l)));
-    if(!pratica||!/(?:arremess|lancament|lanc[aeiou]m|desloc|moviment|passes|passar a bola|salt|corrid|danc[ae]m|execut|vivenci|experiment|joguem|jogam)/.test(norm(pratica).replace(/^.*?\]\s*\*{0,2}pratica\s*:\s*/,'')))avisos.push('Confira se a etapa prática inclui ação corporal real dos estudantes, e não apenas discussão ou produção escrita.');
+    const pratica=norm(metodologia.corpo).split(/^\s*(?:[-*]\s*)?\[\d+\s*min\]/m).find(b=>/^\s*pratica\b/.test(b))||'';
+    const acao=pratica.split(/[.!?;\n]/).some(frase=>!/\b(?:nao|sem)\s+(?:executar|realizar|praticar|jogar|correr|saltar|movimentar)\b/.test(frase)&&/\b(?:arremess(?:am|em|ar)|lanc(?:am|em|ar)|desloc(?:am|em|ar)|moviment(?:am|em|ar)|salt(?:am|em|ar)|corr(?:em|am|er)|danc(?:am|em|ar)|jog(?:am|uem|ar)|pass(?:am|em|ar) a bola|chut(?:am|em|ar)|equilibr(?:am|em|ar)|dribl(?:am|em|ar)|(?:execut|vivenci|experiment|pratic|realiz)\w*\s+(?:(?:os|as|um|uma|o|a)\s+)?(?:movimentos?|gestos?|jogos?|circuitos?|passes|saltos|corridas|dancas|exercicios|acoes motoras))\b/.test(frase));
+    if(!acao)avisos.push('Confira se a etapa prática inclui ação corporal real dos estudantes, e não apenas discussão ou produção escrita.');
    }
   }
   if(/(?:alun[oa]|colega|estudante).{0,110}(?:responsavel por validar|apenas (?:marcar|observar|supervisionar|segurar)|somente (?:marcar|observar|segurar))/.test(t))avisos.push('Revise a inclusão: a responsabilidade pelas adaptações é compartilhada; não atribua papel passivo ou de validação a um estudante por sua condição.');

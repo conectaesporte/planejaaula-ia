@@ -18,7 +18,7 @@
     return new Promise((resolve,reject)=>{
       if(owner.aborted){reject(Error('Sessão encerrada.'));return;}
       const labels={disciplina:'Disciplina',serie:'Turma / etapa',conteudo:'Tema',duracao:'Duração (min)',tipo:'Tipo',recursos:'Recursos',observacoes:'Observações',detalhe:'Nível de detalhe',abordagem:'Abordagem',iaObjetivo:'Objetivo',iaInclusao:'Inclusão',iaContexto:'Contexto',iaAvaliacao:'Avaliação',formato:'Formato',dificuldade:'Dificuldade',objetivas:'Questões objetivas',discursivas:'Questões discursivas',bncc:'Referências curriculares',bloom:'Objetivo cognitivo',fonte:'Material didático fornecido',fonteModo:'Uso do material',origem:'Trecho do material pedagógico de origem',evitar:'Questões anteriores para evitar repetições'};
-      const primary=['disciplina','serie','conteudo','duracao'],rows=Object.entries(info?.fields||{}).filter(([key,value])=>Object.hasOwn(labels,key)&&value!==null&&value!==undefined&&String(value).trim()!=='');
+      const primary=['disciplina','serie','conteudo','duracao','tipo'],rows=Object.entries(info?.fields||{}).filter(([key,value])=>Object.hasOwn(labels,key)&&value!==null&&value!==undefined&&String(value).trim()!=='');
       if(!rows.length){reject(Error('Não foi possível conferir os dados do pedido. Volte e tente novamente.'));return;}
       const modal=document.createElement('dialog');
       modal.id='rpIAReview';
