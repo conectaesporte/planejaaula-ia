@@ -1,6 +1,8 @@
 # Histórico da Beta
 
-## 4.9.9 — Agenda e biblioteca visuais (candidata)
+## 4.9.9 — Agenda, biblioteca e Pipa (candidata)
+
+- Pipa com conversa em destaque, ferramentas e ajuda reunidas em seção recolhível, mensagem multilinha e atalhos que preservam texto ainda não enviado. Guia e foco de turma preservados; sem mudança de IA ou armazenamento.
 
 - Biblioteca com busca em destaque, categorias por toque, filtros e ordenação recolhíveis e indicação dos filtros ativos. Abertura como ação principal; edição, exportação, impressão, duplicação e exclusão em Mais opções. Preservadas visualizações e navegação de retorno.
 

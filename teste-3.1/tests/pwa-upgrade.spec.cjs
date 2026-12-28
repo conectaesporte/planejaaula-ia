@@ -1341,7 +1341,7 @@ test('Teacher assistant uses saved agenda and materials to prepare a review draf
     const log=assistant.locator('#assistenteConversa');
     const last=()=>log.locator('li.pa-chat-assistant').last();
     const tarefa=assistant.locator('#assistenteTarefa');
-    const abrirFerramentas=async()=>{const details=assistant.locator('details').filter({has:page.locator('[data-assistente-acao=material]')});if(!await details.evaluate(e=>e.open))await details.locator('summary').click();};
+    const abrirFerramentas=async()=>{for(const id of ['rpPipaFerramentas','rpPipaFerramentasDiretas']){const details=assistant.locator('#'+id);if(!await details.evaluate(e=>e.open))await details.locator(':scope > summary').click();}};
     await message.fill('Agenda de hoje');await send.click();
     await expect(tarefa.getByText('Aula de futsal',{exact:true})).toBeVisible();
     await message.fill('Encontrar material');
@@ -2196,6 +2196,16 @@ test('Guia opcional da Pipa preserva texto e só prepara exemplos, inclusive off
   await expect(guide).toBeHidden();
   const count=await log.count(),requests=calls.length;
   await context.setOffline(true);
+  await expect(pipa.locator('#rpPipaFerramentas')).not.toHaveAttribute('open','');
+  await pipa.locator('#rpPipaFerramentas > summary').click();
+  await expect(input).toHaveJSProperty('tagName','TEXTAREA');
+  await pipa.locator('#rpPipaAtalhos > summary').click();
+  await input.fill('Minha mensagem\ncom duas linhas');
+  await pipa.locator('#rpPipaAtalhos').getByRole('button',{name:'Minhas aulas de hoje'}).click();
+  await expect(input).toHaveValue('Minha mensagem\ncom duas linhas');
+  await expect(pipa.locator('#rpPipaAtalhoStatus')).toContainText('Envie ou apague');
+  await expect(log).toHaveCount(count);
+  await input.fill('');
   await pipa.locator('#rpPipaGuiaAbrir').click();
   await expect(guide).toBeVisible();
   await expect(guide.locator('#rpPipaGuiaTitulo')).toHaveText('Consulte sua agenda');

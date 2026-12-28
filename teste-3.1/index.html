@@ -481,6 +481,27 @@ html body #paMain #biblioteca #listaPlanos .rp-biblioteca-opcoes summary{min-hei
 html body #paMain #biblioteca #listaPlanos .rp-biblioteca-opcoes button{margin-top:5px!important}
 html body #paMain #biblioteca #listaPlanos .pa-material-identidade{flex-wrap:wrap;gap:4px}
 @media(min-width:720px){html body #paMain #biblioteca .rp-biblioteca-categorias{max-width:540px}html body #paMain #biblioteca #listaPlanos[data-visao=lista] .plano-card .actions{grid-template-columns:minmax(100px,160px) minmax(100px,190px)!important}}
+</style><style id="rpPipaConversaCompacta">
+@media screen{
+html body #paMain #assistenteProfessor:not([hidden]){gap:9px!important;padding:clamp(10px,2vw,24px)!important}
+html body #paMain #assistenteProfessor #rpPipaFoco>summary{background:var(--quick-soft)!important;border:0!important;border-radius:16px!important;padding:9px 12px!important;overflow-wrap:anywhere}
+html body #paMain #assistenteProfessor #rpPipaFerramentas>summary{border:1px solid var(--rp-line)!important;border-radius:16px!important;padding:9px 12px!important}
+html body #paMain #assistenteProfessor #rpPipaFerramentas[open]{border:1px solid var(--rp-line)!important;border-radius:16px!important;padding:5px 9px 9px!important}
+html body #paMain #assistenteProfessor #rpPipaFerramentas[open]>summary{border:0!important;border-bottom:1px solid var(--rp-line)!important;border-radius:0!important}
+html body #paMain #assistenteProfessor #rpPipaAtalhoStatus:empty{display:none!important}
+html body #paMain #assistenteProfessor #rpPipaGuiaArea{margin:8px 0!important}
+html body #paMain #assistenteProfessor #rpPipaGuiaAbrir{width:100%;margin:0!important}
+html body #paMain #assistenteProfessor #pipaPendencias:not([hidden]){border:0!important;padding:0!important;margin:0!important}
+html body #paMain #assistenteProfessor.pipa-em-conversa #rpPipaAtalhos{display:none!important}
+html body #paMain #assistenteProfessor #assistenteMensagemForm{align-items:end!important;border-radius:24px!important}
+html body #paMain #assistenteProfessor #assistenteMensagemForm #assistenteMensagem{display:block;resize:vertical;min-height:44px!important;max-height:132px!important;line-height:1.4!important;field-sizing:content;overflow-y:auto;box-sizing:border-box}
+html body #paMain #assistenteProfessor #assistenteMensagemForm:has(#pipaVoz[hidden]){grid-template-columns:minmax(0,1fr) 44px!important}
+html body #paMain #assistenteProfessor #assistenteMensagemForm:has(#pipaVoz[hidden]) button[type=submit]{grid-column:2!important}
+html body #paMain #assistenteProfessor.pipa-teclado #rpPipaFerramentas:not([open]){display:none!important}
+html body #paMain #assistenteProfessor #assistenteConversa li{overflow-wrap:anywhere}
+html body #paMain #assistenteProfessor #assistenteConversa li button{white-space:normal!important;max-width:100%}
+@media(max-width:620px){#rpPipaBoas{min-height:98px;padding:12px 34% 12px 14px}html body #paMain #assistenteProfessor #assistenteConversaTitulo{font-size:25px!important}html body #paMain #assistenteProfessor #pipaSubtitulo{font-size:14px!important}html body #paMain #assistenteProfessor #pipaSugestoes button.rp-pipa-prompt{min-height:44px!important;padding:6px 3px!important}html body #paMain #assistenteProfessor .pa-assistant-header .pa-owl-badge{width:36px!important;height:36px!important}}
+}
 </style></head>
 <body><div id="rpSessionVeil" role="status" style="position:fixed;inset:0;display:grid;place-items:center;background:#f8fafc;color:#164e43;font:600 16px system-ui;z-index:9999">Preparando seu ambiente…</div><style>html[data-rp-session-loading] body > :not(#rpSessionVeil){visibility:hidden!important}html:not([data-rp-session-loading]) #rpSessionVeil{display:none!important}</style>
 <a class="pa-skip" href="#paMain">Ir para o conteúdo</a>
@@ -905,6 +926,21 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&b.getAttribute('ari
       <button type="button" class="secondary" data-pipa-foco="Planejar para esta turma">Novo planejamento</button>
     </div>
   </details>
+  <dialog id="pipaHistorico"><h3>Histórico de conversas</h3><p>Conversas salvas neste dispositivo. Retome pedidos pendentes ou consulte mensagens anteriores.</p><div id="pipaHistoricoLista"></div><form method="dialog"><button>Fechar</button></form></dialog><section class="pa-assistant-chat" aria-label="Conversa com a Pipa">
+    <div id="rpPipaBoas"><div><h3 id="assistenteConversaTitulo">Olá, professor!</h3><p id="pipaSubtitulo">Como posso te ajudar hoje?</p></div><div class="rp-voo" aria-hidden="true"><svg viewBox="0 0 210 130" width="100%" height="100%"><circle cx="116" cy="79" r="60" fill="#ffd459"/><path d="M0 130Q38 65 101 110T220 72V140H0Z" fill="#32c9a6"/><path d="M30 133Q108 72 230 124V144H0Z" fill="#ff7656"/><path d="M37 37l4 11 11 4-11 3-4 12-4-12-11-3 11-4ZM176 24l3 8 9 3-9 3-3 8-3-8-9-3 9-3Z" fill="#fff5bc"/><path d="M55 30l8 7m3-16 4 10m13-13-1 10" stroke="#ffcd54" stroke-width="4" stroke-linecap="round"/></svg><img src="./pipa-assistente-v2.webp" alt=""></div></div>
+    <ol id="assistenteConversa" role="log" aria-label="Conversa" aria-live="polite">
+      <li class="pa-chat-assistant rp-pipa-ola"><strong>Pipa</strong><p>Oi, eu sou a Pipa! Como posso te ajudar hoje?</p></li>
+    </ol>
+    <p id="rpPipaAtalhoStatus" role="status"></p><p id="pipaVozStatus" role="status" hidden></p><div id="pipaSugestoes" role="group" aria-label="Respostas sugeridas"></div><form id="assistenteMensagemForm">
+      <div class="field">
+        <label for="assistenteMensagem">Sua mensagem</label>
+        <textarea id="assistenteMensagem" rows="1" maxlength="600" placeholder="Escreva sua mensagem..." required></textarea>
+      </div>
+      <button type="button" class="secondary" id="pipaVoz" aria-label="Ditar mensagem" aria-pressed="false" title="Ditar mensagem">🎙</button>
+      <button class="primary" type="submit" aria-label="Enviar mensagem"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 10L21 3L14 21L11 13L3 10ZM11 13L21 3"/></svg></button>
+    </form>
+    </section>
+  <details id="rpPipaFerramentas"><summary>Ferramentas e ajuda</summary>
   <div id="rpPipaGuiaArea">
     <button type="button" class="secondary" id="rpPipaGuiaAbrir" aria-controls="rpPipaGuia" aria-expanded="false">Como usar a Pipa</button>
     <section id="rpPipaGuia" aria-labelledby="rpPipaGuiaTitulo" hidden>
@@ -918,19 +954,6 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&b.getAttribute('ari
       <div class="rp-pipa-guia-nav"><button type="button" class="secondary" id="rpPipaGuiaAnterior">Anterior</button><button type="button" class="secondary" id="rpPipaGuiaProximo">Próximo</button></div>
     </section>
   </div>
-  <dialog id="pipaHistorico"><h3>Histórico de conversas</h3><p>Conversas salvas neste dispositivo. Retome pedidos pendentes ou consulte mensagens anteriores.</p><div id="pipaHistoricoLista"></div><form method="dialog"><button>Fechar</button></form></dialog><section class="pa-assistant-chat" aria-labelledby="assistenteConversaTitulo">
-    <div id="rpPipaBoas"><div><h3 id="assistenteConversaTitulo">Olá, professor!</h3><p id="pipaSubtitulo">Como posso te ajudar hoje?</p></div><div class="rp-voo" aria-hidden="true"><svg viewBox="0 0 210 130" width="100%" height="100%"><circle cx="116" cy="79" r="60" fill="#ffd459"/><path d="M0 130Q38 65 101 110T220 72V140H0Z" fill="#32c9a6"/><path d="M30 133Q108 72 230 124V144H0Z" fill="#ff7656"/><path d="M37 37l4 11 11 4-11 3-4 12-4-12-11-3 11-4ZM176 24l3 8 9 3-9 3-3 8-3-8-9-3 9-3Z" fill="#fff5bc"/><path d="M55 30l8 7m3-16 4 10m13-13-1 10" stroke="#ffcd54" stroke-width="4" stroke-linecap="round"/></svg><img src="./pipa-assistente-v2.webp" alt=""></div></div>
-    <ol id="assistenteConversa" role="log" aria-label="Conversa" aria-live="polite">
-      <li class="pa-chat-assistant rp-pipa-ola"><strong>Pipa</strong><p>Oi, eu sou a Pipa! Como posso te ajudar hoje?</p></li>
-    </ol>
-    <p id="pipaVozStatus" role="status" hidden></p><div id="pipaSugestoes" role="group" aria-label="Respostas sugeridas"></div><form id="assistenteMensagemForm">
-      <div class="field">
-        <label for="assistenteMensagem">Sua mensagem</label>
-        <input id="assistenteMensagem" type="text" maxlength="600" placeholder="Converse com a Pipa..." required>
-      </div>
-      <button type="button" class="secondary" id="pipaVoz" aria-label="Ditar mensagem" aria-pressed="false" title="Ditar mensagem">🎙</button>
-      <button class="primary" type="submit" aria-label="Enviar mensagem"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 10L21 3L14 21L11 13L3 10ZM11 13L21 3"/></svg></button>
-    </form>
     <section id="pipaPendencias" aria-label="Prioridades pedagógicas" hidden style="border:1px solid currentColor;border-radius:14px;padding:12px;margin:10px 0">
  <details id="pipaRotinaDetalhes"><summary style="cursor:pointer;font-weight:600;padding:8px 0">Prioridades da rotina</summary><p id="pipaPendenciasResumo" role="status"></p><div id="pipaPendenciasAcoes" class="actions"></div></details>
  </section><details id="rpPipaAtalhos"><summary>Atalhos de conversa</summary><div class="pa-assistant-prompts" role="group" aria-label="Sugestões de conversa">
@@ -945,14 +968,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&b.getAttribute('ari
       <button type="button" class="secondary" data-assistente-prompt="Ver formações">Minha formação</button><button type="button" class="secondary" data-assistente-prompt="Relatório pedagógico">Relatórios pedagógicos</button><button type="button" class="secondary" data-assistente-prompt="O que devo priorizar?">Minhas prioridades</button><button type="button" class="secondary" data-assistente-prompt="Criar sequência didática">Sequência didática</button><button type="button" class="secondary" data-assistente-prompt="Acompanhar aprendizagem">Aprendizagem</button><button type="button" class="secondary" data-assistente-prompt="Minha rotina">Minha rotina</button><button type="button" class="secondary" data-assistente-prompt="Minhas preferências">Preferências</button>
     </div></details>
 
-  </section>
-  <details><summary>Mais ferramentas</summary><div class="pa-assistant-actions" role="group" aria-label="Ações do assistente">
+  <details id="rpPipaFerramentasDiretas"><summary>Abrir ferramentas</summary><div class="pa-assistant-actions" role="group" aria-label="Ações do assistente">
     <button type="button" class="secondary" data-assistente-acao="agenda" aria-pressed="false">Consultar agenda</button>
     <button type="button" class="secondary" data-assistente-acao="material" aria-pressed="false">Encontrar material</button>
     <button type="button" class="secondary" data-assistente-acao="preparar" aria-pressed="false">Preparar aula</button>
     <button type="button" class="secondary" data-assistente-acao="agendar" aria-pressed="false">Agendar aula</button>
     <button type="button" class="secondary" onclick="abrirOportunidades('cursos')">Ver formações</button>
   </div>
+  </details>
   </details>
   <section id="assistenteTarefa" aria-labelledby="assistenteTarefaTitulo" hidden>
     <h3 id="assistenteTarefaTitulo"></h3>
@@ -2838,17 +2861,22 @@ function responderAssistente(texto) {
 
 for (const botao of document.querySelectorAll('[data-assistente-prompt]')) {
  botao.addEventListener('click', () => {
-  document.getElementById('assistenteMensagem').value = botao.dataset.assistentePrompt;
+  const mensagem=document.getElementById('assistenteMensagem');
+  if(mensagem.value.trim()){document.getElementById('rpPipaAtalhoStatus').textContent='Envie ou apague sua mensagem antes de usar um atalho.';mensagem.focus();return;}
+  mensagem.value = botao.dataset.assistentePrompt;
   document.getElementById('assistenteMensagemForm').requestSubmit();
+  document.getElementById('rpPipaFerramentas').open=false;
   document.getElementById('assistenteMensagem').focus({preventScroll:true});
  });
 }
+document.getElementById('assistenteMensagem').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(hover:hover) and (pointer:fine)').matches){e.preventDefault();document.getElementById('assistenteMensagemForm').requestSubmit();}});
 document.getElementById('assistenteMensagemForm').addEventListener('submit', evento => {
  evento.preventDefault();
  const campo = document.getElementById('assistenteMensagem');
  const texto = campo.value.trim();
  if (!texto) return;
  campo.value = '';
+ document.getElementById('rpPipaAtalhoStatus').textContent='';
  enviarMensagemAssistente(texto);
 });
 
@@ -3102,6 +3130,11 @@ function reiniciarPipa(){
  document.getElementById('assistenteConversa').replaceChildren();
  document.getElementById('assistenteProfessor').classList.remove('pipa-em-conversa');
  document.getElementById('pipaMaisAtalhos').open=false;
+ document.getElementById('rpPipaAtalhos').open=false;
+ document.getElementById('rpPipaFerramentas').open=false;
+ document.getElementById('rpPipaAtalhoStatus').textContent='';
+ document.getElementById('rpPipaFerramentasDiretas').open=false;
+ document.getElementById('pipaRotinaDetalhes').open=false;
  document.getElementById('assistenteTarefa').hidden=true;
  document.getElementById('assistenteMensagem').value='';
  mensagemAssistente('Oi! Como posso te ajudar hoje?');
