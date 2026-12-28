@@ -157,7 +157,6 @@ test('worker registra falha, timeout incerto e interrupção antes do provedor s
  assert.equal(provider,2);
  const u=publicUsage(await call('a',false));assert.equal(u.used,3);assert.deepEqual(u.attempts.map(a=>a.status),['failed','unconfirmed','not_sent']);
 });
-
 test('consulta autenticada mostra somente histórico da própria conta e não permite consultar UID informado',async()=>{
  const {manage}=await import('./access.mjs');
  const {quota,call,send}=setup();
