@@ -955,6 +955,8 @@ test('The redesigned dashboard keeps its actions usable on desktop and narrow mo
     expect(firstTile.height).toBeLessThan(120);
     expect((await hero.boundingBox()).height).toBeLessThan(240);
     await expect(quick.locator('small').first()).toBeHidden();
+    await expect(tiles.nth(0).locator('.pa-quick-num')).toBeVisible();
+    await expect(tiles.nth(1).locator('.pa-quick-num')).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
     const theme=page.locator('#temaUX');
     await theme.click();
