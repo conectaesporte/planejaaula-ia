@@ -475,13 +475,13 @@ test('Mobile planner keeps step and generation actions above the bottom menu', a
     await expect(page.locator('#observacoes')).toHaveValue('Observação para o teste');
     await next.click();
     await expect(steps.getByRole('button', { name: /Revisar/ })).toHaveAttribute('aria-current','step');
-    await expect(nav.getByRole('button', { name: /Gerar plano com Gemini/ })).toBeVisible();
+    await expect(nav.getByRole('button', { name: /Gerar plano com a Pipa/ })).toBeVisible();
     await nav.getByRole('button', { name: /Gerar plano demonstrativo/ }).click();
     await expect(page.locator('#painelResultado')).toBeVisible();
     await create();
     await page.locator('#rpCriacao').getByRole('button', { name: /^Provas e atividades/ }).click();
     await steps.getByRole('button', { name: /Revisar/ }).click();
-    await expect(nav.getByRole('button', { name: /Gerar avaliação com Gemini/ })).toBeVisible();
+    await expect(nav.getByRole('button', { name: /Gerar avaliação com a Pipa/ })).toBeVisible();
     await expect(nav.getByRole('button', { name: /Gerar plano demonstrativo/ })).toBeHidden();
   } finally {
     await context.close();
@@ -1004,13 +1004,23 @@ test('A saved plan and its derived activity can each seed a new material', async
     await page.locator('#passosUX').getByRole('button',{name:/Revisar/}).click();
     await expect(page.locator('#tokenIA,#bqIAToken')).toHaveCount(0);
     await page.locator('#gerarIA').click();
-    const reviewText=page.getByLabel('Texto para a IA'),original=await reviewText.inputValue();
+    const reviewText=page.getByLabel('Texto para a IA');
+    await expect(page.locator('#rpIAReview')).toBeVisible();
+    await expect(page.locator('#rpReviewTitle')).toBeFocused();
+    await expect(page.locator('#rpReviewSummary')).toContainText('Avaliação');
+    await expect(reviewText).toBeHidden();
+    assert.equal(prompts.length,0);
+    await page.locator('#rpReviewDetails > summary').click();
+    await expect(reviewText).toBeVisible();await expect(reviewText).not.toBeEditable();
+    const original=await reviewText.inputValue();
+    await page.locator('#rpReviewEdit').click();
+    await expect(reviewText).toBeFocused();await expect(reviewText).toBeEditable();
     await reviewText.fill('Aluno: Nome Fictício');
-    await page.getByText('Revisei e quero enviar').click();
+    await page.getByText('Revisei, gerar com a Pipa').click();
     await expect(page.locator('dialog[open] p[role=alert]')).toContainText('dados pessoais');
     assert.equal(prompts.length,0);
     await reviewText.fill(original);
-    await page.getByText('Revisei e quero enviar').click();
+    await page.getByText('Revisei, gerar com a Pipa').click();
     await expect(page.getByRole('button',{name:'Criar plano a partir da atividade',exact:true})).toBeVisible();
     const resultado=page.locator('#painelResultado');
     await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBe(0);
@@ -1025,7 +1035,7 @@ test('A saved plan and its derived activity can each seed a new material', async
     await expect(page.locator('#origemPedagogica')).toHaveValue(/Explique como organizar um circuito/);
     await page.locator('#passosUX').getByRole('button',{name:/Revisar/}).click();
     await expect(page.locator('#tokenIA,#bqIAToken')).toHaveCount(0);
-    await page.locator('#gerarIA').click();await page.getByText('Revisei e quero enviar').click();
+    await page.locator('#gerarIA').click();await page.getByText('Revisei, gerar com a Pipa').click();
     await expect(page.getByRole('button',{name:'Criar atividade a partir do plano',exact:true})).toBeVisible();
     expect(prompts[1]).toContain('Explique como organizar um circuito');
     assert.deepEqual(await page.evaluate(()=>biblioteca.map(item=>item.dados.modo)),['plano','avaliacao','plano']);
@@ -1808,8 +1818,9 @@ test('Prévia de IA usa sugestões apenas quando o plano não tem escolha manual
    await page.locator('#uxProximo').click();
    const preview=async()=>{
      await page.locator('#gerarIA').click();
+     await page.locator('#rpReviewDetails > summary').click();
      const text=await page.getByLabel('Texto para a IA').inputValue({timeout:5000});
-     await page.locator('dialog[open]').getByText('Cancelar',{exact:true}).click();
+     await page.locator('#rpIAReview').getByText('Voltar e editar',{exact:true}).click();
      return text;
    };
    const auto=await preview();
@@ -2245,8 +2256,8 @@ test('Qualidade pedagógica rejeita BNCC incompatível antes do envio e revisa r
   assert.equal(prompts.length,0);
   await page.evaluate(()=>{document.getElementById('bncc').value='EF67EF03';});
   await page.locator('#gerarIA').click();
-  await expect(page.getByLabel('Texto para a IA')).toBeVisible();expect(await page.getByLabel('Texto para a IA').inputValue()).toContain('EF67EF03');
-  await page.getByText('Revisei e quero enviar').click();
+  await page.locator('#rpReviewDetails > summary').click();await expect(page.getByLabel('Texto para a IA')).toBeVisible();expect(await page.getByLabel('Texto para a IA').inputValue()).toContain('EF67EF03');
+  await page.getByText('Revisei, gerar com a Pipa').click();
   const dialog=page.locator('#rpQualidadeRevisao');
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('#rpQualidadeErros')).toContainText('EF06MA07');

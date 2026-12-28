@@ -1,5 +1,11 @@
 # Histórico da Beta
 
+## 4.9.7 — Revisão antes de criar com a Pipa (candidata)
+
+- Resumo pedagógico dos dados informados, com instruções completas ocultas por padrão, disponíveis para conferência e edição intencional. Sem foco inicial no campo de texto.
+- Aviso de privacidade, bloqueio de dados pessoais e confirmação antes do envio mantidos para planos, avaliações e questões. Nenhuma chamada automática introduzida.
+- Botões de geração identificados com a Pipa, versão e cache atualizados.
+
 ## 4.9.6 — Controle e transparência do consumo (candidata)
 
 - Identificação única por solicitação para evitar duplicidade em reenvios; bloqueio de chamadas simultâneas no cliente atualizado.
