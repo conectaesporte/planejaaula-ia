@@ -27,7 +27,7 @@ function reset(){
  rows=[];history=[''];next='';$('rows').replaceChildren();$('search').value=$('filter').value='';
  $('betaSelf').hidden=$('betaForm').hidden=true;$('betaForm').reset();$('betaState').textContent=$('betaFeedbackStatus').textContent=$('betaReportCount').textContent='';$('betaDelete').hidden=true;$('betaPrivacy').open=false;
  $('admin').hidden=$('self').hidden=true;$('account').textContent='';$('title').textContent='Acesso à IA';
- $('status').textContent='';$('state').textContent='';
+ $('status').textContent='';$('state').textContent='';$('selfAttempts').replaceChildren();
 }
 async function run(fn){
  const signal=session.signal;
@@ -69,6 +69,19 @@ async function call(route,data,signal){
 function add(parent,tag,text,cls=''){
  const el=document.createElement(tag);el.className=cls;el.textContent=text;parent.append(el);return el;
 }
+const statusTentativa={reserved:'Resultado ainda não confirmado',succeeded:'Concluída',failed:'Falha na geração',not_sent:'Interrompida antes do Gemini',unconfirmed:'Resultado não confirmado'};
+function renderTentativas(root,info){
+ if(!Array.isArray(info.attempts)||!Number.isInteger(info.untracked))return; // API anterior
+ const box=add(root,'div','','');add(box,'strong','Tentativas de hoje');
+ if(info.untracked>0)add(box,'small',info.untracked+' uso(s) sem histórico detalhado.');
+ const list=add(box,'ul','');
+ for(const item of info.attempts){
+   if(!Number.isSafeInteger(item.at)||!Number.isFinite(new Date(item.at).getTime())||!Object.hasOwn(statusTentativa,item.status))continue;
+   const hora=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'}).format(new Date(item.at));
+   add(list,'li',hora+' — '+statusTentativa[item.status]);
+ }
+ if(!info.attempts.length&&!info.untracked)add(box,'small','Nenhuma tentativa registrada hoje.');
+}
 function render(){
  $('rows').replaceChildren();
  for(const row of rows){
@@ -79,6 +92,7 @@ function render(){
    add(card,'mark',labels[row.state],row.state);
    const usage=add(card,'div',row.used+' de 5 hoje');
    const bar=add(usage,'meter','');bar.max=5;bar.value=row.used;bar.setAttribute('aria-label','Gerações utilizadas');
+   renderTentativas(usage,row);
    const buttons=add(card,'div','','line');
    if(betaReady&&!betaRows.some(p=>p.uid===row.uid)&&betaRows.length<10){
      const b=add(buttons,'button','Incluir na Beta');
@@ -146,7 +160,8 @@ async function view(signal,action='me'){
  const info=await call('/access',{action},signal);
  $('self').hidden=false;$('request').hidden=info.state!=='new';
  $('state').textContent={new:'Ao solicitar, você compartilha seu e-mail e identificador Google do Firebase com a administração do Rede Prof.',pending:'Solicitação enviada. Aguarde a aprovação.',approved:'Acesso aprovado. Você já pode gerar materiais.',suspended:'Acesso suspenso. Procure a administração.',changed:'A conta mudou. Procure a administração.'}[info.state];
- if(info.state==='approved')$('state').textContent+=' Meu consumo hoje: '+info.used+' de 5.';
+ $('selfAttempts').replaceChildren();
+ if(info.state==='approved'){$('state').textContent+=' Meu consumo hoje: '+info.used+' de 5.';renderTentativas($('selfAttempts'),info);}
  $('gate').hidden=!info.admin;
  $('betaSelf').hidden=false;
  try{

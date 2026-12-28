@@ -1,5 +1,6 @@
 import {createRemoteJWKSet, jwtVerify} from 'jose';
 import {reportInput} from './pilot.mjs';
+import {publicUsage} from './global.mjs';
 const project='planejaaula-ia';
 const keys=createRemoteJWKSet(new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'));
 export async function identity(request,env,verify=jwtVerify){
@@ -39,7 +40,7 @@ export function globalQuota(env){
 async function consumption(env,uid){
  const res=await globalQuota(env).fetch('https://quota.internal/',{method:'POST',body:JSON.stringify({uid})});
  if(!res.ok)throw Error('quota');
- return (await res.json()).count;
+ return publicUsage(await res.json());
 }
 export function dayKey(now){
   return new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
@@ -104,11 +105,11 @@ export async function manage(request,env,reply,verify){
    }
    if(!['me','request'].includes(action))return reply({},400);
    const record=action==='request'?await staff.call({action,uid:who.uid,email:who.email}):await staff.lookup(who.uid);
-   let used=0;
+   let usage={used:0,attempts:[],untracked:0};
    if(record?.state==='approved'&&record.email===who.email){
-     used=await consumption(env,who.uid);
+     usage=await consumption(env,who.uid);
    }
-   return reply({admin:who.admin,used,state:record&&record.email!==who.email?'changed':record?.state||'new'});
+   return reply({admin:who.admin,...usage,state:record&&record.email!==who.email?'changed':record?.state||'new'});
  }
  const origin=request.headers.get('Origin');
  if(!env.ADMIN_ORIGIN||origin!==env.ADMIN_ORIGIN)return reply({},403);
@@ -123,7 +124,7 @@ export async function manage(request,env,reply,verify){
    const page=await staff.call({...context,cursor});
    if(page.error)return gateResult(page);
    await Promise.all(page.rows.map(async row=>{
-     row.used=await consumption(env,row.uid);
+     Object.assign(row,await consumption(env,row.uid));
    }));
    const stats=await globalQuota(env).fetch('https://quota.internal/');
    if(!stats.ok)throw Error('quota');

@@ -1,5 +1,5 @@
 (() => {
-  let session = new AbortController();
+  let session = new AbortController(), activeOwner=null;
   function endSession() {
     const previous = session;
     session = new AbortController();
@@ -22,7 +22,9 @@
       modal.innerHTML='<h2 id="rpReviewTitle">Revise antes de enviar à IA</h2><p>Este é o texto completo. Remova nomes, escola, diagnósticos e detalhes que permitam reconhecer estudantes. O filtro pode não detectar tudo.</p><textarea aria-label="Texto para a IA" style="width:100%;height:36dvh" spellcheck="false" autocomplete="off"></textarea><p role="alert"></p><button type="button" class="secondary">Cancelar</button> <button type="button" class="primary">Revisei e quero enviar</button>';
       const field=modal.querySelector('textarea'),[cancel,send]=modal.querySelectorAll('button');
       field.value=text;
+      let finished=false;
       const finish=value=>{
+        if(finished)return;finished=true;
         owner.removeEventListener('abort',stop);
         field.value='';modal.remove();
         if(value)resolve(value);else reject(Error('Envio cancelado.'));
@@ -42,6 +44,9 @@
   }
   async function generate(prompt, owner) {
     if (owner !== session.signal || owner.aborted) throw new Error('Sessão encerrada.');
+    if(activeOwner===owner)throw Error('Uma solicitação já está em andamento. Aguarde a conclusão.');
+    activeOwner=owner;
+    try{
     prompt=await review(prompt,owner);
     if(owner.aborted)throw Error('Sessão encerrada.');
     let token;
@@ -58,7 +63,7 @@
     try {
       const res = await fetch('https://planejaaula-api.helisondesouza13.workers.dev/generate', {
         method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer '+token},
-        body:JSON.stringify({prompt}), signal:controller.signal,
+        body:JSON.stringify({prompt,requestId:crypto.randomUUID()}), signal:controller.signal,
         cache:'no-store', credentials:'omit', redirect:'error', referrerPolicy:'no-referrer'
       });
       const data = await res.json();
@@ -67,6 +72,7 @@
         throw new Error(res.status === 401 ? 'Entre novamente com o Google.' :
           res.status === 403 ? 'Esta conta ainda não foi aprovada para usar a IA.' :
           res.status === 422 ? 'Remova dados pessoais do material.' :
+          data?.code === 'DUPLICATE_REQUEST' ? 'Esta solicitação já foi registrada. Nenhuma nova geração foi descontada. Confira o painel de acesso.' :
           data?.code === 'GLOBAL_LIMIT' ? 'O Rede Prof atingiu o limite diário compartilhado. Tente mais tarde. Sua cota pessoal foi preservada.' :
           data?.code === 'QUEUE_FULL' ? 'A fila está cheia. Tente em um minuto. Sua cota pessoal foi preservada.' :
           data?.code === 'DAILY_LIMIT' ? 'Você usou as 5 gerações de hoje. O limite volta à meia-noite de Brasília.' :
@@ -79,6 +85,7 @@
       clearTimeout(timeout);
       owner.removeEventListener('abort', cancel);
     }
+    }finally{if(activeOwner===owner)activeOwner=null;}
   }
   window.RedeProfIA = Object.freeze({get session(){return session.signal}, generate});
 })();
