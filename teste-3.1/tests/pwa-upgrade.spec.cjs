@@ -363,6 +363,7 @@ test('Returning from a material or question restores the working list', async ({
       await page.locator('#'+id+'Gatilho').click();
       await page.locator('#paSeletor').getByRole('button',{name:nome,exact:true}).click();
     };
+    await page.locator('#rpBibliotecaFiltros summary').click();
     await choose('filtroDisciplina','Educação Física');
     await choose('ordemUX','Título A–Z');
     const open = page.locator('[data-material-biblioteca="plan-15"]').getByRole('button', { name: 'Abrir', exact: true });
@@ -1142,6 +1143,8 @@ test('Library selections open branded panels and keep the active filter visible'
    })));
    abrirBibliotecaTipo('');
   });
+  await expect(page.locator('#rpBibliotecaFiltros')).not.toHaveAttribute('open','');
+  await page.locator('#rpBibliotecaFiltros summary').click();
   const trigger=page.locator('#filtroDisciplinaGatilho');
   const dialog=page.getByRole('dialog',{name:'Disciplina',exact:true});
   await trigger.click();
@@ -2386,6 +2389,31 @@ test('Agenda consults a day before opening the lesson form', async ({browser})=>
   await page.locator('#calLista').getByRole('button',{name:'Editar',exact:true}).click();await expect(page.locator('#calNotas')).toHaveValue('Observação coletiva fictícia');
   await page.locator('#calAssunto').fill('Não salvar');await page.locator('#calForm').getByRole('button',{name:'Cancelar',exact:true}).click();await expect(page.locator('#calLista')).toContainText('Aula fictícia');
   await page.locator('#rpAgendaTodas').click();await expect(page.locator('#rpAgendaListaTitulo')).toHaveText('Aulas do período');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
+
+
+test('Library categories and compact filters preserve stored materials', async ({browser})=>{
+ const auth=`export async function prepareAuth(){return {subscribe(fn){fn(null)},synchronizationEnabled(){return false}}}`;
+ const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
+ const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
+ try{
+  const page=await context.newPage();await page.goto(base);
+  await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
+  await page.evaluate(()=>{persistirBiblioteca([{id:'qa-lib1',dados:{modo:'plano',conteudo:'Ginástica',disciplina:'Educação Física',serie:'2º ano'},html:'<p>Plano fictício</p>',atualizado:'2026-12-20T00:00:00Z'},{id:'qa-lib2',dados:{modo:'avaliacao',conteudo:'Frações',disciplina:'Matemática',serie:'6º ano'},html:'<p>Avaliação fictícia</p>',atualizado:'2026-12-21T00:00:00Z'}]);abrirBibliotecaTipo('');});
+  await expect(page.locator('#rpBibliotecaFiltros')).not.toHaveAttribute('open','');
+  await page.locator('#rpBibliotecaCategorias').getByRole('button',{name:'Avaliações',exact:true}).click();
+  await expect(page.locator('#listaPlanos article')).toHaveCount(1);await expect(page.locator('#listaPlanos')).toContainText('Frações');
+  await page.locator('#rpBibliotecaCategorias').getByRole('button',{name:'Todos',exact:true}).click();
+  await expect(page.locator('#listaPlanos article')).toHaveCount(2);
+  await page.locator('#buscaPlanos').fill('Ginástica');
+  const card=page.locator('[data-material-biblioteca="qa-lib1"]');await expect(card).toBeVisible();await expect(card.getByRole('button',{name:'Exportar',exact:true})).toBeHidden();
+  await card.locator('summary').click();await expect(card.getByRole('button',{name:'Exportar',exact:true})).toBeVisible();
+  await expect(card.getByRole('button',{name:'Duplicar',exact:true})).toBeVisible();
+  await card.getByRole('button',{name:'Abrir',exact:true}).click();await expect(page.locator('#painelResultado')).toBeVisible();
+  await page.locator('#painelResultado').getByRole('button',{name:/Biblioteca/}).click();await expect(page.locator('#buscaPlanos')).toHaveValue('Ginástica');
+  expect(await page.evaluate(()=>biblioteca.length)).toBe(2);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });

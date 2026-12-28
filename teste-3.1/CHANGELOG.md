@@ -1,6 +1,8 @@
 # Histórico da Beta
 
-## 4.9.9 — Agenda visual (candidata)
+## 4.9.9 — Agenda e biblioteca visuais (candidata)
+
+- Biblioteca com busca em destaque, categorias por toque, filtros e ordenação recolhíveis e indicação dos filtros ativos. Abertura como ação principal; edição, exportação, impressão, duplicação e exclusão em Mais opções. Preservadas visualizações e navegação de retorno.
 
 - Calendário e lista em primeiro plano; seleção de dia para consultar aulas e criação/edição sob demanda.
 - Material, situação e observações recolhíveis; ações agrupadas e integração com Pipa preservada.
