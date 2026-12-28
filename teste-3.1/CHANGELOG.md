@@ -2,6 +2,8 @@
 
 ## 4.9.8 — Início mais compacto (candidata)
 
+- Turmas em primeiro plano: cadastro e edição sob demanda, dados opcionais recolhíveis, ações adicionais agrupadas e central da turma por áreas de trabalho.
+
 - Tela inicial com saudação, Pipa e ações compactas; ferramentas em grade com ícones e menos descrições repetitivas.
 - Rotina e agenda com texto curto e ações em linha, favoritos editáveis com preferências salvas preservadas; atalhos Inclusão e BNCC.
 - Criação em etapas mais enxuta: tipo do material, estilo/metodologia e detalhes de impressão recolhíveis, revisão estruturada e destaque para gerar com a Pipa.

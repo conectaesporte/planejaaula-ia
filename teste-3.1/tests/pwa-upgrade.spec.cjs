@@ -2325,3 +2325,42 @@ test('Qualidade pedagógica rejeita BNCC incompatível antes do envio e revisa r
   expect(prompts[0]).toContain('comandos curtos');expect(prompts[0].length).toBeLessThanOrEqual(5000);
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
+
+
+test('Class list shows records first, and opens creation or editing on demand', async ({browser}) => {
+ const auth=`export async function prepareAuth(){return {subscribe(fn){fn(null)},synchronizationEnabled(){return false}}}`;
+ const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
+ const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
+ try{
+  const page=await context.newPage();await page.goto(base);
+  await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
+  await page.evaluate(()=>abrirTurmas());
+  await expect(page.locator('#formTurma')).toBeHidden();
+  await page.locator('#rpNovaTurma').click();
+  await expect(page.locator('#formTurma')).toBeVisible();
+  await expect(page.locator('#turmaQtd')).toBeHidden();
+  await page.locator('#turmaSerie').selectOption({label:'2º ano - Ensino Médio'});
+  await page.locator('#turmaLetra').fill('QA fictícia');
+  await page.locator('#turmaDisciplina').selectOption({label:'Educação Física'});
+  await page.locator('#rpTurmaExtras > summary').click();
+  await page.locator('#turmaQtd').fill('30');
+  await page.locator('#turmaSalvar').click();
+  await expect(page.locator('#formTurma')).toBeHidden();
+  await expect(page.locator('#turmaLista')).toContainText('QA fictícia');
+  await expect(page.locator('#turmaLista')).toContainText('30 estudantes');
+  const card=page.locator('#turmaLista .rp-turma-card').filter({hasText:'QA fictícia'});
+  await expect(card.getByRole('button',{name:'Excluir',exact:true})).toBeHidden();
+  await card.locator('summary').click();
+  await card.getByRole('button',{name:'Editar',exact:true}).click();
+  await expect(page.locator('#turmaQtd')).toHaveValue('30');
+  await page.locator('#turmaLetra').fill('QA não salva');
+  await page.locator('#formTurma').getByRole('button',{name:'Cancelar',exact:true}).click();
+  await expect(page.locator('#turmaLista')).not.toContainText('QA não salva');
+  await card.getByRole('button',{name:'Abrir turma',exact:true}).click();
+  await expect(page.locator('#rpCentralTurma')).toBeVisible();
+  await expect(page.locator('#rpTurmaAcoes')).toContainText('Rotina da turma');
+  await expect(page.locator('#rpTurmaAcoes')).toContainText('Planejamento');
+  await expect(page.locator('#rpTurmaAcoes').getByRole('button')).toHaveCount(12);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
