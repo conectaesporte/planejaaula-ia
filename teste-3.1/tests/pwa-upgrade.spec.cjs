@@ -948,11 +948,21 @@ test('The redesigned dashboard keeps its actions usable on desktop and narrow mo
     await page.locator('#rpUserToggle').click();
     const quick=dashboard.getByRole('region',{name:'Acesso rápido'});
     expect((await quick.boundingBox()).y).toBeLessThan((await progress.boundingBox()).y);
+    const tiles=quick.locator('button.pa-quick-item:not([hidden])');
+    await expect(tiles).toHaveCount(3);
+    const [firstTile,secondTile]=await Promise.all([tiles.nth(0).boundingBox(),tiles.nth(1).boundingBox()]);
+    expect(Math.abs(firstTile.y-secondTile.y)).toBeLessThan(5);
+    expect(firstTile.height).toBeLessThan(120);
+    expect((await hero.boundingBox()).height).toBeLessThan(240);
+    await expect(quick.locator('small').first()).toBeHidden();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
     const theme=page.locator('#temaUX');
     await theme.click();
     await expect(page.locator('html')).toHaveAttribute('data-tema','escuro');
     await dashboard.locator('#redeprofAmbientes').getByRole('button',{name:'IA e criação',exact:true}).click();
+    await expect(quick.getByRole('button',{name:'Inclusão',exact:true})).toBeVisible();
+    await expect(quick.getByRole('button',{name:'BNCC',exact:true})).toBeVisible();
+    await expect(quick.locator('button.pa-quick-item:not([hidden])')).toHaveCount(6);
     await hero.getByRole('button',{name:'+ Criar material',exact:true}).click();
     await expect(page.getByRole('dialog',{name:'Criar material'})).toBeVisible();
   }finally{
