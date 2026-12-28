@@ -2,7 +2,7 @@
 
 ## 4.9.7 — Revisão antes de criar com a Pipa (candidata)
 
-- Resumo pedagógico dos dados informados, com instruções completas ocultas por padrão, disponíveis para conferência e edição intencional. Sem foco inicial no campo de texto.
+- Conferência exclusiva dos dados pedagógicos efetivamente utilizados, sem exibir instruções técnicas em nenhuma etapa da interface. Correções no formulário de origem; resumo principal e dados adicionais expansíveis, sem campos de edição no diálogo.
 - Aviso de privacidade, bloqueio de dados pessoais e confirmação antes do envio mantidos para planos, avaliações e questões. Nenhuma chamada automática introduzida.
 - Botões de geração identificados com a Pipa, versão e cache atualizados.
 

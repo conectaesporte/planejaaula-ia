@@ -1003,24 +1003,29 @@ test('A saved plan and its derived activity can each seed a new material', async
     await page.locator('#discursivas').fill('1');
     await page.locator('#passosUX').getByRole('button',{name:/Revisar/}).click();
     await expect(page.locator('#tokenIA,#bqIAToken')).toHaveCount(0);
+    const temaOriginal=await page.locator('#conteudo').inputValue();
+    await page.evaluate(()=>{document.getElementById('conteudo').value='Jogos cooperativos. Aluno: Nome Fictício. teste@example.invalid';});
     await page.locator('#gerarIA').click();
-    const reviewText=page.getByLabel('Texto para a IA');
-    await expect(page.locator('#rpIAReview')).toBeVisible();
+    const review=page.locator('#rpIAReview');
+    await expect(review).toBeVisible();
     await expect(page.locator('#rpReviewTitle')).toBeFocused();
     await expect(page.locator('#rpReviewSummary')).toContainText('Avaliação');
-    await expect(reviewText).toBeHidden();
+    await expect(review.locator('textarea,input')).toHaveCount(0);
+    await expect(review).not.toContainText('Você é um assistente pedagógico brasileiro');
+    await expect(review.locator('[role=alert]')).toContainText('dados pessoais');
+    await expect(page.locator('#rpReviewSend')).toBeDisabled();
     assert.equal(prompts.length,0);
-    await page.locator('#rpReviewDetails > summary').click();
-    await expect(reviewText).toBeVisible();await expect(reviewText).not.toBeEditable();
-    const original=await reviewText.inputValue();
-    await page.locator('#rpReviewEdit').click();
-    await expect(reviewText).toBeFocused();await expect(reviewText).toBeEditable();
-    await reviewText.fill('Aluno: Nome Fictício');
-    await page.getByText('Revisei, gerar com a Pipa').click();
-    await expect(page.locator('dialog[open] p[role=alert]')).toContainText('dados pessoais');
+    await page.locator('#rpReviewCancel').click();
+    await expect(page.locator('#gerarIA')).toBeEnabled();
+    await page.evaluate(v=>{document.getElementById('conteudo').value=v},temaOriginal);
+    await page.locator('#gerarIA').click();
+    await expect(review).toBeVisible();
+    await expect(page.locator('#rpReviewTitle')).toBeFocused();
+    await expect(review.locator('textarea,input')).toHaveCount(0);
+    await expect(review).not.toContainText('Tarefa EXCLUSIVA');
+    await expect(page.locator('#rpReviewSend')).toBeEnabled();
     assert.equal(prompts.length,0);
-    await reviewText.fill(original);
-    await page.getByText('Revisei, gerar com a Pipa').click();
+    await page.locator('#rpReviewSend').click();
     await expect(page.getByRole('button',{name:'Criar plano a partir da atividade',exact:true})).toBeVisible();
     const resultado=page.locator('#painelResultado');
     await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBe(0);
@@ -1801,7 +1806,8 @@ test('Roteiro aplicável reconhece tarefas, orienta a quadra e distingue referê
 });
 
 test('Prévia de IA usa sugestões apenas quando o plano não tem escolha manual',async({browser})=>{
- const {server,base}=await serveBeta();
+ const auth=`export async function prepareAuth(){return {async generationToken(){return 'ficticio-local'},subscribe(listener){listener(null);},synchronizationEnabled(){return false}}}`;
+ const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
  const ctx=await browser.newContext({serviceWorkers:'block'});
  try{
    const page=await ctx.newPage();
@@ -1816,20 +1822,36 @@ test('Prévia de IA usa sugestões apenas quando o plano não tem escolha manual
    await page.locator('#tipo').selectOption({label:'Prática'});
    await page.locator('#detalhe').selectOption({label:'Completo'});
    await page.locator('#uxProximo').click();
+   const prompts=[];
+   await page.route('https://planejaaula-api.helisondesouza13.workers.dev/generate',async route=>{
+     const headers={'access-control-allow-origin':'*','access-control-allow-headers':'content-type,authorization'};
+     if(route.request().method()==='OPTIONS'){await route.fulfill({status:204,headers});return;}
+     prompts.push(route.request().postDataJSON().prompt);
+     await route.fulfill({status:429,headers,json:{code:'DAILY_LIMIT'}});
+   });
    const preview=async()=>{
+     const before=prompts.length;
      await page.locator('#gerarIA').click();
+     await expect(page.locator('#rpIAReview')).toBeVisible();
+     await expect(page.locator('#rpReviewTitle')).toBeFocused();
      await page.locator('#rpReviewDetails > summary').click();
-     const text=await page.getByLabel('Texto para a IA').inputValue({timeout:5000});
-     await page.locator('#rpIAReview').getByText('Voltar e editar',{exact:true}).click();
-     return text;
+     const summary=await page.locator('#rpReviewSummary').innerText();
+     assert.doesNotMatch(summary,/Você é um assistente pedagógico brasileiro|Gere em português/);
+     assert.equal(prompts.length,before);
+     await page.locator('#rpReviewSend').click();
+     await expect(page.locator('#statusIA')).toContainText('Você usou as 5 gerações');
+     await expect(page.locator('#gerarIA')).toBeEnabled();
+     assert.equal(prompts.length,before+1);
+     return {summary,prompt:prompts.at(-1)};
    };
    const auto=await preview();
-   assert.match(auto,/EF67EF03/);assert.match(auto,/EF67EF04/);
-   assert.match(auto,/zona de troca/);assert(auto.length<=5000);
+   assert.match(auto.summary,/EF67EF03/);assert.match(auto.summary,/EF67EF04/);
+   assert.match(auto.prompt,/EF67EF03/);assert.match(auto.prompt,/EF67EF04/);
+   assert.match(auto.prompt,/zona de troca/);assert(auto.prompt.length<=5000);
    assert.equal(await page.locator('#bncc').inputValue(),'');
    await page.evaluate(()=>{document.getElementById('bncc').value='EF67EF05'});
    const manual=await preview();
-   assert.match(manual,/EF67EF05/);assert.doesNotMatch(manual,/EF67EF0[34]/);
+   assert.match(manual.summary,/EF67EF05/);assert.doesNotMatch(manual.summary,/EF67EF0[34]/);assert.match(manual.prompt,/EF67EF05/);assert.doesNotMatch(manual.prompt,/EF67EF0[34]/);
  }finally{await ctx.close();server.close()}
 });
 
@@ -2256,7 +2278,7 @@ test('Qualidade pedagógica rejeita BNCC incompatível antes do envio e revisa r
   assert.equal(prompts.length,0);
   await page.evaluate(()=>{document.getElementById('bncc').value='EF67EF03';});
   await page.locator('#gerarIA').click();
-  await page.locator('#rpReviewDetails > summary').click();await expect(page.getByLabel('Texto para a IA')).toBeVisible();expect(await page.getByLabel('Texto para a IA').inputValue()).toContain('EF67EF03');
+  await page.locator('#rpReviewDetails > summary').click();await expect(page.locator('#rpReviewSummary')).toContainText('EF67EF03');await expect(page.locator('#rpIAReview textarea')).toHaveCount(0);
   await page.getByText('Revisei, gerar com a Pipa').click();
   const dialog=page.locator('#rpQualidadeRevisao');
   await expect(dialog).toBeVisible();
