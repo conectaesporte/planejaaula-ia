@@ -1,5 +1,13 @@
 # Histórico da Beta
 
+## 4.9.7 — Revisão antes de criar com a Pipa (candidata)
+
+- Conferência exclusiva dos dados pedagógicos efetivamente utilizados, sem exibir instruções técnicas em nenhuma etapa da interface. Correções no formulário de origem; resumo principal e dados adicionais expansíveis, sem campos de edição no diálogo.
+- Aviso de privacidade, bloqueio de dados pessoais e confirmação antes do envio mantidos para planos, avaliações e questões. Nenhuma chamada automática introduzida.
+- Botões de geração identificados com a Pipa, versão e cache atualizados.
+- Educação Física prática e teórico-prática: orientações para execução, ajuste e nova vivência corporal, com alerta local mais específico; aulas teóricas respeitadas.
+- Exportações apresentam o tema como título, identificação profissional separada e leitura móvel aprimorada.
+
 ## 4.9.6 — Controle e transparência do consumo (candidata)
 
 - Identificação única por solicitação para evitar duplicidade em reenvios; bloqueio de chamadas simultâneas no cliente atualizado.

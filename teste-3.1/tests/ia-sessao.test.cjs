@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 function setup(fetch){
  const window=new EventTarget(),fields={a:{textContent:'teste'},b:{textContent:'teste'}};
  const context={window,document:{querySelectorAll:()=>Object.values(fields)},prepareAuth:async()=>({generationToken:async()=>'ficticio'}),fetch,crypto:require('node:crypto').webcrypto,AbortController,setTimeout,clearTimeout,DOMException};
- vm.runInNewContext(fs.readFileSync(__dirname+'/../modules/ia-sessao.js','utf8').replace('await review(prompt,owner)','prompt').replace("await import('../firebase/auth.js')",'{prepareAuth:globalThis.prepareAuth}'),context);
+ vm.runInNewContext(fs.readFileSync(__dirname+'/../modules/ia-sessao.js','utf8').replace('await review(prompt,owner,reviewInfo)','prompt').replace("await import('../firebase/auth.js')",'{prepareAuth:globalThis.prepareAuth}'),context);
  return {window,fields,ia:window.RedeProfIA};
 }
 for(const event of ['pagehide','pa-session-generation-change']){
