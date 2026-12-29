@@ -107,7 +107,7 @@ async function lerAcervo(ctx,gestao=false){
   return {...prova,id:chave.slice(ctx.provas.length)};
  });
  const rascunhos=ctx.rascunhos.map(chave=>JSON.parse(localStorage.getItem(chave)));
- return {materials,questions,provas,rascunhos,...(gestao?lerGestao(ctx):{})};
+ return {materials,questions,provas,rascunhos,...(gestao?{...lerGestao(ctx),planejamentos:window.RedeProfLetivo.open(localStorage,ctx.workspace.scope).read().rows}:{})};
 }
 function normalizarAcervo(dados,ctx,versao){
  if(!objeto(dados))throw Error('Conteúdo do backup inválido.');
@@ -125,6 +125,7 @@ function normalizarAcervo(dados,ctx,versao){
  if(versao===BACKUP_V3){
   if(ctx.conta||!ctx.workspace)throw Error('Selecione o acervo principal para backups V3.');
   Object.assign(acervo,normalizeWorkspaceRecords(dados));
+  acervo.planejamentos=window.RedeProfLetivo.normalizeRows(Object.hasOwn(dados,'planejamentos')?dados.planejamentos:[]);
  }
  return acervo;
 }
@@ -214,6 +215,9 @@ async function conferir(file,password=""){
    const p=plan.workspace[kind];
    linha(label,p.writes.length,p.identical,p.conflicts,p.blocked);
   }
+  const p=plan.planejamentos;
+  linha('Planejamentos letivos',p.writes.length,p.identical,p.conflicts,p.blocked);
+  if(p.capacity)linha('Planejamentos letivos',0,0,0,p.capacity,'sem espaço livre');
   if(plan.questionsBlocked)linha('Questões',0,0,0,plan.questionsBlocked,'sem material vinculado');
   if(plan.draftsBlocked)linha('Rascunhos',0,0,0,plan.draftsBlocked,'sem turma vinculada');
  }
@@ -244,11 +248,12 @@ function planejarV3(dados,atuais,ctx,onlyPresent=false){
  const turmas=eligible('turmas'),materials=eligible('materials');
  const questions=dados.questions.filter(q=>q.materialOrigem==null||q.materialOrigem===''||materials.has(String(q.materialOrigem)));
  const drafts=dados.rascunhos.map(d=>d?.dados.turmaVinculo&&!turmas.has(d.dados.turmaVinculo)?null:d);
- return {workspace,questions,drafts,questionsBlocked:dados.questions.length-questions.length,draftsBlocked:dados.rascunhos.filter(Boolean).length-drafts.filter(Boolean).length};
+ const planejamentos=window.RedeProfLetivo.planRestore(dados.planejamentos,atuais.planejamentos,turmas);
+ return {workspace,questions,drafts,planejamentos,eligibleTurmas:turmas,questionsBlocked:dados.questions.length-questions.length,draftsBlocked:dados.rascunhos.filter(Boolean).length-drafts.filter(Boolean).length};
 }
 async function restaurarV3(ctx,dados){
- const feitos={turmas:0,agenda:0,materials:0,questions:0,provas:0,rascunho:0};
- const report=()=>resumir(feitos)+', '+feitos.turmas+' turma(s) e '+feitos.agenda+' aula(s)';
+ const feitos={turmas:0,agenda:0,materials:0,questions:0,provas:0,rascunho:0,planejamentos:0};
+ const report=()=>resumir(feitos)+', '+feitos.turmas+' turma(s) e '+feitos.agenda+' aula(s), '+feitos.planejamentos+' planejamento(s) letivo(s)';
  const restore=async()=>{
   try{
    if(!navigator.locks)throw Error('Este navegador não oferece o bloqueio necessário para uma restauração V3 segura.');
@@ -287,10 +292,14 @@ async function restaurarV3(ctx,dados){
     if(localStorage.getItem(chave)!==null){semEspaco++;continue;}
     localStorage.setItem(chave,JSON.stringify(draft));feitos.rascunho++;
    }
-   const blocked=Object.values(currentPlan.workspace).reduce((n,p)=>n+p.conflicts+p.blocked,0)+currentPlan.questionsBlocked+currentPlan.draftsBlocked;
+   exigirSessao(ctx);
+   const planejamentos=window.RedeProfLetivo.open(localStorage,ctx.workspace.scope).restore(dados.planejamentos,currentPlan.eligibleTurmas);
+   feitos.planejamentos=planejamentos.writes.length;
+   if(feitos.planejamentos)window.dispatchEvent(new Event('rp-letivo-restored'));
+   const blocked=Object.values(currentPlan.workspace).reduce((n,p)=>n+p.conflicts+p.blocked,0)+currentPlan.questionsBlocked+currentPlan.draftsBlocked+planejamentos.conflicts+planejamentos.blocked;
    const others=classificar(allowed.questions,fresh.questions,'questions',ctx).conflitos.length+classificar(dados.provas,after.provas,'provas',ctx).conflitos.length;
    limparArquivo();
-   status((Object.values(feitos).some(Boolean)?'Restaurado: '+report()+'. ':'Nenhum registro novo foi recuperado. Seus registros foram mantidos. ')+(blocked+others?' '+(blocked+others)+' item(ns) em conflito ou com vínculo indisponível foram preservados sem importação.':'')+(semEspaco?' '+semEspaco+' rascunho(s) sem espaço livre.':''));
+   status((Object.values(feitos).some(Boolean)?'Restaurado: '+report()+'. ':'Nenhum registro novo foi recuperado. Seus registros foram mantidos. ')+(blocked+others?' '+(blocked+others)+' item(ns) em conflito ou com vínculo indisponível foram preservados sem importação.':'')+(semEspaco?' '+semEspaco+' rascunho(s) sem espaço livre.':'')+(planejamentos.capacity?' '+planejamentos.capacity+' planejamento(s) sem espaço livre.':''));
   }catch(erro){
    if(ctx.ativa())status('Restauração interrompida. Gravados: '+report()+'. '+erro.message+' Tente novamente; os registros já importados serão preservados.');
   }finally{if(ctx.ativa())ctx.local.depois();}
@@ -372,7 +381,7 @@ function atualizarConta(){
  escopo.options[1].disabled=!habilitada;
  $('paBackupConta').hidden=!habilitada;
  if(!habilitada)escopo.value='local';
- $('paBackupAcervoInfo').textContent=escopo.value==='conta'?'Materiais, questões, provas e rascunhos das cópias individuais.':'Turmas, agenda, materiais, questões, provas e rascunhos. Preferências não incluídas.';
+ $('paBackupAcervoInfo').textContent=escopo.value==='conta'?'Materiais, questões, provas e rascunhos das cópias individuais.':'Turmas, agenda, planejamentos letivos, materiais, questões, provas e rascunhos. Preferências não incluídas. Para recuperar planejamentos, use a versão 5.0 ou posterior.';
 }
 function limparArquivo(){
  arquivoPendente=null;arquivo.value='';$('rpRestorePass').value='';

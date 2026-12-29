@@ -70,3 +70,60 @@ test('scripts inline sintaxe',()=>{for(const m of html.matchAll(/<script\b([^>]*
 
 
 }
+
+
+test('planejamento letivo salva bimestres por ano, turma e conta sem sobrescrever outros registros',()=>{
+ const api=require('../modules/planejamento-letivo.js'),map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+ const a=api.open(storage,'conta:prof-a'),b=api.open(storage,'conta:prof-b'),guest=api.open(storage,'visitante');
+ let snap=a.read(),r=api.blank(2027,'turma-a','2º A');r.bimestres['1'].conteudos='Jogos cooperativos';r.bimestres['4'].avaliacao='Registro reflexivo';snap=a.save(snap,r);
+ let other=api.blank(2027,'turma-b','2º B');other.bimestres['2'].conteudos='Danças';snap=a.save(snap,other);
+ let prev=api.blank(2026,'turma-a','2º A');prev.bimestres['1'].conteudos='Atletismo';snap=a.save(snap,prev);
+ const reopened=api.open(storage,'conta:prof-a').read();assert.equal(reopened.rows.length,3);assert.equal(reopened.rows.find(x=>x.year===2027&&x.turma==='turma-a').bimestres['4'].avaliacao,'Registro reflexivo');assert.equal(b.read().rows.length,0);assert.equal(guest.read().rows.length,0);assert.match(api.format(r,'anual'),/Jogos cooperativos/);assert.match(api.format(r,'4'),/Registro reflexivo/);
+ const stale=reopened;other.bimestres['2'].conteudos='Novas danças';a.save(reopened,other);assert.throws(()=>a.save(stale,r),/outra janela/);assert.equal(a.read().rows.length,3);
+});
+test('planejamento letivo não substitui registros locais inválidos',()=>{
+ const api=require('../modules/planejamento-letivo.js');let raw='malformado';const storage={getItem:()=>raw,setItem:(_,v)=>raw=v};const a=api.open(storage,'conta:x');assert.throws(()=>a.read());assert.throws(()=>a.save({raw,rows:[]},api.blank(2027,'','')));assert.equal(raw,'malformado');
+});
+
+test('backup letivo restaura somente planos ausentes e com turma compatível',()=>{
+ const api=require('../modules/planejamento-letivo.js'),map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+ const store=api.open(storage,'conta:backup'),make=(year,tid,content)=>{const r=api.blank(year,tid,'Turma');r.bimestres['1'].conteudos=content;return r;};
+ const original=make(2027,'a','Preservado');store.save(store.read(),original);
+ const incoming=[make(2027,'a','Diferente'),make(2028,'a','Novo'),make(2027,'b','Sem vínculo'),make(2027,'','Sem turma')];
+ let plan=store.restore(incoming,new Set(['a']));assert.equal(plan.writes.length,2);assert.equal(plan.conflicts,1);assert.equal(plan.blocked,1);
+ assert.equal(store.read().rows.find(r=>r.year===2027&&r.turma==='a').bimestres['1'].conteudos,'Preservado');
+ plan=store.restore(incoming,new Set(['a']));assert.equal(plan.writes.length,0);assert.equal(plan.identical,2);assert.equal(store.read().rows.length,3);
+ assert.throws(()=>store.restore([incoming[0],incoming[0]],new Set(['a'])),/duplicado/);
+ assert.equal(store.read().rows.length,3);assert.deepEqual(api.open(storage,'conta:outro').read().rows,[]);
+});
+test('backup letivo normaliza apenas campos previstos e preserva conteúdo ao atingir limite',()=>{
+ const api=require('../modules/planejamento-letivo.js');
+ const current=Array.from({length:300},(_,i)=>api.blank(2027,'a'+i,'Turma'));
+ const row=api.blank(2028,'b','Outra');row.tokenIA='secreto';row.bimestres['1'].extra='ignorar';
+ const clean=api.normalizeRows([row]);assert.equal(clean[0].tokenIA,undefined);assert.equal(clean[0].bimestres['1'].extra,undefined);
+ const plan=api.planRestore(clean,current,new Set(['b']));assert.equal(plan.capacity,1);assert.equal(plan.writes.length,0);
+});
+
+test('acompanhamento letivo utiliza datas da escola e registros reais sem confundir turmas',()=>{
+ const api=require('../modules/planejamento-letivo.js');let r=api.blank(2027,'t1','2º A');
+ const agenda=[{id:'a1',turma:'t1',data:'2027-02-02',estado:'Ministrada',material:'m1'},{id:'a2',turma:'t1',data:'2027-03-03',estado:'Planejada',material:'m2'},{id:'a3',turma:'t1',data:'2027-04-01',estado:'Cancelada',material:'m3'},{id:'a4',turma:'t1',data:'2027-04-03',estado:'Adiada'},{id:'a5',turma:'t2',data:'2027-03-02',estado:'Ministrada'},{id:'a6',turma:'t1',data:'2027-05-01',estado:'Ministrada'},{id:'a7',turma:'t1',data:'2027-03-05',estado:'Outro'}];
+ const mats=[{id:'m1',dados:{turmaVinculo:'t1'}},{id:'m2',dados:{}},{id:'m3',dados:{turmaVinculo:'t2'}},{id:'m4',dados:{turmaId:'t1'}}],diary=[{data:'2027-03-05'},{data:'2027-06-01'}];
+ assert.equal(api.overview(r,'1',agenda,mats,diary).configured,false);
+ r=api.setRange(r,'1','2027-02-01','2027-04-30');const a=api.overview(r,'1',agenda,mats,diary);
+ assert.deepEqual([a.done,a.planned,a.postponed,a.cancelled,a.other,a.diary],[1,1,1,1,1,1]);assert.deepEqual(a.materials.map(x=>x.id),['m1','m2']);assert.deepEqual(a.classMaterials.map(x=>x.id),['m1','m4']);assert.equal(api.overview(r,'anual',agenda,mats,diary).done,2);
+ assert.throws(()=>api.setRange(r,'2','2027-04-30','2027-06-01'),/sobrepor/);assert.throws(()=>api.setRange(r,'2','2027-02-30','2027-06-01'),/válidos/);assert.throws(()=>api.setRange(r,'2','2026-12-01','2027-06-01'),/válidos/);assert.equal(api.setRange(r,'1','','').bimestres['1'].inicio,'');
+ assert.equal(api.planRestore([r],[],new Set(['t1'])).writes[0].bimestres['1'].fim,'2027-04-30');
+ const old=api.blank(2027,'t1','2º A');for(const b of Object.values(old.bimestres)){delete b.inicio;delete b.fim;}assert.equal(api.normalizeRows([old])[0].bimestres['1'].inicio,'');
+});
+
+test('Pipa prioriza registros explícitos, não infere conteúdo trabalhado e preserva confirmação no backup',()=>{
+ const api=require('../modules/planejamento-letivo.js');let r=api.blank(2027,'t1','2º A');
+ r.bimestres['1'].conteudos='Jogos cooperativos\nDanças\nDanças';r=api.setRange(r,'1','2027-02-01','2027-04-30');
+ const b=r.bimestres['1'];assert.equal(api.progress(b).all.length,2);api.mark(b,'Jogos cooperativos',true);
+ const agendas=[{id:'a',turma:'t1',data:'2027-03-01',estado:'Ministrada',assunto:'Danças'},{id:'b',turma:'t1',data:'2027-03-06',estado:'Planejada',assunto:'Futsal',material:'m1'},{id:'c',turma:'t2',data:'2027-03-04',estado:'Planejada',assunto:'Outra turma'}];
+ const materials=[{id:'m1',dados:{conteudo:'Futsal',turmaVinculo:'t1'}},{id:'m2',dados:{conteudo:'Danças',turmaVinculo:'t1'}}];
+ const s=api.suggest(r,'1','2027-03-03',agendas,materials);assert.equal(s.topic,'Futsal');assert.equal(s.material.id,'m1');assert.equal(s.last.assunto,'Danças');assert.deepEqual(s.progress.pending,['Danças']);assert.equal(api.currentPeriod(r,'2027-03-03'),'1');assert.equal(api.currentPeriod(r,'2027-05-01'),null);
+ const local=api.suggest(r,'1','2027-03-07',agendas,materials);assert.equal(local.topic,'Danças');assert.equal(local.material.id,'m2');
+ const restored=api.planRestore([r],[],new Set(['t1'])).writes[0];assert.deepEqual(api.progress(restored.bimestres['1']).done,['Jogos cooperativos']);assert.match(api.format(r,'1'),/\[Trabalhado\] Jogos cooperativos/);
+ b.conteudos='Jogos com regras diferentes\nDanças';api.reconcile(b);assert.deepEqual(api.progress(b).done,[]);assert.throws(()=>api.mark(b,'Inexistente',true));const bad=JSON.parse(JSON.stringify(r));bad.bimestres['1'].trabalhados=['Inexistente'];assert.throws(()=>api.normalizeRows([bad]),/inválido/);
+});

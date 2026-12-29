@@ -795,6 +795,10 @@ test('Encrypted Backup V3 preserves class and lesson links, rejects other accoun
    persistirTurmas(classes);
    persistirBiblioteca(classes.map((t,i)=>({id:'m'+(i+1),dados:{modo:'plano',conteudo:'Tema fictício '+t.id,turmaVinculo:t.id},html:'<p>Plano fictício '+t.id+'</p>'})));
    calPersistir(classes.map((t,i)=>({id:'a'+(i+1),data,hora:'08:00',assunto:'Aula '+t.id,turma:t.id,turmaNome:t.letra,material:'m'+(i+1),estado:'Planejada',notas:''})).concat([{id:'a4',data,assunto:'Aula independente',turma:'t3',material:'',estado:'Planejada'}]));
+   const store=RedeProfLetivo.open(localStorage,RedeProfDados.current().scope);
+   for(const [year,tid,label,content] of [[2027,'t1','2º A','Jogos cooperativos'],[2027,'t2','2º B','Dança'],[2027,'t3','2º C','Atletismo'],[2028,'t1','2º A','Futsal']]){
+    const row=RedeProfLetivo.blank(year,tid,label);row.bimestres['1'].conteudos=content;store.save(store.read(),row);
+   }
    const prefix='planejaaula-rascunho-v1:conta:qa-v3-a';
    localStorage.setItem(prefix,JSON.stringify({dados:{modo:'plano',turmaVinculo:'t1',conteudo:'Rascunho válido'},passo:1,atualizado:data}));
    localStorage.setItem(prefix+':2',JSON.stringify({dados:{modo:'plano',turmaVinculo:'t2',conteudo:'Rascunho bloqueado'},passo:1,atualizado:data}));
@@ -802,7 +806,7 @@ test('Encrypted Backup V3 preserves class and lesson links, rejects other accoun
   const d=await open(p);await d.locator('#paBackupCriar').click();await d.locator('#rpPass').fill(pwd);await d.locator('#rpRepeat').fill(pwd);
   const downloaded=p.waitForEvent('download');await d.getByRole('button',{name:'Baixar backup'}).click();
   const payload=fs.readFileSync(await(await downloaded).path());assert.equal(payload.subarray(0,4).toString(),'RPB1');
-  assert(!payload.includes(Buffer.from('Tema fictício')));
+  assert(!payload.includes(Buffer.from('Tema fictício')));assert(!payload.includes(Buffer.from('Jogos cooperativos')));
   const r=await target.newPage();await r.goto(base);await switchIdentity(r,'qa-v3-b');
   let dialog=await open(r);
   const upload=async(password=pwd,buffer=payload)=>{
@@ -818,11 +822,13 @@ test('Encrypted Backup V3 preserves class and lesson links, rejects other accoun
   await r.evaluate(()=>{
    persistirTurmas([{id:'t2',serie:'3º ano',letra:'X',disciplina:'Matemática',turno:'Tarde',qtd:'15',escola:'Original'}]);
    persistirBiblioteca([{id:'m3',dados:{modo:'plano',conteudo:'Material original'},html:'<p>Original</p>'}]);
+   const store=RedeProfLetivo.open(localStorage,RedeProfDados.current().scope),row=RedeProfLetivo.blank(2028,'t1','2º A');row.bimestres['1'].conteudos='Conteúdo preservado';store.save(store.read(),row);
   });
   dialog=await open(r);
   await upload('senha-incorreta');await expect(dialog.locator('#paBackupStatus')).toContainText('Senha incorreta');
   await upload();await expect(dialog.locator('#paBackupContagem')).toContainText('2 para recuperar · 1 com conteúdo diferente');
   await expect(dialog.locator('#paBackupContagem')).toContainText('2 para recuperar');
+  await expect(dialog.locator('#paBackupContagem li').filter({hasText:'Planejamentos letivos'})).toContainText('2 para recuperar');
   await expect(dialog.locator('#paBackupConflitos')).toBeDisabled();
   await expect(dialog.locator('#paBackupOpcoesConflitos')).toBeHidden();
   await r.evaluate(()=>{
@@ -838,6 +844,7 @@ test('Encrypted Backup V3 preserves class and lesson links, rejects other accoun
   await upload();await expect(dialog.locator('#paBackupContagem')).toContainText('2 já existente(s)');
   await dialog.getByRole('button',{name:'Restaurar backup'}).click();
   await expect(dialog.locator('#paBackupStatus')).toContainText('0 turma(s) e 2 aula(s)');
+  await expect(dialog.locator('#paBackupStatus')).toContainText('2 planejamento(s) letivo(s)');
   await expect(dialog.locator('#paBackupStatus')).toContainText('vínculo indisponível');
   await upload();await expect(dialog.locator('#paBackupStatus')).toContainText('Nenhum registro novo disponível');
   await dialog.getByRole('button',{name:'Restaurar backup'}).click();
@@ -851,8 +858,11 @@ test('Encrypted Backup V3 preserves class and lesson links, rejects other accoun
   assert.equal(result.materials.find(m=>m.id==='m1').dados.turmaVinculo,'t1');
   assert.deepEqual(result.agenda.map(a=>a.id).sort(),['a1','a4']);assert.equal(result.agenda.find(a=>a.id==='a1').material,'m1');
   assert.deepEqual(result.drafts.filter(Boolean).map(d=>d.dados.conteudo),['Rascunho válido']);
+  const plans=await r.evaluate(()=>RedeProfLetivo.open(localStorage,RedeProfDados.current().scope).read().rows.map(p=>[p.year,p.turma,p.bimestres['1'].conteudos]));
+  assert.deepEqual(plans.sort(),[[2027,'t1','Jogos cooperativos'],[2027,'t3','Atletismo'],[2028,'t1','Conteúdo preservado']].sort());
   await switchIdentity(r,'qa-v3-b');
   assert.deepEqual(await r.evaluate(()=>RedeProfDados.current().list('planejaaula-teste212-agenda-v1')),[]);
+  assert.deepEqual(await r.evaluate(()=>RedeProfLetivo.open(localStorage,RedeProfDados.current().scope).read().rows),[]);
  }finally{await source.close();await target.close();await new Promise(resolve=>server.close(resolve));}
 });
 
@@ -2324,7 +2334,9 @@ test('Pipa trabalha com a turma selecionada, retoma contexto e reaproveita mater
   const send=async texto=>{await pipa.locator('#assistenteMensagem').fill(texto);await pipa.getByRole('button',{name:'Enviar mensagem',exact:true}).click();};
   await foco.locator('summary').click();await sel.selectOption('qa-foco-a');
   await expect(foco.locator('summary')).toContainText('Educação Física');
+  await page.evaluate(()=>{const api=RedeProfLetivo,year=new Date().getFullYear(),store=api.open(localStorage,RedeProfDados.current().scope);let row=api.blank(year,'qa-foco-a','Turma A');row.bimestres['1'].conteudos='Futsal\nVôlei';row=api.setRange(row,'1',year+'-01-01',year+'-12-31');api.mark(row.bimestres['1'],'Futsal',true);store.save(store.read(),row);});
   const requests=calls.length;await context.setOffline(true);
+  await foco.getByRole('button',{name:'Acompanhar planejamento',exact:true}).click();await expect(ultima()).toContainText('1 de 2 temas confirmados');await expect(ultima()).toContainText('Próxima aula planejada: Futsal');await expect(ultima()).not.toContainText('Atletismo');
   await foco.getByRole('button',{name:'Agenda da turma',exact:true}).click();
   await expect(ultima()).toContainText('Futsal');await expect(ultima()).not.toContainText('Atletismo');
   await send('E amanhã?');await expect(ultima()).toContainText('Vôlei');await expect(ultima()).not.toContainText('Futsal');
@@ -2430,7 +2442,8 @@ test('Class list shows records first, and opens creation or editing on demand', 
   await expect(page.locator('#rpCentralTurma')).toBeVisible();
   await expect(page.locator('#rpTurmaAcoes')).toContainText('Rotina da turma');
   await expect(page.locator('#rpTurmaAcoes')).toContainText('Planejamento');
-  await expect(page.locator('#rpTurmaAcoes').getByRole('button')).toHaveCount(12);
+  await expect(page.locator('#rpTurmaAcoes').getByRole('button')).toHaveCount(13);
+  await expect(page.locator('#rpTurmaAcoes').getByRole('button',{name:'Planejamento letivo',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
@@ -2496,5 +2509,50 @@ test('Compact menu, question filters and theme gallery remain usable at 320px',a
   await page.locator('#rpBqFiltros > summary').click();await page.locator('#bqFiltroTipo').selectOption('discursiva');await expect(page.locator('#rpBqFiltroResumo')).toHaveText('1 ativo');await page.locator('#rpBqFiltros > summary').click();await expect(page.locator('#rpBqFiltroResumo')).toHaveText('1 ativo');
   await abrir();await menu.getByRole('button',{name:'Galeria de Temas',exact:true}).click();await expect(page.locator('#rpAtelierDecoracao')).not.toHaveAttribute('open','');await page.locator('#rpAtelierDecoracao > summary').click();await expect(page.locator('#atelierIntensidade')).toBeVisible();await expect(page.locator('#atelierAnimar')).toBeVisible();
   await abrir();await menu.getByRole('button',{name:'Descobrir',exact:true}).click();await expect(page.locator('.pa-discover-chips')).toBeVisible();expect(await page.locator('.pa-discover-chips').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length)).toBe(2);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
+
+test('Planejamento letivo persiste por turma e ano, funciona offline e isola contas',async({browser})=>{
+ const auth=`export async function prepareAuth(){return {subscribe(listener){listener(JSON.parse(sessionStorage.getItem('qa-auth-state')||'null'));window.addEventListener('qa-auth',e=>{sessionStorage.setItem('qa-auth-state',JSON.stringify(e.detail));listener(e.detail);});},synchronizationEnabled(){return false;}};}`;
+ const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
+ const context=await browser.newContext({viewport:{width:320,height:740}});
+ try{
+  const page=await context.newPage();await page.goto(base);await page.waitForFunction(()=>navigator.serviceWorker.controller);await switchIdentity(page,'qa-letivo-a');
+  await page.evaluate(()=>{persistirTurmas([{id:'t-a',serie:'2º ano',letra:'A',disciplina:'Educação Física'},{id:'t-b',serie:'2º ano',letra:'B',disciplina:'Educação Física'}]);abrirPlanejamentoLetivoRP('t-a');});
+  await expect(page.locator('#rpLetivo')).toBeVisible();
+  const year=await page.locator('#rpLetAno').inputValue();
+  await page.evaluate(year=>{persistirBiblioteca([{id:'letivo-m1',dados:{modo:'plano',conteudo:'Atividade de cooperação',turmaVinculo:'t-a'},html:'<p>Material de teste</p>'},{id:'letivo-m2',dados:{modo:'plano',conteudo:'Outra turma',turmaVinculo:'t-b'},html:'<p>Outro</p>'}]);calPersistir([{id:'letivo-a1',data:year+'-02-03',hora:'08:00',assunto:'Jogos em equipe',turma:'t-a',material:'letivo-m1',estado:'Ministrada'},{id:'letivo-a2',data:year+'-03-03',hora:'08:00',assunto:'Aula planejada',turma:'t-a',estado:'Planejada'},{id:'letivo-a3',data:year+'-05-03',hora:'08:00',assunto:'Fora do bimestre',turma:'t-a',estado:'Ministrada'},{id:'letivo-a4',data:year+'-02-03',hora:'08:00',assunto:'Outra turma',turma:'t-b',estado:'Ministrada'}]);},year);
+  await page.locator('#rpLetCampos').getByRole('button',{name:/1º bimestre/}).click();
+  await page.locator('#rpLetCampo-conteudos').fill('Jogos cooperativos\nDanças');
+  await expect(page.locator('#rpLetStatus')).toContainText('salvo');
+  await page.locator('#rpLetProgresso').getByText('Marcar conteúdos',{exact:true}).click();await page.locator('#rpLetProgresso').getByRole('checkbox',{name:'Jogos cooperativos'}).check();await expect(page.locator('#rpLetProgressoResumo')).toContainText('1 de 2');
+  await expect(page.locator('#rpLetResumo')).toContainText('Defina as datas');
+  await page.locator('#rpLetCampos').getByText('Datas do bimestre',{exact:true}).click();
+  await page.locator('#rpLetData-inicio').fill(year+'-02-01');await page.locator('#rpLetData-fim').fill(year+'-04-30');
+  await page.getByRole('button',{name:'Salvar datas'}).click();await expect(page.locator('#rpLetResumo')).toContainText('1 ministrada(s) · 1 planejada(s)');
+  await page.locator('#rpLetTurma').selectOption('t-b');
+  await expect(page.locator('#rpLetCampo-conteudos')).toHaveValue('');
+  await page.locator('#rpLetCampo-conteudos').fill('Danças');
+  await page.locator('#rpLetTurma').selectOption('t-a');
+  await expect(page.locator('#rpLetCampo-conteudos')).toHaveValue('Jogos cooperativos\nDanças');
+  await page.locator('#rpLetAno').selectOption(String(Number(year)+1));
+  await expect(page.locator('#rpLetCampo-conteudos')).toHaveValue('');
+  await page.locator('#rpLetAno').selectOption(year);
+  await expect(page.locator('#rpLetCampo-conteudos')).toHaveValue('Jogos cooperativos\nDanças');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
+  await page.evaluate(()=>abrirPlanejamentoLetivoRP('t-a'));
+  await page.locator('#rpLetCampos').getByRole('button',{name:/1º bimestre/}).click();
+  await expect(page.locator('#rpLetCampo-conteudos')).toHaveValue('Jogos cooperativos\nDanças');
+  await expect(page.locator('#rpLetResumo')).toContainText('1 ministrada(s) · 1 planejada(s)');
+  await expect(page.locator('#rpLetProgressoResumo')).toContainText('1 de 2');await expect(page.locator('#rpLetPipaSugestao')).toBeVisible();
+  await page.locator('#rpLetAcompanhamento').getByText('Materiais da turma (1)').click();await expect(page.locator('#rpLetAcompanhamento').getByRole('button',{name:'Atividade de cooperação'})).toBeVisible();await expect(page.locator('#rpLetAcompanhamento').getByRole('button',{name:'Outra turma'})).toHaveCount(0);
+  const downloaded=page.waitForEvent('download');await page.locator('#rpLetAcompanhamento').getByRole('button',{name:'Baixar relatório do período'}).click();const report=fs.readFileSync(await(await downloaded).path(),'utf8');expect(report).toContain('Trabalhado: Jogos cooperativos');expect(report).toContain('Sem confirmação: Danças');
+  await page.locator('#rpLetAgenda').click();
+  await expect(page.locator('#calFiltro')).toHaveValue('t-a');await expect(page.locator('#calMes')).toHaveValue(year+'-02');
+  await context.setOffline(false);
+  await page.evaluate(()=>abrirPlanejamentoLetivoRP('t-a'));await switchIdentity(page,'qa-letivo-b');
+  await page.evaluate(()=>abrirPlanejamentoLetivoRP());await page.locator('#rpLetCampos').getByRole('button',{name:/1º bimestre/}).click();
+  await expect(page.locator('#rpLetCampo-conteudos')).toHaveValue('');
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });

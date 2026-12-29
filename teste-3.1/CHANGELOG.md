@@ -1,5 +1,29 @@
 # Histórico da Beta
 
+## 5.0.3 — Pipa e conteúdos trabalhados (candidata)
+
+- Checklist de temas por linha no planejamento com confirmação explícita do professor, preservada no Backup V3. Mudança do texto exige nova confirmação. Sugestão local usa próxima aula registrada, último registro e temas ainda sem confirmação, além de material vinculado ou título correspondente no acervo da turma.
+- Atalho de acompanhamento na Pipa por turma e bimestre corrente; relatório do período TXT, sem inferir aprendizagem ou enviar dados à IA. Compatibilidade com planejamentos antigos.
+
+
+## 5.0.2 — Acompanhamento letivo (candidata)
+
+- Datas opcionais de bimestre definidas pelo calendário da escola, sem períodos presumidos ou sobreposição. Indicadores anuais e bimestrais usam agenda e diário existentes, distinguem aulas ministradas, planejadas, adiadas e canceladas, sem inferir aprendizagem. Materiais vinculados à turma e à agenda do período disponíveis no planejamento. Abertura da agenda no mês inicial do bimestre.
+- Datas preservadas pelo Backup V3 e compatíveis com registros anteriores; sem chamadas extras de IA, sem sincronização e sem duplicação de registros.
+
+
+## 5.0.1 — Backup de planejamentos letivos (candidata)
+
+- Backup V3 inclui planejamentos anuais e bimestrais, com prévia, recuperação de registros ausentes, proteção de registros existentes e bloqueio de vínculos incompatíveis. Backups anteriores sem planejamentos continuam aceitos. A sincronização permanece desativada para esses registros.
+- Escritas do editor e recuperação compartilham o bloqueio de importação nos navegadores compatíveis. Atualizado teste da central de turma para incluir novo atalho.
+
+
+## 5.0.0 — Planejamento letivo (candidata)
+
+- Visão anual e quatro bimestres, com salvamento local automático por conta, turma e ano; abertura pela central da turma, exportação TXT, agenda filtrada, contexto para plano de aula e sequência com a Pipa. Sem chamadas automáticas à IA.
+- Planejamentos com turma removida permanecem acessíveis; gravação concorrente e dados inválidos não são sobrescritos. Cache offline inclui o novo módulo. Backup criptografado e sincronização destes registros ainda não implementados.
+
+
 ## 4.9.9 — Agenda, biblioteca, Pipa e administração (candidata)
 
 - Cache offline sincronizado com as versões reais dos módulos de backup e banco de questões. Auditoria automática de referências estáticas e regressão offline do banco e do backup com turma, material e agenda fictícios.
