@@ -29,6 +29,7 @@
   if(focus&&!$('assistenteProfessor').hidden)opener.focus();
  }
  function open(){
+  const ferramentas=$('rpPipaFerramentas');if(ferramentas)ferramentas.open=true;
   index=0;render();panel.hidden=false;opener.setAttribute('aria-expanded','true');title.focus();
  }
  opener.addEventListener('click',()=>panel.hidden?open():close({focus:true}));

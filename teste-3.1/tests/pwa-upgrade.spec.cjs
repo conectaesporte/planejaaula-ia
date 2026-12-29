@@ -363,6 +363,7 @@ test('Returning from a material or question restores the working list', async ({
       await page.locator('#'+id+'Gatilho').click();
       await page.locator('#paSeletor').getByRole('button',{name:nome,exact:true}).click();
     };
+    await page.locator('#rpBibliotecaFiltros summary').click();
     await choose('filtroDisciplina','Educação Física');
     await choose('ordemUX','Título A–Z');
     const open = page.locator('[data-material-biblioteca="plan-15"]').getByRole('button', { name: 'Abrir', exact: true });
@@ -380,7 +381,9 @@ test('Returning from a material or question restores the working list', async ({
 
     await page.locator('#paSidebar').getByRole('button', { name: 'Banco de questões', exact: true }).click();
     await page.locator('#bqBusca').fill('Atletismo');
+    await page.locator('#rpBqFiltros > summary').click();
     await page.locator('#bqFiltroTipo').selectOption('discursiva');
+    await expect(page.locator('#rpBqFiltroResumo')).toHaveText('1 ativo');
     await page.locator('#bqMais').click();
     const edit = page.locator('[data-editar-questao="question-22"]');
     await edit.scrollIntoViewIfNeeded();
@@ -585,7 +588,9 @@ test('Browser back and forward restore the previous workspace screen and list co
     });
     await open('Banco de questões');
     await page.locator('#bqBusca').fill('Atletismo');
+    await page.locator('#rpBqFiltros > summary').click();
     await page.locator('#bqFiltroTipo').selectOption('discursiva');
+    await expect(page.locator('#rpBqFiltroResumo')).toHaveText('1 ativo');
     await page.locator('#bqMais').click();
     await page.evaluate(()=>document.fonts.ready.then(()=>true));
     await page.locator('[data-editar-questao="history-22"]').scrollIntoViewIfNeeded();
@@ -737,14 +742,14 @@ test('Backup restores all three drafts, materials, questions and saved exams wit
     const upload=()=>restoreDialog.locator('input[type=file]').setInputFiles({
       name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(imported))});
     await upload();
-    await expect(restoreDialog.locator('#paBackupContagem')).toContainText('1 diferente(s)');
-    await expect(restoreDialog.locator('#paBackupContagem')).toContainText('Rascunhos: 3 pronto(s)');
+    await expect(restoreDialog.locator('#paBackupContagem')).toContainText('1 com conteúdo diferente');
+    await expect(restoreDialog.locator('#paBackupContagem')).toContainText('3 para recuperar');
     await restoreDialog.getByLabel(/conteúdo diferente/).selectOption('copiar');
     await restoreDialog.getByRole('button',{name:'Restaurar backup',exact:true}).click();
     await expect(restoreDialog.locator('#paBackupStatus')).toContainText('1 material(is), 1 questão(ões), 1 prova(s) e 3 rascunho(s)');
     await upload();
     await restoreDialog.getByRole('button',{name:'Restaurar backup',exact:true}).click();
-    await expect(restoreDialog.locator('#paBackupStatus')).toContainText('0 material(is), 0 questão(ões), 0 prova(s) e 0 rascunho(s)');
+    await expect(restoreDialog.locator('#paBackupStatus')).toContainText('Nenhum registro novo foi recuperado');
     const existing=await restored.evaluate(({draftKey,examKey})=>({
       library:biblioteca, draft:JSON.parse(localStorage.getItem(draftKey)),
       draft2:JSON.parse(localStorage.getItem(draftKey+':2')),draft3:JSON.parse(localStorage.getItem(draftKey+':3')),
@@ -816,9 +821,10 @@ test('Encrypted Backup V3 preserves class and lesson links, rejects other accoun
   });
   dialog=await open(r);
   await upload('senha-incorreta');await expect(dialog.locator('#paBackupStatus')).toContainText('Senha incorreta');
-  await upload();await expect(dialog.locator('#paBackupContagem')).toContainText('Turmas: 2 novo(s), 1 conflito(s)');
-  await expect(dialog.locator('#paBackupContagem')).toContainText('Agenda: 2 novo(s)');
+  await upload();await expect(dialog.locator('#paBackupContagem')).toContainText('2 para recuperar · 1 com conteúdo diferente');
+  await expect(dialog.locator('#paBackupContagem')).toContainText('2 para recuperar');
   await expect(dialog.locator('#paBackupConflitos')).toBeDisabled();
+  await expect(dialog.locator('#paBackupOpcoesConflitos')).toBeHidden();
   await r.evaluate(()=>{
    const original=Storage.prototype.setItem;
    Storage.prototype.setItem=function(key,value){
@@ -829,12 +835,13 @@ test('Encrypted Backup V3 preserves class and lesson links, rejects other accoun
   await dialog.getByRole('button',{name:'Restaurar backup'}).click();
   await expect(dialog.locator('#paBackupStatus')).toContainText('Restauração interrompida');
   await expect(dialog.locator('#paBackupStatus')).toContainText('2 turma(s) e 0 aula(s)');
-  await upload();await expect(dialog.locator('#paBackupContagem')).toContainText('Turmas: 0 novo(s)');
+  await upload();await expect(dialog.locator('#paBackupContagem')).toContainText('2 já existente(s)');
   await dialog.getByRole('button',{name:'Restaurar backup'}).click();
   await expect(dialog.locator('#paBackupStatus')).toContainText('0 turma(s) e 2 aula(s)');
   await expect(dialog.locator('#paBackupStatus')).toContainText('vínculo indisponível');
-  await upload();await dialog.getByRole('button',{name:'Restaurar backup'}).click();
-  await expect(dialog.locator('#paBackupStatus')).toContainText('0 turma(s) e 0 aula(s)');
+  await upload();await expect(dialog.locator('#paBackupStatus')).toContainText('Nenhum registro novo disponível');
+  await dialog.getByRole('button',{name:'Restaurar backup'}).click();
+  await expect(dialog.locator('#paBackupStatus')).toContainText('Nenhum registro novo foi recuperado');
   const result=await r.evaluate(()=>{
    const w=RedeProfDados.current(),draft='planejaaula-rascunho-v1:conta:qa-v3-a';
    return {turmas:w.list('planejaaula-teste212-turmas-v1'),materials:w.list('planejaaula-teste212-biblioteca-v1'),agenda:w.list('planejaaula-teste212-agenda-v1'),drafts:[draft,draft+':2',draft+':3'].map(k=>JSON.parse(localStorage.getItem(k)))};
@@ -900,7 +907,7 @@ test('An account backup restores only into the matching local account', async ({
     await expect(dialog.getByRole('button',{name:'Restaurar backup'})).toBeHidden();
     await login(restorePage,'qa-backup-a');dialog=await open(restorePage);
     await upload();
-    await expect(dialog.locator('#paBackupContagem')).toContainText('Materiais: 1 novo(s)');
+    await expect(dialog.locator('#paBackupContagem')).toContainText('1 para recuperar');
     await dialog.getByRole('button',{name:'Restaurar backup'}).click();
     await expect(dialog.locator('#paBackupStatus')).toContainText('1 material(is), 1 questão(ões)');
     assert.deepEqual(await restorePage.evaluate(async()=>{
@@ -1142,6 +1149,8 @@ test('Library selections open branded panels and keep the active filter visible'
    })));
    abrirBibliotecaTipo('');
   });
+  await expect(page.locator('#rpBibliotecaFiltros')).not.toHaveAttribute('open','');
+  await page.locator('#rpBibliotecaFiltros summary').click();
   const trigger=page.locator('#filtroDisciplinaGatilho');
   const dialog=page.getByRole('dialog',{name:'Disciplina',exact:true});
   await trigger.click();
@@ -1280,6 +1289,8 @@ test('Mobile profile opens below the header and keeps the logo and save controls
     await expect(page.locator('#perfilNomeResumo')).toHaveText('Perfil de teste');
     await expect(profile.locator('#perfilLogo')).toHaveAttribute('type', 'file');
     await expect(profile.locator('label[for="perfilLogo"]')).toHaveText('Escolher imagem');
+    await expect(profile.locator('#rpPerfilMateriais')).not.toHaveAttribute('open','');
+    await profile.locator('#rpPerfilMateriais > summary').click();
     const chooser = page.waitForEvent('filechooser');
     await profile.locator('label[for="perfilLogo"]').click();
     expect((await chooser).isMultiple()).toBe(false);
@@ -1338,7 +1349,7 @@ test('Teacher assistant uses saved agenda and materials to prepare a review draf
     const log=assistant.locator('#assistenteConversa');
     const last=()=>log.locator('li.pa-chat-assistant').last();
     const tarefa=assistant.locator('#assistenteTarefa');
-    const abrirFerramentas=async()=>{const details=assistant.locator('details').filter({has:page.locator('[data-assistente-acao=material]')});if(!await details.evaluate(e=>e.open))await details.locator('summary').click();};
+    const abrirFerramentas=async()=>{for(const id of ['rpPipaFerramentas','rpPipaFerramentasDiretas']){const details=assistant.locator('#'+id);if(!await details.evaluate(e=>e.open))await details.locator(':scope > summary').click();}};
     await message.fill('Agenda de hoje');await send.click();
     await expect(tarefa.getByText('Aula de futsal',{exact:true})).toBeVisible();
     await message.fill('Encontrar material');
@@ -1727,6 +1738,39 @@ test('Preventive audit: offline local planning, agenda linkage and mobile layout
   expect(keys.every(url=>url.startsWith(base))).toBe(true);
   expect(keys.some(url=>url.endsWith('/modules/backup-workspace.js'))).toBe(true);
   expect(keys.some(url=>/token|firebaseio|googleapis|identitytoolkit/.test(url))).toBe(false);
+  // Exercise the exact versioned modules from the installed shell after an offline reload.
+  expect(keys.some(url=>url.endsWith('/modules/questoes-ui.js?v='+JSON.parse(fs.readFileSync(path.join(folder,'release.json'),'utf8')).version))).toBe(true);
+  expect(keys.some(url=>url.endsWith('/modules/backup.js?v='+JSON.parse(fs.readFileSync(path.join(folder,'release.json'),'utf8')).version))).toBe(true);
+  await page.setViewportSize({width:390,height:844});
+  const menu=()=>page.locator('#paMobileNav').getByRole('button',{name:'Menu',exact:true}).click();
+  await menu();await page.locator('#paMobileMenu').getByRole('button',{name:'Banco de questões',exact:true}).click();
+  await expect(page.locator('#bqStatus')).toContainText('Banco local pronto.');
+  await expect(page.locator('#bqNova')).toBeEnabled();
+  await page.locator('#bqNova').click();
+  await expect(page.locator('#bq-enunciado')).toBeVisible();
+  await page.locator('#bqCancelar').click();
+  await menu();await page.locator('#paMobileMenu').getByRole('button',{name:'Backup e segurança'}).click();
+  const backup=page.locator('#paBackup'),senha='qa-offline-backup-ficticio-123';
+  await expect(backup).toBeVisible();
+  await backup.locator('#paBackupCriar').click();
+  await backup.locator('#rpPass').fill(senha);await backup.locator('#rpRepeat').fill(senha);
+  const downloaded=page.waitForEvent('download');
+  await backup.locator('#paBackupBaixar').click();
+  const file=await downloaded,bytes=fs.readFileSync(await file.path());
+  assert.ok(bytes.length>48);
+  await backup.locator('#paBackupVoltar').click();await backup.locator('#paBackupImportar').click();
+  await backup.locator('#paBackupArquivo').setInputFiles({name:'offline.rpb',mimeType:'application/octet-stream',buffer:bytes});
+  await backup.locator('#rpRestorePass').fill(senha);await backup.locator('#paBackupConferir').click();
+  await expect(backup.locator('#paBackupStatus')).toContainText('Nenhum registro novo disponível');
+  await expect(backup.locator('#paBackupContagem')).toContainText('já existente(s)');
+  await backup.locator('#paBackupRestaurar').click();
+  await expect(backup.locator('#paBackupStatus')).toContainText('Nenhum registro novo foi recuperado');
+  await expect(backup.locator('#paBackupNome')).toBeHidden();
+  await backup.locator('#paBackupFechar').click();
+  await page.reload({waitUntil:'domcontentloaded'});
+  expect(await page.evaluate(()=>agenda.map(a=>[a.turma,a.material,a.assunto]))).toEqual(linked);
+  expect(await page.evaluate(()=>biblioteca.filter(m=>m.id==='qa-offline-plano').length)).toBe(1);
+  expect(await page.evaluate(()=>turmas.filter(t=>t.id==='qa-offline-turma').length)).toBe(1);
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
 
@@ -1900,6 +1944,7 @@ test('Backup mobile tem entrada única, seleção antes da senha e validação d
   await d.locator('#paBackupArquivo').setInputFiles({name:'teste.rpb',mimeType:'application/octet-stream',buffer:Buffer.from('inválido')});
   await expect(d.locator('#paBackupNome')).toContainText('teste.rpb');
   await expect(d.locator('#rpRestorePass')).toBeVisible();
+  await expect(d.locator('#paBackupArquivoTexto')).toHaveText('Trocar arquivo');
   await d.locator('#rpRestorePass').fill('senha-ficticia-123');await d.locator('#paBackupConferir').click();
   await expect(d.locator('#paBackupStatus')).toContainText('arquivo danificado');
   await expect(d.locator('#paBackupNome')).toContainText('teste.rpb');
@@ -2156,7 +2201,7 @@ test('Beta pilot admin: protected display, safe text and manual lock',async ({br
    if(data.action==='me')reply={admin:true,state:'approved',used:0};
    if(data.action==='beta-me')reply={state:'none'};
    if(data.action==='open'){unlocked=true;reply={sid:'qa-session'}}
-   if(data.action==='list')reply={rows:[],next:''};
+   if(data.action==='list')reply={rows:[{uid:'teacher',email:'teacher@example.invalid',state:'pending',version:1,changed:Date.now(),used:0,attempts:[],untracked:0}],next:'',global:{used:12,providerUsed:14,cap:400,remaining:386,minute:1,minuteCap:10,queue:0}};
    if(data.action==='beta-list'){assert.equal(unlocked,true);reply={limit:10,rows:[{uid:'teacher',email:'teacher@example.invalid',state:'active',aiState:'pending',until:Date.now()+86400000,version:1,reports:deleted?[]:[{type:'Experiência geral',rating:5,at:Date.now(),message:'<img src=x onerror=alert(1)> relato fictício'}]}]}}
    if(data.action==='beta-delete-admin'){assert.equal(data.sid,'qa-session');deleted=true;reply={ok:true,deleted:1}}
    if(data.action==='lock'){unlocked=false;reply={locked:true}}
@@ -2166,7 +2211,20 @@ test('Beta pilot admin: protected display, safe text and manual lock',async ({br
   await expect(page.locator('#unlock')).toBeVisible();
   await expect(page.locator('#admin')).toBeHidden();
   await page.locator('#unlock').click();
+  await expect(page.locator('#globalUsage')).toBeVisible();
+  await expect(page.locator('#totalUsage')).toContainText('Brasília: 12 de 400');
+  await expect(page.locator('#adminTeachers')).toBeHidden();
+  await expect(page.locator('#betaAdmin')).toBeHidden();
   await expect(page.locator('#betaSummary')).toContainText('1 relatos');
+  const initialCalls=calls.length;
+  await page.locator('[data-admin-view=teachers]').click();
+  await expect(page.locator('#rows')).toContainText('teacher@example.invalid');
+  await expect(page.getByRole('button',{name:'Aprovar',exact:true})).toBeHidden();
+  await page.locator('.admin-person-actions > summary').click();
+  await expect(page.getByRole('button',{name:'Aprovar',exact:true})).toBeVisible();
+  await page.locator('[data-admin-view=beta]').click();
+  await expect(page.locator('#betaSummary')).toContainText('1 relatos');
+  expect(calls.length).toBe(initialCalls);
   await page.locator('#betaRows summary').click();
   await expect(page.locator('#betaRows')).toContainText('<img src=x onerror=alert(1)>');
   assert.equal(await page.locator('#betaRows img').count(),0);
@@ -2177,6 +2235,8 @@ test('Beta pilot admin: protected display, safe text and manual lock',async ({br
   await page.locator('#lock').click();
   await expect(page.locator('#admin')).toBeHidden();
   await expect(page.locator('#betaRows')).toBeEmpty();
+  await expect(page.locator('#totalUsage')).toBeEmpty();
+  await expect(page.locator('#rows')).toBeEmpty();
  }finally{await context.close();}
 });
 
@@ -2193,6 +2253,16 @@ test('Guia opcional da Pipa preserva texto e só prepara exemplos, inclusive off
   await expect(guide).toBeHidden();
   const count=await log.count(),requests=calls.length;
   await context.setOffline(true);
+  await expect(pipa.locator('#rpPipaFerramentas')).not.toHaveAttribute('open','');
+  await pipa.locator('#rpPipaFerramentas > summary').click();
+  await expect(input).toHaveJSProperty('tagName','TEXTAREA');
+  await pipa.locator('#rpPipaAtalhos > summary').click();
+  await input.fill('Minha mensagem\ncom duas linhas');
+  await pipa.locator('#rpPipaAtalhos').getByRole('button',{name:'Minhas aulas de hoje'}).click();
+  await expect(input).toHaveValue('Minha mensagem\ncom duas linhas');
+  await expect(pipa.locator('#rpPipaAtalhoStatus')).toContainText('Envie ou apague');
+  await expect(log).toHaveCount(count);
+  await input.fill('');
   await pipa.locator('#rpPipaGuiaAbrir').click();
   await expect(guide).toBeVisible();
   await expect(guide.locator('#rpPipaGuiaTitulo')).toHaveText('Consulte sua agenda');
@@ -2362,5 +2432,69 @@ test('Class list shows records first, and opens creation or editing on demand', 
   await expect(page.locator('#rpTurmaAcoes')).toContainText('Planejamento');
   await expect(page.locator('#rpTurmaAcoes').getByRole('button')).toHaveCount(12);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
+
+
+test('Agenda consults a day before opening the lesson form', async ({browser})=>{
+ const auth=`export async function prepareAuth(){return {subscribe(fn){fn(null)},synchronizationEnabled(){return false}}}`;
+ const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
+ const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
+ try{
+  const page=await context.newPage();await page.goto(base);
+  await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
+  await page.evaluate(()=>{persistirTurmas([{id:'qa-agenda',serie:'2º ano - Ensino Médio',letra:'QA',disciplina:'Educação Física',turno:'Manhã'}]);abrirCalendario(false);});
+  await expect(page.locator('#calForm')).toBeHidden();
+  const day=page.locator('#calGrade button[data-hoje=true]');
+  const date=await day.getAttribute('data-data');await day.click();
+  await expect(day).toHaveAttribute('aria-pressed','true');await expect(page.locator('#calForm')).toBeHidden();
+  await page.locator('#rpAgendaNova').click();await expect(page.locator('#calForm')).toBeVisible();
+  await expect(page.locator('#calData')).toHaveValue(date);
+  await page.locator('#calTurma').selectOption('qa-agenda');await page.locator('#calAssunto').fill('Aula fictícia');
+  await expect(page.locator('#calNotas')).toBeHidden();await page.locator('#rpAgendaExtras summary').click();await page.locator('#calNotas').fill('Observação coletiva fictícia');
+  await page.locator('#calForm button[type=submit]').click();await expect(page.locator('#calForm')).toBeHidden();await expect(page.locator('#calLista')).toContainText('Aula fictícia');
+  await page.locator('#calLista').getByRole('button',{name:'Editar',exact:true}).click();await expect(page.locator('#calNotas')).toHaveValue('Observação coletiva fictícia');
+  await page.locator('#calAssunto').fill('Não salvar');await page.locator('#calForm').getByRole('button',{name:'Cancelar',exact:true}).click();await expect(page.locator('#calLista')).toContainText('Aula fictícia');
+  await page.locator('#rpAgendaTodas').click();await expect(page.locator('#rpAgendaListaTitulo')).toHaveText('Aulas do período');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
+
+
+test('Library categories and compact filters preserve stored materials', async ({browser})=>{
+ const auth=`export async function prepareAuth(){return {subscribe(fn){fn(null)},synchronizationEnabled(){return false}}}`;
+ const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
+ const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
+ try{
+  const page=await context.newPage();await page.goto(base);
+  await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
+  await page.evaluate(()=>{persistirBiblioteca([{id:'qa-lib1',dados:{modo:'plano',conteudo:'Ginástica',disciplina:'Educação Física',serie:'2º ano'},html:'<p>Plano fictício</p>',atualizado:'2026-12-20T00:00:00Z'},{id:'qa-lib2',dados:{modo:'avaliacao',conteudo:'Frações',disciplina:'Matemática',serie:'6º ano'},html:'<p>Avaliação fictícia</p>',atualizado:'2026-12-21T00:00:00Z'}]);abrirBibliotecaTipo('');});
+  await expect(page.locator('#rpBibliotecaFiltros')).not.toHaveAttribute('open','');
+  await page.locator('#rpBibliotecaCategorias').getByRole('button',{name:'Avaliações',exact:true}).click();
+  await expect(page.locator('#listaPlanos article')).toHaveCount(1);await expect(page.locator('#listaPlanos')).toContainText('Frações');
+  await page.locator('#rpBibliotecaCategorias').getByRole('button',{name:'Todos',exact:true}).click();
+  await expect(page.locator('#listaPlanos article')).toHaveCount(2);
+  await page.locator('#buscaPlanos').fill('Ginástica');
+  const card=page.locator('[data-material-biblioteca="qa-lib1"]');await expect(card).toBeVisible();await expect(card.getByRole('button',{name:'Exportar',exact:true})).toBeHidden();
+  await card.locator('summary').click();await expect(card.getByRole('button',{name:'Exportar',exact:true})).toBeVisible();
+  await expect(card.getByRole('button',{name:'Duplicar',exact:true})).toBeVisible();
+  await card.getByRole('button',{name:'Abrir',exact:true}).click();await expect(page.locator('#painelResultado')).toBeVisible();
+  await page.locator('#painelResultado').getByRole('button',{name:/Biblioteca/}).click();await expect(page.locator('#buscaPlanos')).toHaveValue('Ginástica');
+  expect(await page.evaluate(()=>biblioteca.length)).toBe(2);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
+
+
+test('Compact menu, question filters and theme gallery remain usable at 320px',async({browser})=>{
+ const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?"export async function prepareAuth(){return {subscribe(fn){fn(null)},synchronizationEnabled(){return false}}}":undefined);
+ const context=await browser.newContext({viewport:{width:320,height:740},serviceWorkers:'block',reducedMotion:'reduce'});
+ try{const page=await context.newPage();await page.goto(base);await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
+  const menu=page.locator('#paMobileMenu'),abrir=()=>page.locator('#paMobileNav').getByRole('button',{name:'Menu'}).click();await abrir();
+  const grid=menu.locator('.pa-menu-grid').first();await expect(grid).toBeVisible();expect(await grid.evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length)).toBe(1);
+  await menu.getByRole('button',{name:'Banco de questões',exact:true}).click();await expect(page.locator('#rpBqFiltros')).not.toHaveAttribute('open','');await expect(page.locator('#bqBusca')).toBeVisible();
+  await page.locator('#rpBqFiltros > summary').click();await page.locator('#bqFiltroTipo').selectOption('discursiva');await expect(page.locator('#rpBqFiltroResumo')).toHaveText('1 ativo');await page.locator('#rpBqFiltros > summary').click();await expect(page.locator('#rpBqFiltroResumo')).toHaveText('1 ativo');
+  await abrir();await menu.getByRole('button',{name:'Galeria de Temas',exact:true}).click();await expect(page.locator('#rpAtelierDecoracao')).not.toHaveAttribute('open','');await page.locator('#rpAtelierDecoracao > summary').click();await expect(page.locator('#atelierIntensidade')).toBeVisible();await expect(page.locator('#atelierAnimar')).toBeVisible();
+  await abrir();await menu.getByRole('button',{name:'Descobrir',exact:true}).click();await expect(page.locator('.pa-discover-chips')).toBeVisible();expect(await page.locator('.pa-discover-chips').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length)).toBe(2);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });

@@ -1,5 +1,23 @@
 # Histórico da Beta
 
+## 4.9.9 — Agenda, biblioteca, Pipa e administração (candidata)
+
+- Cache offline sincronizado com as versões reais dos módulos de backup e banco de questões. Auditoria automática de referências estáticas e regressão offline do banco e do backup com turma, material e agenda fictícios.
+
+- Backup: nome de arquivo explícito e ação de troca, senha sem abertura automática do teclado, prévia compacta sem categorias vazias, aviso quando não há registros novos e opções de conflito ocultas no V3. Criptografia e políticas de restauração preservadas.
+
+- Acabamento responsivo: menu com rótulos legíveis em telas estreitas, categorias de oportunidades em duas colunas no celular, banco de questões com pesquisa e filtros recolhíveis e contagem de filtros ativos, galeria de temas com controles de decoração sob demanda. Transições respeitam preferência por movimento reduzido.
+
+- Painel administrativo organizado em Consumo, Professores e Programa Beta, com histórico sob demanda e ações por professor recolhíveis. Preferências de materiais no perfil sob demanda, visual compacto e modo escuro do painel conforme sistema. Autenticação, sessões, permissões, cotas e operações do servidor mantidas.
+
+- Pipa com conversa em destaque, ferramentas e ajuda reunidas em seção recolhível, mensagem multilinha e atalhos que preservam texto ainda não enviado. Guia e foco de turma preservados; sem mudança de IA ou armazenamento.
+
+- Biblioteca com busca em destaque, categorias por toque, filtros e ordenação recolhíveis e indicação dos filtros ativos. Abertura como ação principal; edição, exportação, impressão, duplicação e exclusão em Mais opções. Preservadas visualizações e navegação de retorno.
+
+- Calendário e lista em primeiro plano; seleção de dia para consultar aulas e criação/edição sob demanda.
+- Material, situação e observações recolhíveis; ações agrupadas e integração com Pipa preservada.
+- Sem alterações na estrutura dos registros, API ou faturamento.
+
 ## 4.9.8 — Início mais compacto (candidata)
 
 - Turmas em primeiro plano: cadastro e edição sob demanda, dados opcionais recolhíveis, ações adicionais agrupadas e central da turma por áreas de trabalho.
