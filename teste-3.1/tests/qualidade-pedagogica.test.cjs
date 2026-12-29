@@ -70,3 +70,17 @@ test('scripts inline sintaxe',()=>{for(const m of html.matchAll(/<script\b([^>]*
 
 
 }
+
+
+test('planejamento letivo salva bimestres por ano, turma e conta sem sobrescrever outros registros',()=>{
+ const api=require('../modules/planejamento-letivo.js'),map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+ const a=api.open(storage,'conta:prof-a'),b=api.open(storage,'conta:prof-b'),guest=api.open(storage,'visitante');
+ let snap=a.read(),r=api.blank(2027,'turma-a','2º A');r.bimestres['1'].conteudos='Jogos cooperativos';r.bimestres['4'].avaliacao='Registro reflexivo';snap=a.save(snap,r);
+ let other=api.blank(2027,'turma-b','2º B');other.bimestres['2'].conteudos='Danças';snap=a.save(snap,other);
+ let prev=api.blank(2026,'turma-a','2º A');prev.bimestres['1'].conteudos='Atletismo';snap=a.save(snap,prev);
+ const reopened=api.open(storage,'conta:prof-a').read();assert.equal(reopened.rows.length,3);assert.equal(reopened.rows.find(x=>x.year===2027&&x.turma==='turma-a').bimestres['4'].avaliacao,'Registro reflexivo');assert.equal(b.read().rows.length,0);assert.equal(guest.read().rows.length,0);assert.match(api.format(r,'anual'),/Jogos cooperativos/);assert.match(api.format(r,'4'),/Registro reflexivo/);
+ const stale=reopened;other.bimestres['2'].conteudos='Novas danças';a.save(reopened,other);assert.throws(()=>a.save(stale,r),/outra janela/);assert.equal(a.read().rows.length,3);
+});
+test('planejamento letivo não substitui registros locais inválidos',()=>{
+ const api=require('../modules/planejamento-letivo.js');let raw='malformado';const storage={getItem:()=>raw,setItem:(_,v)=>raw=v};const a=api.open(storage,'conta:x');assert.throws(()=>a.read());assert.throws(()=>a.save({raw,rows:[]},api.blank(2027,'','')));assert.equal(raw,'malformado');
+});

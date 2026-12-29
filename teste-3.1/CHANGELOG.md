@@ -1,5 +1,11 @@
 # Histórico da Beta
 
+## 5.0.0 — Planejamento letivo (candidata)
+
+- Visão anual e quatro bimestres, com salvamento local automático por conta, turma e ano; abertura pela central da turma, exportação TXT, agenda filtrada, contexto para plano de aula e sequência com a Pipa. Sem chamadas automáticas à IA.
+- Planejamentos com turma removida permanecem acessíveis; gravação concorrente e dados inválidos não são sobrescritos. Cache offline inclui o novo módulo. Backup criptografado e sincronização destes registros ainda não implementados.
+
+
 ## 4.9.9 — Agenda, biblioteca, Pipa e administração (candidata)
 
 - Cache offline sincronizado com as versões reais dos módulos de backup e banco de questões. Auditoria automática de referências estáticas e regressão offline do banco e do backup com turma, material e agenda fictícios.

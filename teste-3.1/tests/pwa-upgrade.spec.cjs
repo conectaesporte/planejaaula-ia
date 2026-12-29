@@ -2498,3 +2498,38 @@ test('Compact menu, question filters and theme gallery remain usable at 320px',a
   await abrir();await menu.getByRole('button',{name:'Descobrir',exact:true}).click();await expect(page.locator('.pa-discover-chips')).toBeVisible();expect(await page.locator('.pa-discover-chips').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length)).toBe(2);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
+
+test('Planejamento letivo persiste por turma e ano, funciona offline e isola contas',async({browser})=>{
+ const auth=`export async function prepareAuth(){return {subscribe(listener){listener(JSON.parse(sessionStorage.getItem('qa-auth-state')||'null'));window.addEventListener('qa-auth',e=>{sessionStorage.setItem('qa-auth-state',JSON.stringify(e.detail));listener(e.detail);});},synchronizationEnabled(){return false;}};}`;
+ const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
+ const context=await browser.newContext({viewport:{width:320,height:740}});
+ try{
+  const page=await context.newPage();await page.goto(base);await page.waitForFunction(()=>navigator.serviceWorker.controller);await switchIdentity(page,'qa-letivo-a');
+  await page.evaluate(()=>{persistirTurmas([{id:'t-a',serie:'2º ano',letra:'A',disciplina:'Educação Física'},{id:'t-b',serie:'2º ano',letra:'B',disciplina:'Educação Física'}]);abrirPlanejamentoLetivoRP('t-a');});
+  await expect(page.locator('#rpLetivo')).toBeVisible();
+  const year=await page.locator('#rpLetAno').inputValue();
+  await page.locator('#rpLetCampos').getByRole('button',{name:/1º bimestre/}).click();
+  await page.locator('#rpLetCampo-conteudos').fill('Jogos cooperativos');
+  await expect(page.locator('#rpLetStatus')).toContainText('salvo');
+  await page.locator('#rpLetTurma').selectOption('t-b');
+  await expect(page.locator('#rpLetCampo-conteudos')).toHaveValue('');
+  await page.locator('#rpLetCampo-conteudos').fill('Danças');
+  await page.locator('#rpLetTurma').selectOption('t-a');
+  await expect(page.locator('#rpLetCampo-conteudos')).toHaveValue('Jogos cooperativos');
+  await page.locator('#rpLetAno').selectOption(String(Number(year)+1));
+  await expect(page.locator('#rpLetCampo-conteudos')).toHaveValue('');
+  await page.locator('#rpLetAno').selectOption(year);
+  await expect(page.locator('#rpLetCampo-conteudos')).toHaveValue('Jogos cooperativos');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
+  await page.evaluate(()=>abrirPlanejamentoLetivoRP('t-a'));
+  await page.locator('#rpLetCampos').getByRole('button',{name:/1º bimestre/}).click();
+  await expect(page.locator('#rpLetCampo-conteudos')).toHaveValue('Jogos cooperativos');
+  await page.locator('#rpLetAgenda').click();
+  await expect(page.locator('#calFiltro')).toHaveValue('t-a');
+  await context.setOffline(false);
+  await page.evaluate(()=>abrirPlanejamentoLetivoRP('t-a'));await switchIdentity(page,'qa-letivo-b');
+  await page.evaluate(()=>abrirPlanejamentoLetivoRP());await page.locator('#rpLetCampos').getByRole('button',{name:/1º bimestre/}).click();
+  await expect(page.locator('#rpLetCampo-conteudos')).toHaveValue('');
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
