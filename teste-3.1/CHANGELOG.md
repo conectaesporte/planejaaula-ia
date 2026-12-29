@@ -2,6 +2,8 @@
 
 ## 4.9.9 — Agenda, biblioteca, Pipa e administração (candidata)
 
+- Backup: nome de arquivo explícito e ação de troca, senha sem abertura automática do teclado, prévia compacta sem categorias vazias, aviso quando não há registros novos e opções de conflito ocultas no V3. Criptografia e políticas de restauração preservadas.
+
 - Acabamento responsivo: menu com rótulos legíveis em telas estreitas, categorias de oportunidades em duas colunas no celular, banco de questões com pesquisa e filtros recolhíveis e contagem de filtros ativos, galeria de temas com controles de decoração sob demanda. Transições respeitam preferência por movimento reduzido.
 
 - Painel administrativo organizado em Consumo, Professores e Programa Beta, com histórico sob demanda e ações por professor recolhíveis. Preferências de materiais no perfil sob demanda, visual compacto e modo escuro do painel conforme sistema. Autenticação, sessões, permissões, cotas e operações do servidor mantidas.

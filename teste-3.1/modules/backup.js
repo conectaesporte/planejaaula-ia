@@ -159,7 +159,7 @@ async function baixar(){
  link.href=url;const hoje=new Date(),local=[hoje.getFullYear(),String(hoje.getMonth()+1).padStart(2,'0'),String(hoje.getDate()).padStart(2,'0')].join('-');
  link.download='redeprof-backup-'+local+'.rpb';
  link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
- status(formato===BACKUP_V3?'Backup V3 criptografado pronto para baixar.':'Backup V2 da cópia individual pronto para baixar.');
+ status(formato===BACKUP_V3?'Backup protegido pronto para baixar.':'Cópia individual protegida pronta para baixar.');
 }
 function classificar(incoming,atuais,colecao,ctx){
  const porId=new Map(atuais.map(item=>[String(item.id),item]));
@@ -197,28 +197,36 @@ async function conferir(file,password=""){
  const dados=normalizarAcervo(entrada.dados,ctx,entrada.formato),atuais=await lerAcervo(ctx,v3);
  exigirSessao(ctx);
  const plan=v3?planejarV3(dados,atuais,ctx):null;
- const linhas=(v3?['questions','provas']:colecoes).map(colecao=>{
+ const linhas=[];
+ let novosTotal=0;
+ function linha(label,novos,repetidos,conflitos=0,bloqueados=0,motivo='com vínculo indisponível'){
+  novosTotal+=novos;
+  const detalhes=[novos&&novos+' para recuperar',repetidos&&repetidos+' já existente(s)',conflitos&&conflitos+' com conteúdo diferente',bloqueados&&bloqueados+' '+motivo].filter(Boolean);
+  if(detalhes.length)linhas.push({label,detalhes:detalhes.join(' · ')});
+ }
+ (v3?['questions','provas']:colecoes).forEach(colecao=>{
   const incoming=v3&&colecao==='questions'?plan.questions:dados[colecao];
   const {novos,conflitos,repetidos}=classificar(incoming,atuais[colecao],colecao,ctx);
-  return legenda[colecao]+': '+novos.length+' novo(s), '+conflitos.length+' diferente(s) com o mesmo identificador, '+repetidos+' já existente(s).';
+  linha(legenda[colecao],novos.length,repetidos,conflitos.length);
  });
  if(v3){
   for(const [kind,label] of [['turmas','Turmas'],['materials','Materiais'],['agenda','Agenda']]){
    const p=plan.workspace[kind];
-   linhas.push(label+': '+p.writes.length+' novo(s), '+p.conflicts+' conflito(s), '+p.identical+' já existente(s), '+p.blocked+' bloqueado(s) por vínculo.');
+   linha(label,p.writes.length,p.identical,p.conflicts,p.blocked);
   }
-  if(plan.questionsBlocked)linhas.push('Questões: '+plan.questionsBlocked+' bloqueada(s) por vínculo de material.');
-  if(plan.draftsBlocked)linhas.push('Rascunhos: '+plan.draftsBlocked+' bloqueado(s) por vínculo de turma.');
+  if(plan.questionsBlocked)linha('Questões',0,0,0,plan.questionsBlocked,'sem material vinculado');
+  if(plan.draftsBlocked)linha('Rascunhos',0,0,0,plan.draftsBlocked,'sem turma vinculada');
  }
  const planos=planDraftRestore(v3?plan.drafts:dados.rascunhos,atuais.rascunhos.map(item=>normalizarRascunho(item,ctx)));
- linhas.push('Rascunhos: '+planos.writes.length+' pronto(s) para restaurar, '+planos.identical+' já existente(s), '+planos.blocked+' sem espaço livre. Os atuais serão mantidos.');
- $('paBackupContagem').replaceChildren(...linhas.map(texto=>{
-  const li=document.createElement('li');li.textContent=texto;return li;
+ linha('Rascunhos',planos.writes.length,planos.identical,0,planos.blocked,'sem espaço livre');
+ $('paBackupContagem').replaceChildren(...linhas.map(({label,detalhes})=>{
+  const li=document.createElement('li'),titulo=document.createElement('strong'),info=document.createElement('span');
+  titulo.textContent=label;info.textContent=detalhes;li.append(titulo,info);return li;
  }));
  previa={ctx,dados,v3};$('paBackupPrevia').hidden=false;
- $('paBackupConflitos').value='manter';$('paBackupConflitos').disabled=v3;$('paBackupV3Aviso').hidden=!v3;
+ $('paBackupConflitos').value='manter';$('paBackupConflitos').disabled=v3;$('paBackupOpcoesConflitos').hidden=v3;$('paBackupV3Aviso').hidden=!v3;
  $('paBackupDesbloquear').hidden=true;
- status('Confira o que será restaurado.');
+ status(novosTotal?novosTotal+' registro(s) pronto(s) para recuperar. Confira abaixo.':v3?'Nenhum registro novo disponível. Você pode fechar sem restaurar.':'Nenhum registro novo. Confira se há itens diferentes que deseja importar como cópia.');
  $('paBackupPrevia').scrollIntoView({block:'start'});
 }
 async function selecionarRegistros(estado,copiar){
@@ -281,8 +289,8 @@ async function restaurarV3(ctx,dados){
    }
    const blocked=Object.values(currentPlan.workspace).reduce((n,p)=>n+p.conflicts+p.blocked,0)+currentPlan.questionsBlocked+currentPlan.draftsBlocked;
    const others=classificar(allowed.questions,fresh.questions,'questions',ctx).conflitos.length+classificar(dados.provas,after.provas,'provas',ctx).conflitos.length;
-   arquivo.value='';limparPrevia();
-   status('Restaurado: '+report()+'. '+(blocked+others?' '+(blocked+others)+' item(ns) em conflito ou com vínculo indisponível foram preservados sem importação.':'')+(semEspaco?' '+semEspaco+' rascunho(s) sem espaço livre.':''));
+   limparArquivo();
+   status((Object.values(feitos).some(Boolean)?'Restaurado: '+report()+'. ':'Nenhum registro novo foi recuperado. Seus registros foram mantidos. ')+(blocked+others?' '+(blocked+others)+' item(ns) em conflito ou com vínculo indisponível foram preservados sem importação.':'')+(semEspaco?' '+semEspaco+' rascunho(s) sem espaço livre.':''));
   }catch(erro){
    if(ctx.ativa())status('Restauração interrompida. Gravados: '+report()+'. '+erro.message+' Tente novamente; os registros já importados serão preservados.');
   }finally{if(ctx.ativa())ctx.local.depois();}
@@ -327,8 +335,8 @@ async function restaurar(){
     if(localStorage.getItem(chave)!==null){bloqueados++;continue;}
     localStorage.setItem(chave,JSON.stringify(draft));feitos.rascunho++;
    }
-   arquivo.value='';limparPrevia();
-   status('Restaurado: '+resumir(feitos)+'.'+(bloqueados?' '+bloqueados+' rascunho(s) sem espaço livre; os atuais foram preservados. Libere espaço apenas se desejar e tente de novo.':''));
+   limparArquivo();
+   status((Object.values(feitos).some(Boolean)?'Restaurado: '+resumir(feitos)+'.':'Nenhum registro novo foi recuperado. Seus registros foram mantidos.')+(bloqueados?' '+bloqueados+' rascunho(s) sem espaço livre; os atuais foram preservados. Libere espaço apenas se desejar e tente de novo.':''));
   }catch(erro){
    status('Restauração interrompida. Gravados: '+resumir(feitos)+'. '+erro.message+
     ' Você pode tentar novamente sem repetir os itens já importados.');
@@ -342,7 +350,7 @@ function resumir(v){
 }
 function limparPrevia(){
  previa=null;$('paBackupPrevia').hidden=true;$('paBackupConflitos').disabled=false;$('paBackupV3Aviso').hidden=true;
- $('paBackupContagem').replaceChildren();
+ $('paBackupContagem').replaceChildren();$('paBackupOpcoesConflitos').hidden=false;
 }
 async function acao(fn,mensagem){
  if(ocupado)return;
@@ -368,7 +376,7 @@ function atualizarConta(){
 }
 function limparArquivo(){
  arquivoPendente=null;arquivo.value='';$('rpRestorePass').value='';
- $('paBackupNome').hidden=true;$('paBackupNome').textContent='';
+ $('paBackupNome').hidden=true;$('paBackupNome').textContent='';$('paBackupArquivoTexto').textContent='Escolher arquivo';
  $('paBackupDesbloquear').hidden=true;limparPrevia();
 }
 function selecionarModo(novo){
@@ -403,11 +411,11 @@ arquivo.onchange=()=>{
  if(!/\.(rpb|json)$/i.test(file.name)){status('Escolha um arquivo de backup (.rpb ou .json).');return;}
  if(file.size>limite+48){status('Escolha um backup de até 12 MB.');return;}
  arquivoPendente=file;
- $('paBackupNome').textContent='Arquivo selecionado: '+file.name;$('paBackupNome').hidden=false;
+ $('paBackupNome').textContent='Arquivo selecionado: '+file.name;$('paBackupNome').hidden=false;$('paBackupArquivoTexto').textContent='Trocar arquivo';
  if(/\.json$/i.test(file.name))acao(()=>conferir(file),'Conferindo arquivo…');
  else{
   $('paBackupDesbloquear').hidden=false;
-  $('rpRestorePass').focus();
+  $('paBackupDesbloquear').scrollIntoView({block:'nearest'});
  }
 };
 $('paBackupDesbloquear').onsubmit=e=>{

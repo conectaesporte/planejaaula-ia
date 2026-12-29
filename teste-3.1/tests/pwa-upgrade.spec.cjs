@@ -742,14 +742,14 @@ test('Backup restores all three drafts, materials, questions and saved exams wit
     const upload=()=>restoreDialog.locator('input[type=file]').setInputFiles({
       name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(imported))});
     await upload();
-    await expect(restoreDialog.locator('#paBackupContagem')).toContainText('1 diferente(s)');
-    await expect(restoreDialog.locator('#paBackupContagem')).toContainText('Rascunhos: 3 pronto(s)');
+    await expect(restoreDialog.locator('#paBackupContagem')).toContainText('1 com conteúdo diferente');
+    await expect(restoreDialog.locator('#paBackupContagem')).toContainText('3 para recuperar');
     await restoreDialog.getByLabel(/conteúdo diferente/).selectOption('copiar');
     await restoreDialog.getByRole('button',{name:'Restaurar backup',exact:true}).click();
     await expect(restoreDialog.locator('#paBackupStatus')).toContainText('1 material(is), 1 questão(ões), 1 prova(s) e 3 rascunho(s)');
     await upload();
     await restoreDialog.getByRole('button',{name:'Restaurar backup',exact:true}).click();
-    await expect(restoreDialog.locator('#paBackupStatus')).toContainText('0 material(is), 0 questão(ões), 0 prova(s) e 0 rascunho(s)');
+    await expect(restoreDialog.locator('#paBackupStatus')).toContainText('Nenhum registro novo foi recuperado');
     const existing=await restored.evaluate(({draftKey,examKey})=>({
       library:biblioteca, draft:JSON.parse(localStorage.getItem(draftKey)),
       draft2:JSON.parse(localStorage.getItem(draftKey+':2')),draft3:JSON.parse(localStorage.getItem(draftKey+':3')),
@@ -821,9 +821,10 @@ test('Encrypted Backup V3 preserves class and lesson links, rejects other accoun
   });
   dialog=await open(r);
   await upload('senha-incorreta');await expect(dialog.locator('#paBackupStatus')).toContainText('Senha incorreta');
-  await upload();await expect(dialog.locator('#paBackupContagem')).toContainText('Turmas: 2 novo(s), 1 conflito(s)');
-  await expect(dialog.locator('#paBackupContagem')).toContainText('Agenda: 2 novo(s)');
+  await upload();await expect(dialog.locator('#paBackupContagem')).toContainText('2 para recuperar · 1 com conteúdo diferente');
+  await expect(dialog.locator('#paBackupContagem')).toContainText('2 para recuperar');
   await expect(dialog.locator('#paBackupConflitos')).toBeDisabled();
+  await expect(dialog.locator('#paBackupOpcoesConflitos')).toBeHidden();
   await r.evaluate(()=>{
    const original=Storage.prototype.setItem;
    Storage.prototype.setItem=function(key,value){
@@ -834,12 +835,13 @@ test('Encrypted Backup V3 preserves class and lesson links, rejects other accoun
   await dialog.getByRole('button',{name:'Restaurar backup'}).click();
   await expect(dialog.locator('#paBackupStatus')).toContainText('Restauração interrompida');
   await expect(dialog.locator('#paBackupStatus')).toContainText('2 turma(s) e 0 aula(s)');
-  await upload();await expect(dialog.locator('#paBackupContagem')).toContainText('Turmas: 0 novo(s)');
+  await upload();await expect(dialog.locator('#paBackupContagem')).toContainText('2 já existente(s)');
   await dialog.getByRole('button',{name:'Restaurar backup'}).click();
   await expect(dialog.locator('#paBackupStatus')).toContainText('0 turma(s) e 2 aula(s)');
   await expect(dialog.locator('#paBackupStatus')).toContainText('vínculo indisponível');
-  await upload();await dialog.getByRole('button',{name:'Restaurar backup'}).click();
-  await expect(dialog.locator('#paBackupStatus')).toContainText('0 turma(s) e 0 aula(s)');
+  await upload();await expect(dialog.locator('#paBackupStatus')).toContainText('Nenhum registro novo disponível');
+  await dialog.getByRole('button',{name:'Restaurar backup'}).click();
+  await expect(dialog.locator('#paBackupStatus')).toContainText('Nenhum registro novo foi recuperado');
   const result=await r.evaluate(()=>{
    const w=RedeProfDados.current(),draft='planejaaula-rascunho-v1:conta:qa-v3-a';
    return {turmas:w.list('planejaaula-teste212-turmas-v1'),materials:w.list('planejaaula-teste212-biblioteca-v1'),agenda:w.list('planejaaula-teste212-agenda-v1'),drafts:[draft,draft+':2',draft+':3'].map(k=>JSON.parse(localStorage.getItem(k)))};
@@ -905,7 +907,7 @@ test('An account backup restores only into the matching local account', async ({
     await expect(dialog.getByRole('button',{name:'Restaurar backup'})).toBeHidden();
     await login(restorePage,'qa-backup-a');dialog=await open(restorePage);
     await upload();
-    await expect(dialog.locator('#paBackupContagem')).toContainText('Materiais: 1 novo(s)');
+    await expect(dialog.locator('#paBackupContagem')).toContainText('1 para recuperar');
     await dialog.getByRole('button',{name:'Restaurar backup'}).click();
     await expect(dialog.locator('#paBackupStatus')).toContainText('1 material(is), 1 questão(ões)');
     assert.deepEqual(await restorePage.evaluate(async()=>{
@@ -1909,6 +1911,7 @@ test('Backup mobile tem entrada única, seleção antes da senha e validação d
   await d.locator('#paBackupArquivo').setInputFiles({name:'teste.rpb',mimeType:'application/octet-stream',buffer:Buffer.from('inválido')});
   await expect(d.locator('#paBackupNome')).toContainText('teste.rpb');
   await expect(d.locator('#rpRestorePass')).toBeVisible();
+  await expect(d.locator('#paBackupArquivoTexto')).toHaveText('Trocar arquivo');
   await d.locator('#rpRestorePass').fill('senha-ficticia-123');await d.locator('#paBackupConferir').click();
   await expect(d.locator('#paBackupStatus')).toContainText('arquivo danificado');
   await expect(d.locator('#paBackupNome')).toContainText('teste.rpb');
