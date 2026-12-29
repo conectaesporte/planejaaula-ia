@@ -103,3 +103,15 @@ test('backup letivo normaliza apenas campos previstos e preserva conteúdo ao at
  const clean=api.normalizeRows([row]);assert.equal(clean[0].tokenIA,undefined);assert.equal(clean[0].bimestres['1'].extra,undefined);
  const plan=api.planRestore(clean,current,new Set(['b']));assert.equal(plan.capacity,1);assert.equal(plan.writes.length,0);
 });
+
+test('acompanhamento letivo utiliza datas da escola e registros reais sem confundir turmas',()=>{
+ const api=require('../modules/planejamento-letivo.js');let r=api.blank(2027,'t1','2º A');
+ const agenda=[{id:'a1',turma:'t1',data:'2027-02-02',estado:'Ministrada',material:'m1'},{id:'a2',turma:'t1',data:'2027-03-03',estado:'Planejada',material:'m2'},{id:'a3',turma:'t1',data:'2027-04-01',estado:'Cancelada',material:'m3'},{id:'a4',turma:'t1',data:'2027-04-03',estado:'Adiada'},{id:'a5',turma:'t2',data:'2027-03-02',estado:'Ministrada'},{id:'a6',turma:'t1',data:'2027-05-01',estado:'Ministrada'},{id:'a7',turma:'t1',data:'2027-03-05',estado:'Outro'}];
+ const mats=[{id:'m1',dados:{turmaVinculo:'t1'}},{id:'m2',dados:{}},{id:'m3',dados:{turmaVinculo:'t2'}},{id:'m4',dados:{turmaId:'t1'}}],diary=[{data:'2027-03-05'},{data:'2027-06-01'}];
+ assert.equal(api.overview(r,'1',agenda,mats,diary).configured,false);
+ r=api.setRange(r,'1','2027-02-01','2027-04-30');const a=api.overview(r,'1',agenda,mats,diary);
+ assert.deepEqual([a.done,a.planned,a.postponed,a.cancelled,a.other,a.diary],[1,1,1,1,1,1]);assert.deepEqual(a.materials.map(x=>x.id),['m1','m2']);assert.deepEqual(a.classMaterials.map(x=>x.id),['m1','m4']);assert.equal(api.overview(r,'anual',agenda,mats,diary).done,2);
+ assert.throws(()=>api.setRange(r,'2','2027-04-30','2027-06-01'),/sobrepor/);assert.throws(()=>api.setRange(r,'2','2027-02-30','2027-06-01'),/válidos/);assert.throws(()=>api.setRange(r,'2','2026-12-01','2027-06-01'),/válidos/);assert.equal(api.setRange(r,'1','','').bimestres['1'].inicio,'');
+ assert.equal(api.planRestore([r],[],new Set(['t1'])).writes[0].bimestres['1'].fim,'2027-04-30');
+ const old=api.blank(2027,'t1','2º A');for(const b of Object.values(old.bimestres)){delete b.inicio;delete b.fim;}assert.equal(api.normalizeRows([old])[0].bimestres['1'].inicio,'');
+});

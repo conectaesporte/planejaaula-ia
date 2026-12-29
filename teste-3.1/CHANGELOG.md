@@ -1,5 +1,11 @@
 # Histórico da Beta
 
+## 5.0.2 — Acompanhamento letivo (candidata)
+
+- Datas opcionais de bimestre definidas pelo calendário da escola, sem períodos presumidos ou sobreposição. Indicadores anuais e bimestrais usam agenda e diário existentes, distinguem aulas ministradas, planejadas, adiadas e canceladas, sem inferir aprendizagem. Materiais vinculados à turma e à agenda do período disponíveis no planejamento. Abertura da agenda no mês inicial do bimestre.
+- Datas preservadas pelo Backup V3 e compatíveis com registros anteriores; sem chamadas extras de IA, sem sincronização e sem duplicação de registros.
+
+
 ## 5.0.1 — Backup de planejamentos letivos (candidata)
 
 - Backup V3 inclui planejamentos anuais e bimestrais, com prévia, recuperação de registros ausentes, proteção de registros existentes e bloqueio de vínculos incompatíveis. Backups anteriores sem planejamentos continuam aceitos. A sincronização permanece desativada para esses registros.

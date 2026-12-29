@@ -2519,9 +2519,14 @@ test('Planejamento letivo persiste por turma e ano, funciona offline e isola con
   await page.evaluate(()=>{persistirTurmas([{id:'t-a',serie:'2º ano',letra:'A',disciplina:'Educação Física'},{id:'t-b',serie:'2º ano',letra:'B',disciplina:'Educação Física'}]);abrirPlanejamentoLetivoRP('t-a');});
   await expect(page.locator('#rpLetivo')).toBeVisible();
   const year=await page.locator('#rpLetAno').inputValue();
+  await page.evaluate(year=>{persistirBiblioteca([{id:'letivo-m1',dados:{modo:'plano',conteudo:'Atividade de cooperação',turmaVinculo:'t-a'},html:'<p>Material de teste</p>'},{id:'letivo-m2',dados:{modo:'plano',conteudo:'Outra turma',turmaVinculo:'t-b'},html:'<p>Outro</p>'}]);calPersistir([{id:'letivo-a1',data:year+'-02-03',hora:'08:00',assunto:'Jogos em equipe',turma:'t-a',material:'letivo-m1',estado:'Ministrada'},{id:'letivo-a2',data:year+'-03-03',hora:'08:00',assunto:'Aula planejada',turma:'t-a',estado:'Planejada'},{id:'letivo-a3',data:year+'-05-03',hora:'08:00',assunto:'Fora do bimestre',turma:'t-a',estado:'Ministrada'},{id:'letivo-a4',data:year+'-02-03',hora:'08:00',assunto:'Outra turma',turma:'t-b',estado:'Ministrada'}]);},year);
   await page.locator('#rpLetCampos').getByRole('button',{name:/1º bimestre/}).click();
   await page.locator('#rpLetCampo-conteudos').fill('Jogos cooperativos');
   await expect(page.locator('#rpLetStatus')).toContainText('salvo');
+  await expect(page.locator('#rpLetResumo')).toContainText('Defina as datas');
+  await page.locator('#rpLetCampos').getByText('Datas do bimestre',{exact:true}).click();
+  await page.locator('#rpLetData-inicio').fill(year+'-02-01');await page.locator('#rpLetData-fim').fill(year+'-04-30');
+  await page.getByRole('button',{name:'Salvar datas'}).click();await expect(page.locator('#rpLetResumo')).toContainText('1 ministrada(s) · 1 planejada(s)');
   await page.locator('#rpLetTurma').selectOption('t-b');
   await expect(page.locator('#rpLetCampo-conteudos')).toHaveValue('');
   await page.locator('#rpLetCampo-conteudos').fill('Danças');
@@ -2536,8 +2541,10 @@ test('Planejamento letivo persiste por turma e ano, funciona offline e isola con
   await page.evaluate(()=>abrirPlanejamentoLetivoRP('t-a'));
   await page.locator('#rpLetCampos').getByRole('button',{name:/1º bimestre/}).click();
   await expect(page.locator('#rpLetCampo-conteudos')).toHaveValue('Jogos cooperativos');
+  await expect(page.locator('#rpLetResumo')).toContainText('1 ministrada(s) · 1 planejada(s)');
+  await page.locator('#rpLetAcompanhamento').getByText('Materiais da turma (1)').click();await expect(page.locator('#rpLetAcompanhamento').getByRole('button',{name:'Atividade de cooperação'})).toBeVisible();await expect(page.locator('#rpLetAcompanhamento').getByRole('button',{name:'Outra turma'})).toHaveCount(0);
   await page.locator('#rpLetAgenda').click();
-  await expect(page.locator('#calFiltro')).toHaveValue('t-a');
+  await expect(page.locator('#calFiltro')).toHaveValue('t-a');await expect(page.locator('#calMes')).toHaveValue(year+'-02');
   await context.setOffline(false);
   await page.evaluate(()=>abrirPlanejamentoLetivoRP('t-a'));await switchIdentity(page,'qa-letivo-b');
   await page.evaluate(()=>abrirPlanejamentoLetivoRP());await page.locator('#rpLetCampos').getByRole('button',{name:/1º bimestre/}).click();

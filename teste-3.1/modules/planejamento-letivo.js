@@ -4,13 +4,39 @@
  const periods=['1','2','3','4'];
  const validYear=y=>Number.isInteger(y)&&y>=2000&&y<=2100;
  const validText=(s,n)=>typeof s==='string'&&s.length<=n;
- const blank=(year,turma,label)=>({year,turma,label,bimestres:Object.fromEntries(periods.map(n=>[n,Object.fromEntries(fields.map(([k])=>[k,'']))]))});
- const valid=r=>r&&validYear(r.year)&&validText(r.turma,250)&&validText(r.label,500)&&r.bimestres&&periods.every(n=>r.bimestres[n]&&fields.every(([k])=>validText(r.bimestres[n][k],2000)));
- const hasContent=b=>fields.some(([k])=>b[k].trim());
+ const isoDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s+'T00:00:00Z'))&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
+ const dates=b=>({inicio:b.inicio===undefined?'':b.inicio,fim:b.fim===undefined?'':b.fim});
+ const validRange=(b,y)=>{const {inicio,fim}=dates(b);return (inicio===''&&fim==='')||(isoDate(inicio)&&isoDate(fim)&&inicio<=fim&&inicio.startsWith(y+'-')&&fim.startsWith(y+'-'));};
+ const rangesValid=r=>{
+  const ranges=periods.map(n=>dates(r.bimestres[n])).filter(x=>x.inicio);
+  return ranges.every((x,i)=>ranges.slice(i+1).every(y=>x.fim<y.inicio||y.fim<x.inicio));
+ };
+ const blank=(year,turma,label)=>({year,turma,label,bimestres:Object.fromEntries(periods.map(n=>[n,{...Object.fromEntries(fields.map(([k])=>[k,''])),inicio:'',fim:''}]))});
+ const valid=r=>r&&validYear(r.year)&&validText(r.turma,250)&&validText(r.label,500)&&r.bimestres&&periods.every(n=>r.bimestres[n]&&fields.every(([k])=>validText(r.bimestres[n][k],2000))&&validRange(r.bimestres[n],r.year))&&rangesValid(r);
+ const hasPedagogy=b=>fields.some(([k])=>b[k].trim());
+ const hasContent=b=>hasPedagogy(b)||!!dates(b).inicio;
+ function setRange(row,n,inicio,fim){
+  if(!periods.includes(n)||!valid(row))throw Error('Planejamento inválido.');
+  const next=normalizeRows([row])[0];Object.assign(next.bimestres[n],{inicio,fim});
+  if(!validRange(next.bimestres[n],row.year))throw Error('Informe início e fim válidos no ano letivo, ou deixe ambos vazios.');
+  if(!rangesValid(next))throw Error('As datas não podem se sobrepor a outro bimestre.');
+  return next;
+ }
+ function overview(row,n,agenda=[],materials=[],diary=[]){
+  const range=n==='anual'?{inicio:row.year+'-01-01',fim:row.year+'-12-31'}:dates(row.bimestres[n]);
+  const configured=!!row.turma&&!!range.inicio&&!!range.fim;
+  const within=x=>configured&&isoDate(x)&&x>=range.inicio&&x<=range.fim;
+  const matching=configured?agenda.filter(x=>x&&x.turma===row.turma&&within(x.data)):[];
+  const counted=matching.filter(x=>['Planejada','Ministrada','Adiada','Cancelada'].includes(x.estado));
+  const lessons=counted.filter(x=>x.estado!=='Cancelada').sort((a,b)=>(a.data+String(a.hora||'')).localeCompare(b.data+String(b.hora||'')));
+  const ids=new Set(lessons.filter(x=>x.material).map(x=>String(x.material)));
+  const classMaterials=row.turma?materials.filter(x=>x&&x.dados&&(x.dados.turmaVinculo===row.turma||(!x.dados.turmaVinculo&&x.dados.turmaId===row.turma))):[];
+  return {configured,range,planned:lessons.filter(x=>x.estado==='Planejada').length,done:lessons.filter(x=>x.estado==='Ministrada').length,postponed:lessons.filter(x=>x.estado==='Adiada').length,cancelled:counted.filter(x=>x.estado==='Cancelada').length,other:matching.length-counted.length,diary:configured&&Array.isArray(diary)?diary.filter(x=>x&&within(x.data)).length:0,lessons,materials:materials.filter(x=>x&&ids.has(String(x.id))),classMaterials};
+ }
  const id=r=>JSON.stringify([r.year,r.turma]);
  function normalizeRows(rows){
   if(!Array.isArray(rows)||rows.length>300||!rows.every(valid)||new Set(rows.map(id)).size!==rows.length)throw Error('Planejamento inválido ou duplicado.');
-  return rows.map(r=>({year:r.year,turma:r.turma,label:r.label,bimestres:Object.fromEntries(periods.map(n=>[n,Object.fromEntries(fields.map(([k])=>[k,r.bimestres[n][k]]))]))}));
+  return rows.map(r=>({year:r.year,turma:r.turma,label:r.label,bimestres:Object.fromEntries(periods.map(n=>[n,{...Object.fromEntries(fields.map(([k])=>[k,r.bimestres[n][k]])),...dates(r.bimestres[n])}]))}));
  }
  function planRestore(incoming,current,compatible){
   const source=normalizeRows(incoming),target=normalizeRows(current),byId=new Map(target.map(r=>[id(r),r]));
@@ -45,6 +71,6 @@
   }
   return Object.freeze({read,save,restore});
  }
- function format(row,n='anual'){return ['PLANEJAMENTO '+(n==='anual'?'ANUAL':n+'º BIMESTRE')+' — '+row.year,row.label||'Sem turma vinculada',...(n==='anual'?periods:[n]).flatMap(p=>['',p+'º BIMESTRE',...fields.map(([k,l])=>l+': '+(row.bimestres[p][k].trim()||'A definir'))])].join('\n');}
- return Object.freeze({fields,periods,validYear,blank,hasContent,open,format,normalizeRows,planRestore});
+ function format(row,n='anual'){return ['PLANEJAMENTO '+(n==='anual'?'ANUAL':n+'º BIMESTRE')+' — '+row.year,row.label||'Sem turma vinculada',...(n==='anual'?periods:[n]).flatMap(p=>['',p+'º BIMESTRE',...(dates(row.bimestres[p]).inicio?['Período: '+dates(row.bimestres[p]).inicio+' a '+dates(row.bimestres[p]).fim]:[]),...fields.map(([k,l])=>l+': '+(row.bimestres[p][k].trim()||'A definir'))])].join('\n');}
+ return Object.freeze({fields,periods,validYear,blank,hasContent,hasPedagogy,open,format,normalizeRows,planRestore,setRange,overview});
 });
