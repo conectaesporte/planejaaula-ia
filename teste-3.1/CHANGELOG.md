@@ -2,6 +2,8 @@
 
 ## 4.9.9 — Agenda, biblioteca, Pipa e administração (candidata)
 
+- Acabamento responsivo: menu com rótulos legíveis em telas estreitas, categorias de oportunidades em duas colunas no celular, banco de questões com pesquisa e filtros recolhíveis e contagem de filtros ativos, galeria de temas com controles de decoração sob demanda. Transições respeitam preferência por movimento reduzido.
+
 - Painel administrativo organizado em Consumo, Professores e Programa Beta, com histórico sob demanda e ações por professor recolhíveis. Preferências de materiais no perfil sob demanda, visual compacto e modo escuro do painel conforme sistema. Autenticação, sessões, permissões, cotas e operações do servidor mantidas.
 
 - Pipa com conversa em destaque, ferramentas e ajuda reunidas em seção recolhível, mensagem multilinha e atalhos que preservam texto ainda não enviado. Guia e foco de turma preservados; sem mudança de IA ou armazenamento.

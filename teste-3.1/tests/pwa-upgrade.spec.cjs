@@ -381,7 +381,9 @@ test('Returning from a material or question restores the working list', async ({
 
     await page.locator('#paSidebar').getByRole('button', { name: 'Banco de questões', exact: true }).click();
     await page.locator('#bqBusca').fill('Atletismo');
+    await page.locator('#rpBqFiltros > summary').click();
     await page.locator('#bqFiltroTipo').selectOption('discursiva');
+    await expect(page.locator('#rpBqFiltroResumo')).toHaveText('1 ativo');
     await page.locator('#bqMais').click();
     const edit = page.locator('[data-editar-questao="question-22"]');
     await edit.scrollIntoViewIfNeeded();
@@ -586,7 +588,9 @@ test('Browser back and forward restore the previous workspace screen and list co
     });
     await open('Banco de questões');
     await page.locator('#bqBusca').fill('Atletismo');
+    await page.locator('#rpBqFiltros > summary').click();
     await page.locator('#bqFiltroTipo').selectOption('discursiva');
+    await expect(page.locator('#rpBqFiltroResumo')).toHaveText('1 ativo');
     await page.locator('#bqMais').click();
     await page.evaluate(()=>document.fonts.ready.then(()=>true));
     await page.locator('[data-editar-questao="history-22"]').scrollIntoViewIfNeeded();
@@ -2442,5 +2446,19 @@ test('Library categories and compact filters preserve stored materials', async (
   await page.locator('#painelResultado').getByRole('button',{name:/Biblioteca/}).click();await expect(page.locator('#buscaPlanos')).toHaveValue('Ginástica');
   expect(await page.evaluate(()=>biblioteca.length)).toBe(2);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
+
+
+test('Compact menu, question filters and theme gallery remain usable at 320px',async({browser})=>{
+ const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?"export async function prepareAuth(){return {subscribe(fn){fn(null)},synchronizationEnabled(){return false}}}":undefined);
+ const context=await browser.newContext({viewport:{width:320,height:740},serviceWorkers:'block',reducedMotion:'reduce'});
+ try{const page=await context.newPage();await page.goto(base);await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
+  const menu=page.locator('#paMobileMenu'),abrir=()=>page.locator('#paMobileNav').getByRole('button',{name:'Menu'}).click();await abrir();
+  const grid=menu.locator('.pa-menu-grid').first();await expect(grid).toBeVisible();expect(await grid.evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length)).toBe(1);
+  await menu.getByRole('button',{name:'Banco de questões',exact:true}).click();await expect(page.locator('#rpBqFiltros')).not.toHaveAttribute('open','');await expect(page.locator('#bqBusca')).toBeVisible();
+  await page.locator('#rpBqFiltros > summary').click();await page.locator('#bqFiltroTipo').selectOption('discursiva');await expect(page.locator('#rpBqFiltroResumo')).toHaveText('1 ativo');await page.locator('#rpBqFiltros > summary').click();await expect(page.locator('#rpBqFiltroResumo')).toHaveText('1 ativo');
+  await abrir();await menu.getByRole('button',{name:'Galeria de Temas',exact:true}).click();await expect(page.locator('#rpAtelierDecoracao')).not.toHaveAttribute('open','');await page.locator('#rpAtelierDecoracao > summary').click();await expect(page.locator('#atelierIntensidade')).toBeVisible();await expect(page.locator('#atelierAnimar')).toBeVisible();
+  await abrir();await menu.getByRole('button',{name:'Descobrir',exact:true}).click();await expect(page.locator('.pa-discover-chips')).toBeVisible();expect(await page.locator('.pa-discover-chips').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length)).toBe(2);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
