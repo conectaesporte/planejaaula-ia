@@ -56,6 +56,16 @@ test('aula teórica não exige ação motora',()=>assert.equal(Q.revisarPlano(go
 test('exportação usa tema como título e viewport mobile',()=>{assert.match(html,/h\.textContent=temaDocumento/);assert.match(html,/d\.title=temaDocumento/);assert.match(html,/initial-scale=1"><title>RedeProf — Documento pedagógico/);assert.match(html,/qualidade-pedagogica\.js\?v=4\.9\.7/);});
 test('orientação por componentes',()=>{assert.match(Q.orientacaoDisciplina(d),/vivência corporal/);assert.match(Q.orientacaoDisciplina({disciplina:'Matemática'}),/raciocínio/);assert.match(Q.orientacaoDisciplina({disciplina:'História'}),/fontes/);assert.match(Q.orientacaoDisciplina({disciplina:'Biologia'}),/evidência/)});
 test('identidade e versão',()=>{assert.ok(!html.includes('PlanejaAula IA —'));assert.match(html,/RedeProf — Plano de aula|RedeProf — Documento pedagógico/);const release=JSON.parse(fs.readFileSync(dir+'/release.json','utf8'));assert.equal(release.channel,'beta');assert.match(release.version,/^\d+\.\d+\.\d+$/);assert.ok(html.includes('<span class="version">BETA '+release.version+'</span>'));const sw=fs.readFileSync(dir+'/sw.js','utf8');assert.ok(sw.includes("const CACHE=PREFIX+'build-"+release.version+"';"));assert.match(sw,/bncc-filtro\.js\?v=4\.9\.5/);assert.ok(html.includes('./modules/ia-sessao.js?v='+release.version));assert.ok(sw.includes('./modules/ia-sessao.js?v='+release.version));});
+test('todos os recursos estáticos referenciados no aplicativo estão no cache offline com a versão exata',()=>{
+ const sw=fs.readFileSync(dir+'/sw.js','utf8');
+ const lista=sw.match(/const FILES=(\[[^\n]+\]);/);
+ assert.ok(lista,'Lista de recursos offline não encontrada');
+ const files=new Set(JSON.parse(lista[1].replaceAll("'",'"')));
+ const refs=new Set([...html.matchAll(/<(?:script|link|img)\b[^>]*?\b(?:src|href)=["'](\.\/[^"']+)["']/gi)].map(m=>m[1]));
+ assert.ok(refs.size>15,'A auditoria deve encontrar as referências locais do aplicativo');
+ for(const ref of refs)assert.ok(files.has(ref),'Recurso fora do cache: '+ref);
+ for(const ref of files)assert.ok(fs.existsSync(dir+'/'+ref.split('?')[0]),'Recurso do cache inexistente: '+ref);
+});
 test('scripts inline sintaxe',()=>{for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){if(/src=|type="module"|application\/json/.test(m[1]))continue;new vm.Script(m[2]);}});
 
 

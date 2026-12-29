@@ -2,6 +2,8 @@
 
 ## 4.9.9 — Agenda, biblioteca, Pipa e administração (candidata)
 
+- Cache offline sincronizado com as versões reais dos módulos de backup e banco de questões. Auditoria automática de referências estáticas e regressão offline do banco e do backup com turma, material e agenda fictícios.
+
 - Backup: nome de arquivo explícito e ação de troca, senha sem abertura automática do teclado, prévia compacta sem categorias vazias, aviso quando não há registros novos e opções de conflito ocultas no V3. Criptografia e políticas de restauração preservadas.
 
 - Acabamento responsivo: menu com rótulos legíveis em telas estreitas, categorias de oportunidades em duas colunas no celular, banco de questões com pesquisa e filtros recolhíveis e contagem de filtros ativos, galeria de temas com controles de decoração sob demanda. Transições respeitam preferência por movimento reduzido.

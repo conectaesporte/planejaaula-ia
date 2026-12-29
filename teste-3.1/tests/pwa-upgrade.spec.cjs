@@ -1738,6 +1738,39 @@ test('Preventive audit: offline local planning, agenda linkage and mobile layout
   expect(keys.every(url=>url.startsWith(base))).toBe(true);
   expect(keys.some(url=>url.endsWith('/modules/backup-workspace.js'))).toBe(true);
   expect(keys.some(url=>/token|firebaseio|googleapis|identitytoolkit/.test(url))).toBe(false);
+  // Exercise the exact versioned modules from the installed shell after an offline reload.
+  expect(keys.some(url=>url.endsWith('/modules/questoes-ui.js?v='+JSON.parse(fs.readFileSync(path.join(folder,'release.json'),'utf8')).version))).toBe(true);
+  expect(keys.some(url=>url.endsWith('/modules/backup.js?v='+JSON.parse(fs.readFileSync(path.join(folder,'release.json'),'utf8')).version))).toBe(true);
+  await page.setViewportSize({width:390,height:844});
+  const menu=()=>page.locator('#paMobileNav').getByRole('button',{name:'Menu',exact:true}).click();
+  await menu();await page.locator('#paMobileMenu').getByRole('button',{name:'Banco de questões',exact:true}).click();
+  await expect(page.locator('#bqStatus')).toContainText('Banco local pronto.');
+  await expect(page.locator('#bqNova')).toBeEnabled();
+  await page.locator('#bqNova').click();
+  await expect(page.locator('#bq-enunciado')).toBeVisible();
+  await page.locator('#bqCancelar').click();
+  await menu();await page.locator('#paMobileMenu').getByRole('button',{name:'Backup e segurança'}).click();
+  const backup=page.locator('#paBackup'),senha='qa-offline-backup-ficticio-123';
+  await expect(backup).toBeVisible();
+  await backup.locator('#paBackupCriar').click();
+  await backup.locator('#rpPass').fill(senha);await backup.locator('#rpRepeat').fill(senha);
+  const downloaded=page.waitForEvent('download');
+  await backup.locator('#paBackupBaixar').click();
+  const file=await downloaded,bytes=fs.readFileSync(await file.path());
+  assert.ok(bytes.length>48);
+  await backup.locator('#paBackupVoltar').click();await backup.locator('#paBackupImportar').click();
+  await backup.locator('#paBackupArquivo').setInputFiles({name:'offline.rpb',mimeType:'application/octet-stream',buffer:bytes});
+  await backup.locator('#rpRestorePass').fill(senha);await backup.locator('#paBackupConferir').click();
+  await expect(backup.locator('#paBackupStatus')).toContainText('Nenhum registro novo disponível');
+  await expect(backup.locator('#paBackupContagem')).toContainText('já existente(s)');
+  await backup.locator('#paBackupRestaurar').click();
+  await expect(backup.locator('#paBackupStatus')).toContainText('Nenhum registro novo foi recuperado');
+  await expect(backup.locator('#paBackupNome')).toBeHidden();
+  await backup.locator('#paBackupFechar').click();
+  await page.reload({waitUntil:'domcontentloaded'});
+  expect(await page.evaluate(()=>agenda.map(a=>[a.turma,a.material,a.assunto]))).toEqual(linked);
+  expect(await page.evaluate(()=>biblioteca.filter(m=>m.id==='qa-offline-plano').length)).toBe(1);
+  expect(await page.evaluate(()=>turmas.filter(t=>t.id==='qa-offline-turma').length)).toBe(1);
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
 
