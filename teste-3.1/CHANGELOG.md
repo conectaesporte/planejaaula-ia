@@ -1,5 +1,11 @@
 # Histórico da Beta
 
+## 5.0.3 — Pipa e conteúdos trabalhados (candidata)
+
+- Checklist de temas por linha no planejamento com confirmação explícita do professor, preservada no Backup V3. Mudança do texto exige nova confirmação. Sugestão local usa próxima aula registrada, último registro e temas ainda sem confirmação, além de material vinculado ou título correspondente no acervo da turma.
+- Atalho de acompanhamento na Pipa por turma e bimestre corrente; relatório do período TXT, sem inferir aprendizagem ou enviar dados à IA. Compatibilidade com planejamentos antigos.
+
+
 ## 5.0.2 — Acompanhamento letivo (candidata)
 
 - Datas opcionais de bimestre definidas pelo calendário da escola, sem períodos presumidos ou sobreposição. Indicadores anuais e bimestrais usam agenda e diário existentes, distinguem aulas ministradas, planejadas, adiadas e canceladas, sem inferir aprendizagem. Materiais vinculados à turma e à agenda do período disponíveis no planejamento. Abertura da agenda no mês inicial do bimestre.

@@ -115,3 +115,15 @@ test('acompanhamento letivo utiliza datas da escola e registros reais sem confun
  assert.equal(api.planRestore([r],[],new Set(['t1'])).writes[0].bimestres['1'].fim,'2027-04-30');
  const old=api.blank(2027,'t1','2º A');for(const b of Object.values(old.bimestres)){delete b.inicio;delete b.fim;}assert.equal(api.normalizeRows([old])[0].bimestres['1'].inicio,'');
 });
+
+test('Pipa prioriza registros explícitos, não infere conteúdo trabalhado e preserva confirmação no backup',()=>{
+ const api=require('../modules/planejamento-letivo.js');let r=api.blank(2027,'t1','2º A');
+ r.bimestres['1'].conteudos='Jogos cooperativos\nDanças\nDanças';r=api.setRange(r,'1','2027-02-01','2027-04-30');
+ const b=r.bimestres['1'];assert.equal(api.progress(b).all.length,2);api.mark(b,'Jogos cooperativos',true);
+ const agendas=[{id:'a',turma:'t1',data:'2027-03-01',estado:'Ministrada',assunto:'Danças'},{id:'b',turma:'t1',data:'2027-03-06',estado:'Planejada',assunto:'Futsal',material:'m1'},{id:'c',turma:'t2',data:'2027-03-04',estado:'Planejada',assunto:'Outra turma'}];
+ const materials=[{id:'m1',dados:{conteudo:'Futsal',turmaVinculo:'t1'}},{id:'m2',dados:{conteudo:'Danças',turmaVinculo:'t1'}}];
+ const s=api.suggest(r,'1','2027-03-03',agendas,materials);assert.equal(s.topic,'Futsal');assert.equal(s.material.id,'m1');assert.equal(s.last.assunto,'Danças');assert.deepEqual(s.progress.pending,['Danças']);assert.equal(api.currentPeriod(r,'2027-03-03'),'1');assert.equal(api.currentPeriod(r,'2027-05-01'),null);
+ const local=api.suggest(r,'1','2027-03-07',agendas,materials);assert.equal(local.topic,'Danças');assert.equal(local.material.id,'m2');
+ const restored=api.planRestore([r],[],new Set(['t1'])).writes[0];assert.deepEqual(api.progress(restored.bimestres['1']).done,['Jogos cooperativos']);assert.match(api.format(r,'1'),/\[Trabalhado\] Jogos cooperativos/);
+ b.conteudos='Jogos com regras diferentes\nDanças';api.reconcile(b);assert.deepEqual(api.progress(b).done,[]);assert.throws(()=>api.mark(b,'Inexistente',true));const bad=JSON.parse(JSON.stringify(r));bad.bimestres['1'].trabalhados=['Inexistente'];assert.throws(()=>api.normalizeRows([bad]),/inválido/);
+});

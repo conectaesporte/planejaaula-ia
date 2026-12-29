@@ -11,8 +11,27 @@
   const ranges=periods.map(n=>dates(r.bimestres[n])).filter(x=>x.inicio);
   return ranges.every((x,i)=>ranges.slice(i+1).every(y=>x.fim<y.inicio||y.fim<x.inicio));
  };
- const blank=(year,turma,label)=>({year,turma,label,bimestres:Object.fromEntries(periods.map(n=>[n,{...Object.fromEntries(fields.map(([k])=>[k,''])),inicio:'',fim:''}]))});
- const valid=r=>r&&validYear(r.year)&&validText(r.turma,250)&&validText(r.label,500)&&r.bimestres&&periods.every(n=>r.bimestres[n]&&fields.every(([k])=>validText(r.bimestres[n][k],2000))&&validRange(r.bimestres[n],r.year))&&rangesValid(r);
+ const topics=b=>[...new Set(b.conteudos.split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];
+ const worked=b=>b.trabalhados===undefined?[]:b.trabalhados;
+ const validWorked=b=>Array.isArray(worked(b))&&worked(b).length<=50&&worked(b).every(t=>typeof t==='string'&&topics(b).includes(t))&&new Set(worked(b)).size===worked(b).length;
+ function reconcile(b){b.trabalhados=worked(b).filter(t=>topics(b).includes(t));return b;}
+ function progress(b){const all=topics(b),done=worked(b);return {all,done,pending:all.filter(t=>!done.includes(t)),manageable:all.length<=50};}
+ function mark(b,topic,done){
+  const p=progress(b);if(!p.manageable||!p.all.includes(topic))throw Error('Revise os conteúdos do bimestre.');
+  b.trabalhados=p.all.filter(t=>t===topic?done:p.done.includes(t));return b;
+ }
+ function currentPeriod(row,today){if(!isoDate(today)||!valid(row))return null;return periods.find(n=>{const r=dates(row.bimestres[n]);return r.inicio&&today>=r.inicio&&today<=r.fim;})||null;}
+ function suggest(row,n,today,agenda=[],materials=[]){
+  const p=progress(row.bimestres[n]),info=overview(row,n,agenda,materials);
+  const next=info.configured&&isoDate(today)?info.lessons.find(x=>x.estado==='Planejada'&&x.data>=today):null;
+  const last=info.configured&&isoDate(today)?info.lessons.filter(x=>x.estado==='Ministrada'&&x.data<=today).at(-1):null;
+  const topic=next?.assunto||(p.manageable?p.pending[0]:null)||'';
+  const norm=s=>String(s||'').normalize('NFKC').trim().toLocaleLowerCase('pt-BR');
+  const material=next?.material?info.materials.find(m=>String(m.id)===String(next.material)&&(!m.dados?.turmaVinculo&&!m.dados?.turmaId||info.classMaterials.some(x=>x.id===m.id))):topic?info.classMaterials.find(m=>norm(m.dados.conteudo)===norm(topic)):null;
+  return {next:next||null,last:last||null,topic,material:material||null,progress:p};
+ }
+ const blank=(year,turma,label)=>({year,turma,label,bimestres:Object.fromEntries(periods.map(n=>[n,{...Object.fromEntries(fields.map(([k])=>[k,''])),inicio:'',fim:'',trabalhados:[]}]))});
+ const valid=r=>r&&validYear(r.year)&&validText(r.turma,250)&&validText(r.label,500)&&r.bimestres&&periods.every(n=>r.bimestres[n]&&fields.every(([k])=>validText(r.bimestres[n][k],2000))&&validRange(r.bimestres[n],r.year)&&validWorked(r.bimestres[n]))&&rangesValid(r);
  const hasPedagogy=b=>fields.some(([k])=>b[k].trim());
  const hasContent=b=>hasPedagogy(b)||!!dates(b).inicio;
  function setRange(row,n,inicio,fim){
@@ -36,7 +55,7 @@
  const id=r=>JSON.stringify([r.year,r.turma]);
  function normalizeRows(rows){
   if(!Array.isArray(rows)||rows.length>300||!rows.every(valid)||new Set(rows.map(id)).size!==rows.length)throw Error('Planejamento inválido ou duplicado.');
-  return rows.map(r=>({year:r.year,turma:r.turma,label:r.label,bimestres:Object.fromEntries(periods.map(n=>[n,{...Object.fromEntries(fields.map(([k])=>[k,r.bimestres[n][k]])),...dates(r.bimestres[n])}]))}));
+  return rows.map(r=>({year:r.year,turma:r.turma,label:r.label,bimestres:Object.fromEntries(periods.map(n=>[n,{...Object.fromEntries(fields.map(([k])=>[k,r.bimestres[n][k]])),...dates(r.bimestres[n]),trabalhados:topics(r.bimestres[n]).filter(t=>worked(r.bimestres[n]).includes(t))}]))}));
  }
  function planRestore(incoming,current,compatible){
   const source=normalizeRows(incoming),target=normalizeRows(current),byId=new Map(target.map(r=>[id(r),r]));
@@ -71,6 +90,6 @@
   }
   return Object.freeze({read,save,restore});
  }
- function format(row,n='anual'){return ['PLANEJAMENTO '+(n==='anual'?'ANUAL':n+'º BIMESTRE')+' — '+row.year,row.label||'Sem turma vinculada',...(n==='anual'?periods:[n]).flatMap(p=>['',p+'º BIMESTRE',...(dates(row.bimestres[p]).inicio?['Período: '+dates(row.bimestres[p]).inicio+' a '+dates(row.bimestres[p]).fim]:[]),...fields.map(([k,l])=>l+': '+(row.bimestres[p][k].trim()||'A definir'))])].join('\n');}
- return Object.freeze({fields,periods,validYear,blank,hasContent,hasPedagogy,open,format,normalizeRows,planRestore,setRange,overview});
+ function format(row,n='anual'){return ['PLANEJAMENTO '+(n==='anual'?'ANUAL':n+'º BIMESTRE')+' — '+row.year,row.label||'Sem turma vinculada',...(n==='anual'?periods:[n]).flatMap(p=>['',p+'º BIMESTRE',...(dates(row.bimestres[p]).inicio?['Período: '+dates(row.bimestres[p]).inicio+' a '+dates(row.bimestres[p]).fim]:[]),...fields.map(([k,l])=>l+': '+(row.bimestres[p][k].trim()||'A definir')),...(topics(row.bimestres[p]).length?['Acompanhamento (confirmação do professor):',...topics(row.bimestres[p]).map(t=>(worked(row.bimestres[p]).includes(t)?'[Trabalhado] ':'[Sem confirmação] ')+t)]:[])])].join('\n');}
+ return Object.freeze({fields,periods,validYear,blank,hasContent,hasPedagogy,open,format,normalizeRows,planRestore,setRange,overview,topics,reconcile,progress,mark,currentPeriod,suggest});
 });
