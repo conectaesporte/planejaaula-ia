@@ -795,6 +795,10 @@ test('Encrypted Backup V3 preserves class and lesson links, rejects other accoun
    persistirTurmas(classes);
    persistirBiblioteca(classes.map((t,i)=>({id:'m'+(i+1),dados:{modo:'plano',conteudo:'Tema fictício '+t.id,turmaVinculo:t.id},html:'<p>Plano fictício '+t.id+'</p>'})));
    calPersistir(classes.map((t,i)=>({id:'a'+(i+1),data,hora:'08:00',assunto:'Aula '+t.id,turma:t.id,turmaNome:t.letra,material:'m'+(i+1),estado:'Planejada',notas:''})).concat([{id:'a4',data,assunto:'Aula independente',turma:'t3',material:'',estado:'Planejada'}]));
+   const store=RedeProfLetivo.open(localStorage,RedeProfDados.current().scope);
+   for(const [year,tid,label,content] of [[2027,'t1','2º A','Jogos cooperativos'],[2027,'t2','2º B','Dança'],[2027,'t3','2º C','Atletismo'],[2028,'t1','2º A','Futsal']]){
+    const row=RedeProfLetivo.blank(year,tid,label);row.bimestres['1'].conteudos=content;store.save(store.read(),row);
+   }
    const prefix='planejaaula-rascunho-v1:conta:qa-v3-a';
    localStorage.setItem(prefix,JSON.stringify({dados:{modo:'plano',turmaVinculo:'t1',conteudo:'Rascunho válido'},passo:1,atualizado:data}));
    localStorage.setItem(prefix+':2',JSON.stringify({dados:{modo:'plano',turmaVinculo:'t2',conteudo:'Rascunho bloqueado'},passo:1,atualizado:data}));
@@ -802,7 +806,7 @@ test('Encrypted Backup V3 preserves class and lesson links, rejects other accoun
   const d=await open(p);await d.locator('#paBackupCriar').click();await d.locator('#rpPass').fill(pwd);await d.locator('#rpRepeat').fill(pwd);
   const downloaded=p.waitForEvent('download');await d.getByRole('button',{name:'Baixar backup'}).click();
   const payload=fs.readFileSync(await(await downloaded).path());assert.equal(payload.subarray(0,4).toString(),'RPB1');
-  assert(!payload.includes(Buffer.from('Tema fictício')));
+  assert(!payload.includes(Buffer.from('Tema fictício')));assert(!payload.includes(Buffer.from('Jogos cooperativos')));
   const r=await target.newPage();await r.goto(base);await switchIdentity(r,'qa-v3-b');
   let dialog=await open(r);
   const upload=async(password=pwd,buffer=payload)=>{
@@ -818,11 +822,13 @@ test('Encrypted Backup V3 preserves class and lesson links, rejects other accoun
   await r.evaluate(()=>{
    persistirTurmas([{id:'t2',serie:'3º ano',letra:'X',disciplina:'Matemática',turno:'Tarde',qtd:'15',escola:'Original'}]);
    persistirBiblioteca([{id:'m3',dados:{modo:'plano',conteudo:'Material original'},html:'<p>Original</p>'}]);
+   const store=RedeProfLetivo.open(localStorage,RedeProfDados.current().scope),row=RedeProfLetivo.blank(2028,'t1','2º A');row.bimestres['1'].conteudos='Conteúdo preservado';store.save(store.read(),row);
   });
   dialog=await open(r);
   await upload('senha-incorreta');await expect(dialog.locator('#paBackupStatus')).toContainText('Senha incorreta');
   await upload();await expect(dialog.locator('#paBackupContagem')).toContainText('2 para recuperar · 1 com conteúdo diferente');
   await expect(dialog.locator('#paBackupContagem')).toContainText('2 para recuperar');
+  await expect(dialog.locator('#paBackupContagem li').filter({hasText:'Planejamentos letivos'})).toContainText('2 para recuperar');
   await expect(dialog.locator('#paBackupConflitos')).toBeDisabled();
   await expect(dialog.locator('#paBackupOpcoesConflitos')).toBeHidden();
   await r.evaluate(()=>{
@@ -838,6 +844,7 @@ test('Encrypted Backup V3 preserves class and lesson links, rejects other accoun
   await upload();await expect(dialog.locator('#paBackupContagem')).toContainText('2 já existente(s)');
   await dialog.getByRole('button',{name:'Restaurar backup'}).click();
   await expect(dialog.locator('#paBackupStatus')).toContainText('0 turma(s) e 2 aula(s)');
+  await expect(dialog.locator('#paBackupStatus')).toContainText('2 planejamento(s) letivo(s)');
   await expect(dialog.locator('#paBackupStatus')).toContainText('vínculo indisponível');
   await upload();await expect(dialog.locator('#paBackupStatus')).toContainText('Nenhum registro novo disponível');
   await dialog.getByRole('button',{name:'Restaurar backup'}).click();
@@ -851,8 +858,11 @@ test('Encrypted Backup V3 preserves class and lesson links, rejects other accoun
   assert.equal(result.materials.find(m=>m.id==='m1').dados.turmaVinculo,'t1');
   assert.deepEqual(result.agenda.map(a=>a.id).sort(),['a1','a4']);assert.equal(result.agenda.find(a=>a.id==='a1').material,'m1');
   assert.deepEqual(result.drafts.filter(Boolean).map(d=>d.dados.conteudo),['Rascunho válido']);
+  const plans=await r.evaluate(()=>RedeProfLetivo.open(localStorage,RedeProfDados.current().scope).read().rows.map(p=>[p.year,p.turma,p.bimestres['1'].conteudos]));
+  assert.deepEqual(plans.sort(),[[2027,'t1','Jogos cooperativos'],[2027,'t3','Atletismo'],[2028,'t1','Conteúdo preservado']].sort());
   await switchIdentity(r,'qa-v3-b');
   assert.deepEqual(await r.evaluate(()=>RedeProfDados.current().list('planejaaula-teste212-agenda-v1')),[]);
+  assert.deepEqual(await r.evaluate(()=>RedeProfLetivo.open(localStorage,RedeProfDados.current().scope).read().rows),[]);
  }finally{await source.close();await target.close();await new Promise(resolve=>server.close(resolve));}
 });
 
@@ -2430,7 +2440,8 @@ test('Class list shows records first, and opens creation or editing on demand', 
   await expect(page.locator('#rpCentralTurma')).toBeVisible();
   await expect(page.locator('#rpTurmaAcoes')).toContainText('Rotina da turma');
   await expect(page.locator('#rpTurmaAcoes')).toContainText('Planejamento');
-  await expect(page.locator('#rpTurmaAcoes').getByRole('button')).toHaveCount(12);
+  await expect(page.locator('#rpTurmaAcoes').getByRole('button')).toHaveCount(13);
+  await expect(page.locator('#rpTurmaAcoes').getByRole('button',{name:'Planejamento letivo',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });

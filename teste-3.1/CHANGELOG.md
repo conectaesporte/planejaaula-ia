@@ -1,5 +1,11 @@
 # Histórico da Beta
 
+## 5.0.1 — Backup de planejamentos letivos (candidata)
+
+- Backup V3 inclui planejamentos anuais e bimestrais, com prévia, recuperação de registros ausentes, proteção de registros existentes e bloqueio de vínculos incompatíveis. Backups anteriores sem planejamentos continuam aceitos. A sincronização permanece desativada para esses registros.
+- Escritas do editor e recuperação compartilham o bloqueio de importação nos navegadores compatíveis. Atualizado teste da central de turma para incluir novo atalho.
+
+
 ## 5.0.0 — Planejamento letivo (candidata)
 
 - Visão anual e quatro bimestres, com salvamento local automático por conta, turma e ano; abertura pela central da turma, exportação TXT, agenda filtrada, contexto para plano de aula e sequência com a Pipa. Sem chamadas automáticas à IA.

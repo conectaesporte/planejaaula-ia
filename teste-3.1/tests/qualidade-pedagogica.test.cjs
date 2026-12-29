@@ -84,3 +84,22 @@ test('planejamento letivo salva bimestres por ano, turma e conta sem sobrescreve
 test('planejamento letivo não substitui registros locais inválidos',()=>{
  const api=require('../modules/planejamento-letivo.js');let raw='malformado';const storage={getItem:()=>raw,setItem:(_,v)=>raw=v};const a=api.open(storage,'conta:x');assert.throws(()=>a.read());assert.throws(()=>a.save({raw,rows:[]},api.blank(2027,'','')));assert.equal(raw,'malformado');
 });
+
+test('backup letivo restaura somente planos ausentes e com turma compatível',()=>{
+ const api=require('../modules/planejamento-letivo.js'),map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+ const store=api.open(storage,'conta:backup'),make=(year,tid,content)=>{const r=api.blank(year,tid,'Turma');r.bimestres['1'].conteudos=content;return r;};
+ const original=make(2027,'a','Preservado');store.save(store.read(),original);
+ const incoming=[make(2027,'a','Diferente'),make(2028,'a','Novo'),make(2027,'b','Sem vínculo'),make(2027,'','Sem turma')];
+ let plan=store.restore(incoming,new Set(['a']));assert.equal(plan.writes.length,2);assert.equal(plan.conflicts,1);assert.equal(plan.blocked,1);
+ assert.equal(store.read().rows.find(r=>r.year===2027&&r.turma==='a').bimestres['1'].conteudos,'Preservado');
+ plan=store.restore(incoming,new Set(['a']));assert.equal(plan.writes.length,0);assert.equal(plan.identical,2);assert.equal(store.read().rows.length,3);
+ assert.throws(()=>store.restore([incoming[0],incoming[0]],new Set(['a'])),/duplicado/);
+ assert.equal(store.read().rows.length,3);assert.deepEqual(api.open(storage,'conta:outro').read().rows,[]);
+});
+test('backup letivo normaliza apenas campos previstos e preserva conteúdo ao atingir limite',()=>{
+ const api=require('../modules/planejamento-letivo.js');
+ const current=Array.from({length:300},(_,i)=>api.blank(2027,'a'+i,'Turma'));
+ const row=api.blank(2028,'b','Outra');row.tokenIA='secreto';row.bimestres['1'].extra='ignorar';
+ const clean=api.normalizeRows([row]);assert.equal(clean[0].tokenIA,undefined);assert.equal(clean[0].bimestres['1'].extra,undefined);
+ const plan=api.planRestore(clean,current,new Set(['b']));assert.equal(plan.capacity,1);assert.equal(plan.writes.length,0);
+});
