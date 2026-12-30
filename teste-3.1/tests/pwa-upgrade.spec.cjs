@@ -2615,3 +2615,52 @@ test('Quick review validates essentials, reuses class context and preserves pers
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
+test('Pipa offers review of unconfirmed current-period topic, scoped to the chosen class',async({browser})=>{
+ const auth="export async function prepareAuth(){return {subscribe(fn){fn(null)},synchronizationEnabled(){return false}}}";
+ const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
+ const context=await browser.newContext({viewport:{width:360,height:780},serviceWorkers:'block'});
+ try{
+  const page=await context.newPage();await page.goto(base);await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
+  await page.evaluate(()=>{
+   persistirTurmas([{id:'qa-pipa-a',serie:'2º ano - Ensino Médio',letra:'A',disciplina:'Educação Física',turno:'Manhã'},{id:'qa-pipa-b',serie:'2º ano - Ensino Médio',letra:'B',disciplina:'Educação Física',turno:'Manhã'}]);
+   const api=RedeProfLetivo,store=api.open(localStorage,RedeProfDados.current().scope),year=Number(dataLocal(new Date()).slice(0,4));
+   for(const [id,topic] of [['qa-pipa-a','Jogos cooperativos'],['qa-pipa-b','Danças']]){
+    const r=api.setRange(api.blank(year,id,id),'1',year+'-01-01',year+'-12-31');r.bimestres['1'].conteudos=topic;
+    store.save(store.read(),r);
+   }
+   abrirAssistenteProfessor();
+  });
+  const pipa=page.locator('#assistenteProfessor'),card=pipa.locator('#rpPipaContextual');
+  await expect(card).toBeVisible();await expect(card).toContainText('Jogos cooperativos');
+  await pipa.locator('#rpPipaFoco > summary').click();await pipa.locator('#rpPipaFocoTurma').selectOption('qa-pipa-b');
+  await expect(card).toContainText('Danças');await expect(card).not.toContainText('Jogos cooperativos');
+  await card.getByRole('button').click();const msg=pipa.locator('#assistenteConversa li.pa-chat-assistant').last();
+  await expect(msg).toContainText('sem confirmação de trabalho');await expect(msg).toContainText('não significa que ainda não foi ministrado');
+  await expect(card).toBeHidden();await msg.getByRole('button',{name:'Abrir planejamento do bimestre'}).click();
+  await expect(page.locator('#rpLetivo')).toBeVisible();await expect(page.locator('#rpLetTurma')).toHaveValue('qa-pipa-b');
+  await expect(page.locator('#rpLetPeriodo')).toHaveValue('1');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
+test('Pipa reviews diary topics with local class context and drafts assessments only on request',async({browser})=>{
+ const auth="export async function prepareAuth(){return {subscribe(fn){fn(null)},synchronizationEnabled(){return false}}}";
+ const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
+ const context=await browser.newContext({viewport:{width:360,height:780},serviceWorkers:'block'});
+ try{
+  const page=await context.newPage();await page.goto(base);await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
+  await page.evaluate(()=>{
+   const data=dataLocal(new Date());
+   persistirTurmas([{id:'qa-diario-a',serie:'2º ano - Ensino Médio',letra:'A',disciplina:'Educação Física',turno:'Manhã',diarioRP:[{id:'a1',data,conteudo:'Jogos cooperativos',obs:'PRIVADO_TESTE'}]},{id:'qa-diario-b',serie:'2º ano - Ensino Médio',letra:'B',disciplina:'Educação Física',turno:'Manhã',diarioRP:[{id:'b1',data,conteudo:'Danças'}]}]);
+   abrirAssistenteProfessor();
+  });
+  const pipa=page.locator('#assistenteProfessor');
+  await pipa.locator('#rpPipaFoco > summary').click();await pipa.locator('#rpPipaFocoTurma').selectOption('qa-diario-a');
+  await pipa.getByRole('button',{name:'Acompanhar aprendizagem',exact:true}).click();
+  const msg=pipa.locator('#assistenteConversa li.pa-chat-assistant').last();
+  await expect(msg).toContainText('Jogos cooperativos');await expect(msg).not.toContainText('Danças');await expect(msg).not.toContainText('PRIVADO_TESTE');await expect(msg).toContainText('não comprova aprendizagem');
+  await msg.getByRole('button',{name:'Preparar avaliação formativa: Jogos cooperativos'}).click();
+  await expect(page.locator('#planejamento')).toBeVisible();await expect(page.locator('#modo')).toHaveValue('avaliacao');await expect(page.locator('#conteudo')).toHaveValue('Jogos cooperativos');await expect(page.locator('#turmaVinculo')).toHaveValue('qa-diario-a');
+  await expect(page.locator('#gerarIA')).toBeHidden();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
