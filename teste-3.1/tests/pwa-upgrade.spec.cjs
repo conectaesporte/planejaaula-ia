@@ -2560,3 +2560,29 @@ test('Planejamento letivo persiste por turma e ano, funciona offline e isola con
   await expect(page.locator('#rpLetCampo-conteudos')).toHaveValue('');
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
+
+test('Workspace-specific navigation and studio retain shared tools on mobile and desktop',async({browser})=>{
+ const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?"export async function prepareAuth(){return {subscribe(fn){fn(null)},synchronizationEnabled(){return false}}}":undefined);
+ const context=await browser.newContext({viewport:{width:360,height:780},serviceWorkers:'block'});
+ try{
+  const page=await context.newPage();await page.goto(base);await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
+  const menu=page.locator('#paMobileMenu'),open=()=>page.locator('#paMobileNav').getByRole('button',{name:'Menu'}).click();
+  await open();await expect(menu.locator('.pa-menu-section').first()).toContainText('Rotina pedagógica');
+  await menu.getByRole('button',{name:'Planejamento letivo',exact:true}).click();
+  await expect(page.locator('#rpLetivo')).toBeVisible();await page.locator('#rpLetVoltar').click();
+  await expect(page.locator('#dashSaudacao')).toHaveText('Minha rotina');
+  await page.locator('#redeprofAmbientes').getByRole('button',{name:'IA e criação',exact:true}).click();
+  await expect(page.locator('.pa-quick').getByRole('button',{name:'Plano de aula',exact:true})).toBeVisible();
+  await open();await expect(menu.locator('.pa-menu-section').first()).toContainText('Estúdio de criação');
+  await expect(menu.getByRole('button',{name:'Minhas turmas',exact:true})).toBeVisible();
+  await menu.getByRole('button',{name:'Central de criação',exact:true}).click();
+  const studio=page.locator('#rpCriacao');await expect(studio).toBeVisible();
+  for(const [i,n] of [[0,4],[1,2],[2,3]])await expect(studio.locator('section').filter({has:studio.locator('#rpStudioGroup'+i)}).getByRole('button')).toHaveCount(n);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await studio.getByRole('button',{name:'← Início',exact:true}).click();
+  await expect(page.locator('#dashSaudacao')).toHaveText('Vamos criar?');
+  await page.setViewportSize({width:1280,height:800});
+  await expect(page.locator('#rpQuickWorkspace')).toHaveText('Criar');
+  await page.locator('#rpQuickWorkspace').click();await expect(studio).toBeVisible();
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});

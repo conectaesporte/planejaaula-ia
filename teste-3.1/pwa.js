@@ -141,49 +141,42 @@
     const [home,library,create,calendar]=quick.querySelectorAll('button');
     const createDialog=document.getElementById('criarUX');
     const copies=[];
-    const sections = new Map([
-      ['Destaques', ['criar', 'google']],
-      ['Materiais', ['plano', 'avaliacao', 'banco', 'livro']],
-      ['Organização', ['inicio', 'calendario', 'turmas', 'descobrir']],
-      ['Configurações e ajuda', ['perfil', 'backup', 'preferencias', 'atelie', 'programaBeta', 'ajuda']]
-    ]);
-    const sources = new Map([...sidebar.querySelectorAll('button')].map(source => {
-      const key = source.dataset.nav || (source.id === 'paGoogleSession' ? 'google' : source.classList.contains('primary') ? 'criar' : 'ajuda');
-      return [key, source];
+    const desktopNav=sidebar.querySelector('nav');
+    const sources=new Map([...sidebar.querySelectorAll('button')].map(source=>{
+      const key=source.dataset.nav||(source.id==='paGoogleSession'?'google':source.classList.contains('primary')?'criar':'ajuda');return [key,source];
     }));
-    for (const [title, keys] of sections) {
-      const section = document.createElement('section');
-      section.className = 'pa-menu-section';
-      const heading = document.createElement('h3');
-      heading.textContent = title;
-      section.append(heading);
-      const grid = document.createElement('div');
-      grid.className = 'pa-menu-grid';
-      for (const key of keys) {
-        const source = sources.get(key);
-        if (!source) continue;
-        const originalLabel = source.getAttribute('aria-label') || source.textContent.trim();
-        source.setAttribute('aria-label', originalLabel);
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = key === 'criar' ? 'primary' : 'secondary';
-        const icon = source.querySelector('svg');
-        if (icon) button.append(icon.cloneNode(true));
-        const label = document.createElement('span');
-        label.textContent = key === 'google' ? 'Conta Google' : key === 'calendario' ? 'Calendário' : originalLabel;
-        button.append(label);
-        if (source.hasAttribute('aria-haspopup')) button.setAttribute('aria-haspopup', source.getAttribute('aria-haspopup'));
-        button.addEventListener('click', () => { menu.close(); source.click(); });
-        grid.append(button);
-        copies.push({source, button});
+    const settings=['google','perfil','backup','preferencias','atelie','programaBeta','ajuda'];
+    const material=['rpCriacao','criar','biblioteca','plano','avaliacao','banco','livro'];
+    const sectionsFor=mode=>mode==='ia'?[
+      ['Estúdio de criação',['rpCriacao','criar','assistenteProfessor','banco','livro']],
+      ['Biblioteca',['biblioteca','plano','avaliacao']],
+      ['Gestão e planejamento',['inicio','turmas','calendario','rpLetivo']],
+      ['Recursos',['descobrir']],['Conta e configurações',settings]
+    ]:[
+      ['Rotina pedagógica',['inicio','turmas','calendario','rpLetivo','assistenteProfessor']],
+      ['Materiais e criação',material],['Recursos',['descobrir']],['Conta e configurações',settings]
+    ];
+    let lastMode='';
+    function rebuild(mode){
+      if(lastMode===mode)return;lastMode=mode;copies.length=0;links.replaceChildren();desktopNav.replaceChildren();
+      for(const [title,keys] of sectionsFor(mode)){
+        const caption=document.createElement('span');caption.className='nav-caption rp-nav-group';caption.textContent=title;desktopNav.append(caption);
+        const section=document.createElement('section');section.className='pa-menu-section';const heading=document.createElement('h3');heading.textContent=title;section.append(heading);const grid=document.createElement('div');grid.className='pa-menu-grid';
+        for(const key of keys){const source=sources.get(key);if(!source)continue;if(key!=='criar')desktopNav.append(source);
+          const originalLabel=source.getAttribute('aria-label')||source.textContent.trim();source.setAttribute('aria-label',originalLabel);
+          const button=document.createElement('button');button.type='button';button.className=key==='criar'?'primary':'secondary';const icon=source.querySelector('svg');if(icon)button.append(icon.cloneNode(true));
+          const label=document.createElement('span');label.textContent=key==='google'?'Conta Google':key==='calendario'?'Calendário':originalLabel;button.append(label);
+          if(source.hasAttribute('aria-haspopup'))button.setAttribute('aria-haspopup',source.getAttribute('aria-haspopup'));
+          button.addEventListener('click',()=>{menu.close();source.click()});grid.append(button);copies.push({source,button});
+        }
+        section.append(grid);links.append(section);
       }
-      section.append(grid);
-      links.append(section);
     }
     function sync(){
       const route=document.documentElement.dataset.currentPage;
       const inLibrary=!document.getElementById('biblioteca').hidden;
       const workspace=document.documentElement.dataset.rpWorkspace;
+      rebuild(workspace==='ia'?'ia':'gestao');
       const quickActive=route==='inicio'?home:route==='calendario'?calendar:
         route==='biblioteca'||(inLibrary&&['plano','avaliacao'].includes(route))?library:
         (workspace==='gestao'&&route==='turmas')||(workspace==='ia'&&route==='rpCriacao')?create:null;

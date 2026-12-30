@@ -1,5 +1,11 @@
 # Histórico da Beta
 
+## 5.1.1 - Navegação contextual e estúdio de criação (candidata)
+
+- Menus móvel e desktop reorganizados conforme o ambiente, sem remover ferramentas compartilhadas. Atalho principal alterna entre Turmas e Criar; planejamento retorna ao ambiente correto.
+- Central de criação com Pipa em destaque e nove ferramentas agrupadas por finalidade. Ajustes responsivos e nome acessível estável dos atalhos.
+- 37 testes locais aprovados; prévia desktop e celular de 360 px validada. Regressão completa e teste físico pendentes. Sem alterações na IA, autenticação, armazenamento ou infraestrutura.
+
 ## 5.1.0 - Ambientes diferenciados (candidata)
 
 - Gestão prioriza rotina, agenda, turmas e planejamento letivo; Pipa compacta. IA destaca Pipa, criação e materiais, com ferramentas em duas colunas no celular e acentos amarelos na identidade padrão. Mantém temas, navegação, favoritos e todos os registros.
