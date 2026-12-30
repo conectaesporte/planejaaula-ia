@@ -1,5 +1,12 @@
 # Histórico da Beta
 
+## 5.1.2 - Criação rápida e contexto da turma (candidata)
+
+- Tema primeiro, configuração inicial visível, disciplina e etapa recolhidas quando preenchidas pela turma. Edição manual continua possível.
+- Revisar agora valida os campos e pula a personalização opcional. Continuar permite ajustar a pedagogia completa; revisão mostra detalhamento e abordagem. Sem geração automática, mudança de padrões, cotas ou dados.
+- Corrigido seletor do teste dos grupos do estúdio após 50 testes PWA aprovados e uma falha de localização. Adicionada regressão de criação rápida.
+- 37 testes locais aprovados. Prévia 360 px validou campos obrigatórios, revisão direta de plano e avaliação, e geração demonstrativa local. CI completa e teste físico pendentes.
+
 ## 5.1.1 - Navegação contextual e estúdio de criação (candidata)
 
 - Menus móvel e desktop reorganizados conforme o ambiente, sem remover ferramentas compartilhadas. Atalho principal alterna entre Turmas e Criar; planejamento retorna ao ambiente correto.

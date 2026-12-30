@@ -2577,12 +2577,41 @@ test('Workspace-specific navigation and studio retain shared tools on mobile and
   await expect(menu.getByRole('button',{name:'Minhas turmas',exact:true})).toBeVisible();
   await menu.getByRole('button',{name:'Central de criação',exact:true}).click();
   const studio=page.locator('#rpCriacao');await expect(studio).toBeVisible();
-  for(const [i,n] of [[0,4],[1,2],[2,3]])await expect(studio.locator('section').filter({has:studio.locator('#rpStudioGroup'+i)}).getByRole('button')).toHaveCount(n);
+  for(const [i,n] of [[0,4],[1,2],[2,3]])await expect(studio.locator('.rp-studio-group').nth(i).getByRole('button')).toHaveCount(n);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await studio.getByRole('button',{name:'← Início',exact:true}).click();
   await expect(page.locator('#dashSaudacao')).toHaveText('Vamos criar?');
   await page.setViewportSize({width:1280,height:800});
   await expect(page.locator('#rpQuickWorkspace')).toHaveText('Criar');
   await page.locator('#rpQuickWorkspace').click();await expect(studio).toBeVisible();
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
+test('Quick review validates essentials, reuses class context and preserves personalization',async({browser})=>{
+ const auth="export async function prepareAuth(){return {subscribe(fn){fn(null)},synchronizationEnabled(){return false}}}";
+ const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
+ const context=await browser.newContext({viewport:{width:360,height:780},serviceWorkers:'block'});
+ try{
+  const page=await context.newPage();await page.goto(base);await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
+  await page.evaluate(()=>{persistirTurmas([{id:'qa-quick-g',serie:'2º ano - Ensino Médio',letra:'G',disciplina:'Educação Física',turno:'Manhã'}]);atualizarVinculos();novoPlano();});
+  const next=page.locator('#rpRevisarDireto'),steps=page.locator('#passosUX'),summary=page.locator('#resumoUX');
+  await next.click();await expect(page.locator('#conteudo')).toBeFocused();await expect(steps.getByRole('button',{name:'Dados'})).toHaveAttribute('aria-current','step');
+  await page.locator('#conteudo').fill('Jogos cooperativos fictícios');
+  await page.locator('#turmaVinculo').selectOption('qa-quick-g');
+  await expect(page.locator('#disciplina')).toHaveValue('Educação Física');await expect(page.locator('#serie')).toHaveValue('2º ano - Ensino Médio');
+  await expect(page.locator('#rpContextoCampos')).not.toHaveAttribute('open','');
+  await expect(page.locator('#rpContextoResumo')).toContainText('Educação Física');
+  await page.locator('#rpContextoCampos > summary').click();
+  await expect(page.locator('#disciplina')).toBeVisible();
+  await page.locator('#rpContextoCampos > summary').click();
+  await page.locator('#duracao').fill('45');await expect(page.locator('#rpCriacaoPadraoTexto')).toContainText('45 min');
+  await next.click();await expect(summary).toBeVisible();await expect(summary).toContainText('Jogos cooperativos fictícios');await expect(summary).toContainText('45 min');
+  await page.locator('#uxAnterior').click();await page.locator('#tipo').selectOption('Prática');await page.locator('#observacoes').fill('Atividade coletiva');
+  await page.locator('#uxProximo').click();await expect(summary).toContainText('Prática');
+  await page.locator('#uxWizardNav').getByRole('button',{name:'Gerar plano demonstrativo',exact:true}).click();await expect(page.locator('#painelResultado')).toBeVisible();await expect(page.locator('#resultado')).toContainText('Atividade coletiva');
+  await page.evaluate(()=>abrirAvaliacao());
+  await expect(page.locator('#rpCriacaoPadraoTexto')).toContainText('5 objetivas · 2 discursivas');
+  await page.locator('#conteudo').fill('Frações fictícias');await page.locator('#disciplina').selectOption('Matemática');await page.locator('#serie').selectOption('6º ano - Fundamental');
+  await next.click();await expect(summary).toContainText('5 objetivas · 2 discursivas');await expect(page.locator('#gerarIA')).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
