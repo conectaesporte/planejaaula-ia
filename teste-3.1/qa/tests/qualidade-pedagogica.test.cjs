@@ -145,3 +145,24 @@ test('Pipa sugere tema apenas no bimestre vigente, sem sobrepor agenda ou acervo
  api.mark(rows[0].bimestres['1'],'Danças',true);
  assert.deepEqual(api.proactiveTopics(rows,[classes[0]],today,limit,[],materials),[]);
 });
+
+test('Pipa cruza diário e indicadores sem inferir aprendizagem nem expor observações ou outras turmas',()=>{
+ const api=require('../modules/pipa-dialogo.js');
+ const t={id:'a',serie:'2º ano',disciplina:'Educação Física',diarioRP:[
+   {id:'1',data:'2027-03-10',conteudo:'Jogos cooperativos',obs:'DADO PRIVADO'},
+   {id:'2',data:'2027-03-12',conteudo:'Jogos cooperativos'},
+   {id:'3',data:'2027-03-11',conteudo:'Dança'},
+   {id:'4',data:'2027-01-01',conteudo:'Antigo'},
+   {id:'5',data:'2027-03-20',conteudo:'Futuro'}]};
+ const indicator=(id,turma,tema,data,atingiram)=>({id,turma,turmaNome:turma,tema,data,atingiram,total:10,criterio:'Executar tarefa'});
+ const inds=[indicator('old','a','Jogos cooperativos','2027-03-10',8),indicator('new','a','Jogos cooperativos','2027-03-12',7),indicator('other','b','Dança','2027-03-12',1),indicator('future','a','Dança','2027-03-20',9)];
+ const mat=(id,turma)=>({id,dados:{modo:'avaliacao',disciplina:t.disciplina,serie:t.serie,conteudo:'Dança',turmaVinculo:turma}});
+ const result=api.acompanhamentoTurma(t,inds,[mat('b','b'),mat('a','a')],'2027-02-15','2027-03-15');
+ assert.equal(result.registros,3);assert.equal(result.temas,2);
+ assert.deepEqual(result.itens.map(x=>[x.tema,x.indicador?.id,x.material]),[['Jogos cooperativos','new',''],['Dança',undefined,'a']]);
+ assert.ok(!JSON.stringify(result).includes('DADO PRIVADO'));
+ assert.equal(api.acompanhamentoTurma(t,null,null,'2027-02-15','2027-03-15').indicatorOk,false);
+ assert.equal(api.acompanhamentoTurma({...t,diarioRP:[{id:'x',data:'2027-02-30',conteudo:'Invalido'}]},inds,[],'2027-02-15','2027-03-15').diaryOk,false);
+ assert.equal(api.acaoTurma('Pipa, como está a aprendizagem desta turma?'),'aprendizagem');
+ assert.equal(api.acaoTurma('não acompanhe aprendizagem desta turma'),null);
+});

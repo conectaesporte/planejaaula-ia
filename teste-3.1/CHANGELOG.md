@@ -1,5 +1,10 @@
 # Histórico da Beta
 
+## 5.1.4 - Pipa acompanha aprendizagem da turma (candidata)
+
+- Consulta local ao diario dos ultimos 30 dias e aos indicadores coletivos correspondentes ao titulo, sem inferir aprendizagem. Reutiliza avaliacoes vinculadas ou abre rascunho formativo mediante escolha. Acesso ao diario, evolucao das notas e registro de indicadores.
+- 39 testes locais aprovados, previa com dados ficticios validou a selecao da turma e a abertura do rascunho. CI e teste fisico pendentes.
+
 ## 5.1.3 - Pipa contextual e planejamento letivo (candidata)
 
 - Sugestao de tema sem confirmacao no bimestre vigente, conforme a turma e os registros locais. Evita duplicar aula planejada e prioriza revisar material compatível.

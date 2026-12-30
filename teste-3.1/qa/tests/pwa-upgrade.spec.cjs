@@ -2642,3 +2642,25 @@ test('Pipa offers review of unconfirmed current-period topic, scoped to the chos
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
+test('Pipa reviews diary topics with local class context and drafts assessments only on request',async({browser})=>{
+ const auth="export async function prepareAuth(){return {subscribe(fn){fn(null)},synchronizationEnabled(){return false}}}";
+ const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
+ const context=await browser.newContext({viewport:{width:360,height:780},serviceWorkers:'block'});
+ try{
+  const page=await context.newPage();await page.goto(base);await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
+  await page.evaluate(()=>{
+   const data=dataLocal(new Date());
+   persistirTurmas([{id:'qa-diario-a',serie:'2º ano - Ensino Médio',letra:'A',disciplina:'Educação Física',turno:'Manhã',diarioRP:[{id:'a1',data,conteudo:'Jogos cooperativos',obs:'PRIVADO_TESTE'}]},{id:'qa-diario-b',serie:'2º ano - Ensino Médio',letra:'B',disciplina:'Educação Física',turno:'Manhã',diarioRP:[{id:'b1',data,conteudo:'Danças'}]}]);
+   abrirAssistenteProfessor();
+  });
+  const pipa=page.locator('#assistenteProfessor');
+  await pipa.locator('#rpPipaFoco > summary').click();await pipa.locator('#rpPipaFocoTurma').selectOption('qa-diario-a');
+  await pipa.getByRole('button',{name:'Acompanhar aprendizagem',exact:true}).click();
+  const msg=pipa.locator('#assistenteConversa li.pa-chat-assistant').last();
+  await expect(msg).toContainText('Jogos cooperativos');await expect(msg).not.toContainText('Danças');await expect(msg).not.toContainText('PRIVADO_TESTE');await expect(msg).toContainText('não comprova aprendizagem');
+  await msg.getByRole('button',{name:'Preparar avaliação formativa: Jogos cooperativos'}).click();
+  await expect(page.locator('#planejamento')).toBeVisible();await expect(page.locator('#modo')).toHaveValue('avaliacao');await expect(page.locator('#conteudo')).toHaveValue('Jogos cooperativos');await expect(page.locator('#turmaVinculo')).toHaveValue('qa-diario-a');
+  await expect(page.locator('#gerarIA')).toBeHidden();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
