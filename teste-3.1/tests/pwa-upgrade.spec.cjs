@@ -509,7 +509,7 @@ test('Local planner drafts resume their fields and step without storing input se
     const resume = dashboard.locator('#rascunhoResumo').getByRole('button', { name: 'Retomar', exact:true });
     const create = async tipo=>{
       await dashboard.locator('#redeprofAmbientes').getByRole('button',{name:'IA e criação',exact:true}).click();
-      await dashboard.locator('.premium-actions').getByRole('button',{name:'+ Criar material',exact:true}).click();
+      await dashboard.locator('#rpPipaInicio').getByRole('button',{name:'Criar manualmente',exact:true}).click();
       await page.getByRole('dialog',{name:'Criar material',exact:true}).getByRole('button',{name:tipo,exact:true}).click();
     };
     await expect(resume).toBeHidden();
@@ -980,13 +980,13 @@ test('The redesigned dashboard keeps its actions usable on desktop and narrow mo
     await theme.click();
     await expect(page.locator('html')).toHaveAttribute('data-tema','escuro');
     await dashboard.locator('#redeprofAmbientes').getByRole('button',{name:'IA e criação',exact:true}).click();
-    await expect(hero.locator('h2')).toHaveText('Vamos criar?');
-    expect((await assistant.boundingBox()).y).toBeLessThan((await hero.boundingBox()).y);
-    await expect(quick.getByRole('button',{name:'Materiais didáticos',exact:true})).toBeVisible();
-    await expect(quick.getByRole('button',{name:'Inclusão',exact:true})).toBeVisible();
-    await expect(quick.getByRole('button',{name:'BNCC',exact:true})).toBeVisible();
-    await expect(quick.locator('button.pa-quick-item:not([hidden])')).toHaveCount(6);
-    await hero.getByRole('button',{name:'+ Criar material',exact:true}).click();
+    await expect(hero).toBeHidden();
+    await expect(assistant).toBeHidden();
+    await expect(quick).toBeHidden();
+    const hub=dashboard.locator('#rpPipaInicio');
+    await expect(hub).toBeVisible();
+    await expect(hub.locator('#rpPipaInicioMensagem')).toBeVisible();
+    await hub.getByRole('button',{name:'Criar manualmente',exact:true}).click();
     await expect(page.getByRole('dialog',{name:'Criar material'})).toBeVisible();
   }finally{
     await context.close();
@@ -1895,7 +1895,7 @@ test('Prévia de IA usa sugestões apenas quando o plano não tem escolha manual
    await page.goto(base);
    await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
    await page.getByText('IA e criação',{exact:true}).first().click();
-   await page.locator('.pa-quick').getByRole('button',{name:'Plano de aula',exact:true}).click();
+   await page.locator('#rpPipaInicioFerramentas').click(); await page.locator('#rpCriacao').getByRole('button',{name:'Plano de aula',exact:true}).click();
    await expect(page.locator('#rpTipoMaterial')).not.toHaveAttribute('open','');
    await expect(page.locator('#modo')).toHaveValue('plano');
    await page.locator('#disciplina').selectOption({label:'Educação Física'});
@@ -2572,7 +2572,7 @@ test('Workspace-specific navigation and studio retain shared tools on mobile and
   await expect(page.locator('#rpLetivo')).toBeVisible();await page.locator('#rpLetVoltar').click();
   await expect(page.locator('#dashSaudacao')).toHaveText('Minha rotina');
   await page.locator('#redeprofAmbientes').getByRole('button',{name:'IA e criação',exact:true}).click();
-  await expect(page.locator('.pa-quick').getByRole('button',{name:'Plano de aula',exact:true})).toBeVisible();
+  await expect(page.locator('#rpPipaInicio')).toBeVisible(); await expect(page.locator('.pa-quick')).toBeHidden();
   await open();await expect(menu.locator('.pa-menu-section').first()).toContainText('Estúdio de criação');
   await expect(menu.getByRole('button',{name:'Minhas turmas',exact:true})).toBeVisible();
   await menu.getByRole('button',{name:'Central de criação',exact:true}).click();
@@ -2580,7 +2580,7 @@ test('Workspace-specific navigation and studio retain shared tools on mobile and
   for(const [i,n] of [[0,4],[1,2],[2,3]])await expect(studio.locator('.rp-studio-group').nth(i).getByRole('button')).toHaveCount(n);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await studio.getByRole('button',{name:'← Início',exact:true}).click();
-  await expect(page.locator('#dashSaudacao')).toHaveText('Vamos criar?');
+  await expect(page.locator('#rpPipaInicioTitulo')).toBeVisible();
   await page.setViewportSize({width:1280,height:800});
   await expect(page.locator('#rpQuickWorkspace')).toHaveText('Criar');
   await page.locator('#rpQuickWorkspace').click();await expect(studio).toBeVisible();
@@ -2662,5 +2662,49 @@ test('Pipa reviews diary topics with local class context and drafts assessments 
   await expect(page.locator('#planejamento')).toBeVisible();await expect(page.locator('#modo')).toHaveValue('avaliacao');await expect(page.locator('#conteudo')).toHaveValue('Jogos cooperativos');await expect(page.locator('#turmaVinculo')).toHaveValue('qa-diario-a');
   await expect(page.locator('#gerarIA')).toBeHidden();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
+
+test('IA home starts a conversation directly and preserves the management dashboard',async({browser})=>{
+ const auth="export async function prepareAuth(){return {subscribe(fn){fn(null)},synchronizationEnabled(){return false}}}";
+ const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
+ const context=await browser.newContext({viewport:{width:360,height:780},serviceWorkers:'block'});
+ try{
+  const page=await context.newPage();await page.goto(base);await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
+  const home=page.locator('#rpPipaInicio'),hero=page.locator('#dashboard .premium-welcome'),field=home.locator('textarea'),send=home.locator('#rpPipaInicioEnviar');
+  const mode=(nome)=>page.locator('#redeprofAmbientes').getByRole('button',{name:nome,exact:true});
+  await expect(hero).toBeVisible();await expect(home).toBeHidden();await mode('IA e criação').click();
+  await expect(home).toBeVisible();await expect(hero).toBeHidden();await expect(page.locator('#rpPersonalizarInicio')).toBeHidden();
+  await expect(send).toBeDisabled();
+  await home.getByRole('button',{name:'Planejar uma aula',exact:true}).click();await expect(field).toHaveValue('Quero criar um plano de aula');await expect(page.locator('#assistenteProfessor')).toBeHidden();
+  await send.click();await expect(page.locator('#assistenteProfessor')).toBeVisible();await expect(page.locator('#assistenteConversa')).toContainText('Quero criar um plano de aula');await expect(page.locator('#assistenteConversa')).toContainText('Qual é o conteúdo da aula?');
+  await page.locator('#paMobileNav').getByRole('button',{name:'Início',exact:true}).click();await expect(field).toHaveValue('');
+  await field.fill('Texto fictício não enviado');await page.evaluate(()=>window.dispatchEvent(new Event('pa-local-account-change')));await expect(field).toHaveValue('');
+  await mode('Gestão').click();await expect(home).toBeHidden();await expect(hero).toBeVisible();await expect(page.locator('#rpPersonalizarInicio')).toBeVisible();
+  await mode('IA e criação').click();await expect(home).toBeVisible();
+  for(const width of [320,360,768,1280]){await page.setViewportSize({width,height:780});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});
+
+test('Pipa accepts a complete natural lesson request from the new IA home without asking twice',async({browser})=>{
+ const auth="export async function prepareAuth(){return {subscribe(fn){fn(null)},synchronizationEnabled(){return false}}}";
+ const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
+ const context=await browser.newContext({viewport:{width:360,height:780},serviceWorkers:'block'});
+ try{
+  const page=await context.newPage();await page.goto(base);await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
+  await page.locator('#redeprofAmbientes').getByRole('button',{name:'IA e criação',exact:true}).click();
+  const home=page.locator('#rpPipaInicio');await home.getByRole('button',{name:'Planejar uma aula',exact:true}).click();
+  await home.locator('#rpPipaInicioEnviar').click();
+  const pipa=page.locator('#assistenteProfessor'),ultima=()=>pipa.locator('#assistenteConversa li.pa-chat-assistant').last();
+  await expect(ultima()).toContainText('Qual é o conteúdo da aula?');
+  await pipa.locator('#assistenteMensagem').fill('Jogos cooperativos, Educação Física, 2º ano do Ensino Médio, 50 minutos');
+  await pipa.getByRole('button',{name:'Enviar mensagem',exact:true}).click();
+  await expect(ultima()).toContainText('Jogos cooperativos · Educação Física · 2º ano - Ensino Médio · 50 minutos');
+  await expect(ultima()).not.toContainText('Qual é o componente curricular');
+  await ultima().getByRole('button',{name:'Abrir rascunho',exact:true}).click();
+  await expect(page.locator('#conteudo')).toHaveValue('Jogos cooperativos');
+  await expect(page.locator('#disciplina')).toHaveValue('Educação Física');
+  await expect(page.locator('#serie')).toHaveValue('2º ano - Ensino Médio');
+  await expect(page.locator('#duracao')).toHaveValue('50');
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
