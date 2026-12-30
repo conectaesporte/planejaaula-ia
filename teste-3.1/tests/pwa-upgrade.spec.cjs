@@ -2685,3 +2685,26 @@ test('IA home starts a conversation directly and preserves the management dashbo
   for(const width of [320,360,768,1280]){await page.setViewportSize({width,height:780});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
  }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
 });
+
+test('Pipa accepts a complete natural lesson request from the new IA home without asking twice',async({browser})=>{
+ const auth="export async function prepareAuth(){return {subscribe(fn){fn(null)},synchronizationEnabled(){return false}}}";
+ const {server,base}=await serveBeta(file=>file==='firebase/auth.js'?auth:undefined);
+ const context=await browser.newContext({viewport:{width:360,height:780},serviceWorkers:'block'});
+ try{
+  const page=await context.newPage();await page.goto(base);await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-rp-session-loading'));
+  await page.locator('#redeprofAmbientes').getByRole('button',{name:'IA e criação',exact:true}).click();
+  const home=page.locator('#rpPipaInicio');await home.getByRole('button',{name:'Planejar uma aula',exact:true}).click();
+  await home.locator('#rpPipaInicioEnviar').click();
+  const pipa=page.locator('#assistenteProfessor'),ultima=()=>pipa.locator('#assistenteConversa li.pa-chat-assistant').last();
+  await expect(ultima()).toContainText('Qual é o conteúdo da aula?');
+  await pipa.locator('#assistenteMensagem').fill('Jogos cooperativos, Educação Física, 2º ano do Ensino Médio, 50 minutos');
+  await pipa.getByRole('button',{name:'Enviar mensagem',exact:true}).click();
+  await expect(ultima()).toContainText('Jogos cooperativos · Educação Física · 2º ano - Ensino Médio · 50 minutos');
+  await expect(ultima()).not.toContainText('Qual é o componente curricular');
+  await ultima().getByRole('button',{name:'Abrir rascunho',exact:true}).click();
+  await expect(page.locator('#conteudo')).toHaveValue('Jogos cooperativos');
+  await expect(page.locator('#disciplina')).toHaveValue('Educação Física');
+  await expect(page.locator('#serie')).toHaveValue('2º ano - Ensino Médio');
+  await expect(page.locator('#duracao')).toHaveValue('50');
+ }finally{await context.close();await new Promise(resolve=>server.close(resolve));}
+});

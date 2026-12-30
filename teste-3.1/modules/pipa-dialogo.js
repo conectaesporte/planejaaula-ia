@@ -279,7 +279,41 @@
   });
   return {diaryOk,indicatorOk,libraryOk,registros:recent.length,temas:topics.size,itens:result};
  }
- const api=Object.freeze({acompanhamentoTurma,acaoTurma,materiaisTurma,chave,interpretar,agendamento,pedidosCompostos,referenciaTurma,personalizar,sugestoes,apoiosInclusao,orientacaoInclusao,pedidoInclusao,validarIndicadores,analisarIndicador,proximasAcoes});
+
+ // Extrai somente uma disciplina inequívoca, sem confundir tema com componente.
+ function extrairDisciplina(texto,opcoes=[],{avulsa=false}={}){
+  const original=String(texto??'');
+  const aliases={ef:'educacao fisica','ed fisica':'educacao fisica','ed. fisica':'educacao fisica','portugues':'lingua portuguesa'};
+  const chaveNome=v=>normalizar(v).replace(/[.!?]+$/,'').trim();
+  const nome=v=>{const k=chaveNome(v);return opcoes.find(o=>chaveNome(o)===(aliases[k]||k))||'';};
+  const achados=[];let invalida=false;
+  const adicionar=(inicio,fim,valor)=>{if(!achados.some(a=>inicio<a.fim&&fim>a.inicio))achados.push({inicio,fim,valor});};
+  // Campos rotulados têm precedência e valores desconhecidos exigem esclarecimento.
+  const r=/\b(?:disciplina|componente curricular)\b\s*(?:de\s+|[:=]\s*)?([^,;\n]+?)(?=,|;|\n|\s+(?:sobre|para|com|conte[uú]do|tema|dura[cç][aã]o|\d+\s*[º°oª]?\s*ano)\b|$)/gi;
+  for(const m of original.matchAll(r)){const v=nome(m[1]);if(!v)invalida=true;adicionar(m.index,m.index+m[0].length,v);}
+  // Ex.: Matemática, frações, 6º ano; Jogos cooperativos, Educação Física, 50 minutos.
+  for(const m of original.matchAll(/[^,;\n]+/g)){
+   const v=nome(m[0]);if(v&&(avulsa||/[,;\n]/.test(original)))adicionar(m.index,m.index+m[0].length,v);
+  }
+  // Ex.: plano de aula de Educação Física sobre vôlei; prova de Matemática sobre frações.
+  // A palavra sobre delimita o tema; não adivinhar em frases como 'história do esporte'.
+  for(const m of original.matchAll(/(?:^|\b(?:plano(?:\s+de\s+aula)?|aula|prova|atividade|avalia[cç][aã]o)\s+)(?:de|em)\s+([^,;\n]+?)\s+(?=sobre\s+)/gi)){
+   const v=nome(m[1]);if(v){const ini=m.index+m[0].lastIndexOf(m[1]);const prefixo=m[0].slice(0,m[0].lastIndexOf(m[1]));const pre=prefixo.match(/(?:de|em)\s+$/i);adicionar(ini-(pre?.[0].length||0),m.index+m[0].length,v);}
+  }
+  const antesSobre=original.match(/^\s*([^,;\n]+?)\s+(?=sobre\s+)/i);
+  if(antesSobre){const v=nome(antesSobre[1]);if(v)adicionar(antesSobre.index,antesSobre.index+antesSobre[0].length,v);}
+  // Após a pergunta de disciplina, aceitar resposta curta, inclusive 'vai ser Matemática'.
+  if(avulsa&&!achados.length){const v=nome(original.replace(/^\s*(?:e|vai ser|ser[aá]|use)\s+/i,''));if(v)adicionar(0,original.length,v);}
+  const encontradas=[...new Set(achados.map(a=>a.valor).filter(Boolean))];
+  if(!achados.length)return {status:'ausente',restante:original};
+  let restante=original;
+  for(const a of achados.sort((a,b)=>b.inicio-a.inicio))restante=restante.slice(0,a.inicio)+' '+restante.slice(a.fim);
+  restante=restante.replace(/([,;])\s*[,;]+/g,'$1').replace(/^[\s,;]+|[\s,;]+$/g,'').trim();
+  if(invalida)return {status:'invalida',restante};
+  if(encontradas.length>1)return {status:'conflito',restante};
+  return {status:'encontrada',disciplina:encontradas[0],restante};
+ }
+ const api=Object.freeze({extrairDisciplina,acompanhamentoTurma,acaoTurma,materiaisTurma,chave,interpretar,agendamento,pedidosCompostos,referenciaTurma,personalizar,sugestoes,apoiosInclusao,orientacaoInclusao,pedidoInclusao,validarIndicadores,analisarIndicador,proximasAcoes});
  if(typeof module==='object'&&module.exports)module.exports=api;
  else root.PipaDialogo=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
