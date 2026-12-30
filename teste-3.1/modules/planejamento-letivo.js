@@ -30,6 +30,26 @@
   const material=next?.material?info.materials.find(m=>String(m.id)===String(next.material)&&(!m.dados?.turmaVinculo&&!m.dados?.turmaId||info.classMaterials.some(x=>x.id===m.id))):topic?info.classMaterials.find(m=>norm(m.dados.conteudo)===norm(topic)):null;
   return {next:next||null,last:last||null,topic,material:material||null,progress:p};
  }
+ // Suggestions never certify that an unconfirmed theme has not been taught.
+ function proactiveTopics(rows,classes,today,limit,agenda,materials){
+  if(!isoDate(today)||!isoDate(limit)||limit<today||!Array.isArray(rows)||!Array.isArray(classes)||!Array.isArray(agenda)||!Array.isArray(materials))return [];
+  const norm=s=>String(s||'').normalize('NFKC').trim().toLocaleLowerCase('pt-BR');
+  const byId=new Map(classes.filter(t=>t?.id&&t.serie&&t.disciplina).map(t=>[t.id,t]));
+  const results=[];
+  for(const row of rows){
+   if(!valid(row)||!byId.has(row.turma)||row.year!==Number(today.slice(0,4)))continue;
+   const t=byId.get(row.turma),period=currentPeriod(row,today);
+   if(!period)continue;
+   const b=row.bimestres[period],p=progress(b),topic=p.manageable?p.pending[0]:'';
+   if(!topic||topic.length>150)continue;
+   // A planned class takes precedence, and an already scheduled topic should not be duplicated.
+   if(agenda.some(a=>a?.turma===t.id&&a.estado==='Planejada'&&isoDate(a.data)&&a.data>=today&&(a.data<=limit||norm(a.assunto)===norm(topic))))continue;
+   const material=materials.filter(x=>x?.id&&x.dados?.modo==='plano'&&x.dados.turmaVinculo===t.id&&x.dados.serie===t.serie&&norm(x.dados.disciplina)===norm(t.disciplina)&&norm(x.dados.conteudo)===norm(topic))
+     .sort((a,b)=>String(b.atualizado||'').localeCompare(String(a.atualizado||''))||String(a.id).localeCompare(String(b.id)))[0];
+   results.push({tipo:'temaLetivo',id:row.year+'-'+period+'-'+t.id,turma:t.id,tema:topic,data:today,ano:row.year,periodo:period,fim:b.fim,material:material?.id||'',disciplina:t.disciplina,serie:t.serie});
+  }
+  return results.sort((a,b)=>a.fim.localeCompare(b.fim)||a.turma.localeCompare(b.turma));
+ }
  const blank=(year,turma,label)=>({year,turma,label,bimestres:Object.fromEntries(periods.map(n=>[n,{...Object.fromEntries(fields.map(([k])=>[k,''])),inicio:'',fim:'',trabalhados:[]}]))});
  const valid=r=>r&&validYear(r.year)&&validText(r.turma,250)&&validText(r.label,500)&&r.bimestres&&periods.every(n=>r.bimestres[n]&&fields.every(([k])=>validText(r.bimestres[n][k],2000))&&validRange(r.bimestres[n],r.year)&&validWorked(r.bimestres[n]))&&rangesValid(r);
  const hasPedagogy=b=>fields.some(([k])=>b[k].trim());
@@ -91,5 +111,5 @@
   return Object.freeze({read,save,restore});
  }
  function format(row,n='anual'){return ['PLANEJAMENTO '+(n==='anual'?'ANUAL':n+'º BIMESTRE')+' — '+row.year,row.label||'Sem turma vinculada',...(n==='anual'?periods:[n]).flatMap(p=>['',p+'º BIMESTRE',...(dates(row.bimestres[p]).inicio?['Período: '+dates(row.bimestres[p]).inicio+' a '+dates(row.bimestres[p]).fim]:[]),...fields.map(([k,l])=>l+': '+(row.bimestres[p][k].trim()||'A definir')),...(topics(row.bimestres[p]).length?['Acompanhamento (confirmação do professor):',...topics(row.bimestres[p]).map(t=>(worked(row.bimestres[p]).includes(t)?'[Trabalhado] ':'[Sem confirmação] ')+t)]:[])])].join('\n');}
- return Object.freeze({fields,periods,validYear,blank,hasContent,hasPedagogy,open,format,normalizeRows,planRestore,setRange,overview,topics,reconcile,progress,mark,currentPeriod,suggest});
+ return Object.freeze({fields,periods,validYear,blank,hasContent,hasPedagogy,open,format,normalizeRows,planRestore,setRange,overview,topics,reconcile,progress,mark,currentPeriod,suggest,proactiveTopics});
 });

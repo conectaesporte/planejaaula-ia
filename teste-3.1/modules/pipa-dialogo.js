@@ -241,6 +241,7 @@
   if(/^(?:agenda (?:desta|da) turma|aulas (?:desta|da) turma)(?: (?:hoje|amanha|esta semana))?$/.test(c)){
    return /\bamanha$/.test(c)?'amanha':/\bhoje$/.test(c)?'hoje':'semana';
   }
+  if(/^(?:acompanhar aprendizagem (?:desta|da) turma|como esta a aprendizagem (?:desta|da) turma|conteudos trabalhados (?:desta|da) turma|revisar aprendizagem (?:desta|da) turma)$/.test(c))return 'aprendizagem';
   if(/^(?:materiais (?:desta|da) turma|biblioteca (?:desta|da) turma)$/.test(c))return 'materiais';
   if(/^(?:planejar (?:para )?(?:esta|a) turma|preparar aula (?:para )?(?:esta|a) turma)$/.test(c))return 'planejar';
   if(/^(?:preparar (?:a )?proxima aula (?:desta|da) turma)$/.test(c))return 'proxima';
@@ -258,7 +259,27 @@
    return [{id:m.id,vinculado:d.turmaVinculo===turma.id,titulo:String(d.conteudo||'Material salvo'),atualizado:String(m.atualizado||'')}];
   }).sort((a,b)=>Number(b.vinculado)-Number(a.vinculado)||b.atualizado.localeCompare(a.atualizado));
  }
- const api=Object.freeze({acaoTurma,materiaisTurma,chave,interpretar,agendamento,pedidosCompostos,referenciaTurma,personalizar,sugestoes,apoiosInclusao,orientacaoInclusao,pedidoInclusao,validarIndicadores,analisarIndicador,proximasAcoes});
+ // Summarize only explicitly recorded diary topics. No student data or observations.
+ function acompanhamentoTurma(t,indicadores,materiais,desde,hoje){
+  const validDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
+  if(!t?.id||!validDate(desde)||!validDate(hoje)||desde>hoje)return null;
+  const diario=t.diarioRP??[],validDiary=x=>x&&typeof x.id==='string'&&x.id&&validDate(x.data)&&typeof x.conteudo==='string'&&x.conteudo.trim().length>0&&x.conteudo.trim().length<=150;
+  const diaryOk=Array.isArray(diario)&&diario.every(validDiary);
+  const indicatorOk=validarIndicadores(indicadores),libraryOk=Array.isArray(materiais);
+  const recent=diaryOk?diario.filter(x=>x.data>=desde&&x.data<=hoje):[];
+  const topics=new Map();
+  for(const d of [...recent].sort((a,b)=>b.data.localeCompare(a.data)||a.id.localeCompare(b.id))){
+   const key=normalizar(d.conteudo);if(!topics.has(key))topics.set(key,{id:d.id,tema:d.conteudo.trim(),data:d.data});
+  }
+  const result=[...topics.values()].slice(0,3).map(x=>{
+   const key=normalizar(x.tema);
+   const match=indicatorOk?indicadores.filter(r=>r.turma===t.id&&normalizar(r.tema)===key&&validDate(r.data)&&r.data>=x.data&&r.data<=hoje).sort((a,b)=>b.data.localeCompare(a.data))[0]:null;
+   const material=libraryOk?materiais.filter(m=>m?.id&&m.dados?.modo==='avaliacao'&&m.dados.turmaVinculo===t.id&&m.dados.serie===t.serie&&normalizar(m.dados.disciplina)===normalizar(t.disciplina)&&normalizar(m.dados.conteudo)===key).sort((a,b)=>String(b.atualizado||'').localeCompare(String(a.atualizado||'')))[0]:null;
+   return {...x,indicador:match?{id:match.id,data:match.data,total:match.total,atingiram:match.atingiram}:null,material:material?.id||''};
+  });
+  return {diaryOk,indicatorOk,libraryOk,registros:recent.length,temas:topics.size,itens:result};
+ }
+ const api=Object.freeze({acompanhamentoTurma,acaoTurma,materiaisTurma,chave,interpretar,agendamento,pedidosCompostos,referenciaTurma,personalizar,sugestoes,apoiosInclusao,orientacaoInclusao,pedidoInclusao,validarIndicadores,analisarIndicador,proximasAcoes});
  if(typeof module==='object'&&module.exports)module.exports=api;
  else root.PipaDialogo=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

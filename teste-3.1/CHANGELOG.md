@@ -1,5 +1,36 @@
 # Histórico da Beta
 
+## 5.1.4 - Pipa acompanha aprendizagem da turma (candidata)
+
+- Consulta local ao diario dos ultimos 30 dias e aos indicadores coletivos correspondentes ao titulo, sem inferir aprendizagem. Reutiliza avaliacoes vinculadas ou abre rascunho formativo mediante escolha. Acesso ao diario, evolucao das notas e registro de indicadores.
+- 39 testes locais aprovados, previa com dados ficticios validou a selecao da turma e a abertura do rascunho. CI e teste fisico pendentes.
+
+## 5.1.3 - Pipa contextual e planejamento letivo (candidata)
+
+- Sugestao de tema sem confirmacao no bimestre vigente, conforme a turma e os registros locais. Evita duplicar aula planejada e prioriza revisar material compatível.
+- Pipa oferece preparar rascunho ou abrir o bimestre; nenhuma geracao ou agendamento automatico.
+- 38 testes locais aprovados; abertura da sugestao e do bimestre verificada na previa com dados ficticios. CI e teste fisico pendentes.
+
+## 5.1.2 - Criação rápida e contexto da turma (candidata)
+
+- Tema primeiro, configuração inicial visível, disciplina e etapa recolhidas quando preenchidas pela turma. Edição manual continua possível.
+- Revisar agora valida os campos e pula a personalização opcional. Continuar permite ajustar a pedagogia completa; revisão mostra detalhamento e abordagem. Sem geração automática, mudança de padrões, cotas ou dados.
+- Corrigido seletor do teste dos grupos do estúdio após 50 testes PWA aprovados e uma falha de localização. Adicionada regressão de criação rápida.
+- 37 testes locais aprovados. Prévia 360 px validou campos obrigatórios, revisão direta de plano e avaliação, e geração demonstrativa local. CI completa e teste físico pendentes.
+
+## 5.1.1 - Navegação contextual e estúdio de criação (candidata)
+
+- Menus móvel e desktop reorganizados conforme o ambiente, sem remover ferramentas compartilhadas. Atalho principal alterna entre Turmas e Criar; planejamento retorna ao ambiente correto.
+- Central de criação com Pipa em destaque e nove ferramentas agrupadas por finalidade. Ajustes responsivos e nome acessível estável dos atalhos.
+- 37 testes locais aprovados; prévia desktop e celular de 360 px validada. Regressão completa e teste físico pendentes. Sem alterações na IA, autenticação, armazenamento ou infraestrutura.
+
+## 5.1.0 - Ambientes diferenciados (candidata)
+
+- Gestão prioriza rotina, agenda, turmas e planejamento letivo; Pipa compacta. IA destaca Pipa, criação e materiais, com ferramentas em duas colunas no celular e acentos amarelos na identidade padrão. Mantém temas, navegação, favoritos e todos os registros.
+- Ordem padrão distinta por ambiente; painel personalizado existente continua respeitado. Sem chamadas automáticas à IA ou alterações de dados, autenticação e infraestrutura.
+- 37 testes locais aprovados. Prévia em navegador e larguras de celular 390/360/320 px; testes físicos e regressão completa pendentes.
+
+
 ## 5.0.3 — Pipa e conteúdos trabalhados (candidata)
 
 - Checklist de temas por linha no planejamento com confirmação explícita do professor, preservada no Backup V3. Mudança do texto exige nova confirmação. Sugestão local usa próxima aula registrada, último registro e temas ainda sem confirmação, além de material vinculado ou título correspondente no acervo da turma.
