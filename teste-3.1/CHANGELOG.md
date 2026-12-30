@@ -1,5 +1,11 @@
 # Histórico da Beta
 
+## 5.1.3 - Pipa contextual e planejamento letivo (candidata)
+
+- Sugestao de tema sem confirmacao no bimestre vigente, conforme a turma e os registros locais. Evita duplicar aula planejada e prioriza revisar material compatível.
+- Pipa oferece preparar rascunho ou abrir o bimestre; nenhuma geracao ou agendamento automatico.
+- 38 testes locais aprovados; abertura da sugestao e do bimestre verificada na previa com dados ficticios. CI e teste fisico pendentes.
+
 ## 5.1.2 - Criação rápida e contexto da turma (candidata)
 
 - Tema primeiro, configuração inicial visível, disciplina e etapa recolhidas quando preenchidas pela turma. Edição manual continua possível.
