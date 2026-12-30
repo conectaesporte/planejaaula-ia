@@ -939,7 +939,8 @@ test('The redesigned dashboard keeps its actions usable on desktop and narrow mo
     const startupErrors=[];page.on('pageerror',err=>startupErrors.push(err.message));
     await page.goto(base);
     const dashboard=page.locator('#dashboard');
-    const hero=dashboard.getByRole('region',{name:'Seu planejamento',exact:true});
+    const hero=dashboard.locator('.premium-welcome');
+    await expect(hero.locator('h2')).toHaveText('Minha rotina');
     const progress=dashboard.getByRole('region',{name:'Aulas neste mês'});
     await expect(hero.getByRole('button',{name:'Gerenciar turmas',exact:true})).toBeVisible();
     expect(startupErrors).not.toContain('renderPainelInteligenteRP is not defined');
@@ -958,7 +959,7 @@ test('The redesigned dashboard keeps its actions usable on desktop and narrow mo
     await expect(assistant).toBeInViewport();
     const owl = assistant.locator('img');
     await expect.poll(()=>owl.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
-    expect((await assistant.boundingBox()).y).toBeLessThan((await hero.boundingBox()).y);
+    expect((await hero.boundingBox()).y).toBeLessThan((await assistant.boundingBox()).y);
     await page.locator('#rpUserToggle').click();
     await expect(account).toBeInViewport();
     expect((await account.boundingBox()).y).toBeLessThan((await hero.boundingBox()).y);
@@ -966,7 +967,7 @@ test('The redesigned dashboard keeps its actions usable on desktop and narrow mo
     const quick=dashboard.getByRole('region',{name:'Acesso rápido'});
     expect((await quick.boundingBox()).y).toBeLessThan((await progress.boundingBox()).y);
     const tiles=quick.locator('button.pa-quick-item:not([hidden])');
-    await expect(tiles).toHaveCount(3);
+    await expect(tiles).toHaveCount(4);
     const [firstTile,secondTile]=await Promise.all([tiles.nth(0).boundingBox(),tiles.nth(1).boundingBox()]);
     expect(Math.abs(firstTile.y-secondTile.y)).toBeLessThan(5);
     expect(firstTile.height).toBeLessThan(120);
@@ -979,6 +980,9 @@ test('The redesigned dashboard keeps its actions usable on desktop and narrow mo
     await theme.click();
     await expect(page.locator('html')).toHaveAttribute('data-tema','escuro');
     await dashboard.locator('#redeprofAmbientes').getByRole('button',{name:'IA e criação',exact:true}).click();
+    await expect(hero.locator('h2')).toHaveText('Vamos criar?');
+    expect((await assistant.boundingBox()).y).toBeLessThan((await hero.boundingBox()).y);
+    await expect(quick.getByRole('button',{name:'Materiais didáticos',exact:true})).toBeVisible();
     await expect(quick.getByRole('button',{name:'Inclusão',exact:true})).toBeVisible();
     await expect(quick.getByRole('button',{name:'BNCC',exact:true})).toBeVisible();
     await expect(quick.locator('button.pa-quick-item:not([hidden])')).toHaveCount(6);

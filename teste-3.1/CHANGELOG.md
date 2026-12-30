@@ -1,5 +1,12 @@
 # Histórico da Beta
 
+## 5.1.0 - Ambientes diferenciados (candidata)
+
+- Gestão prioriza rotina, agenda, turmas e planejamento letivo; Pipa compacta. IA destaca Pipa, criação e materiais, com ferramentas em duas colunas no celular e acentos amarelos na identidade padrão. Mantém temas, navegação, favoritos e todos os registros.
+- Ordem padrão distinta por ambiente; painel personalizado existente continua respeitado. Sem chamadas automáticas à IA ou alterações de dados, autenticação e infraestrutura.
+- 37 testes locais aprovados. Prévia em navegador e larguras de celular 390/360/320 px; testes físicos e regressão completa pendentes.
+
+
 ## 5.0.3 — Pipa e conteúdos trabalhados (candidata)
 
 - Checklist de temas por linha no planejamento com confirmação explícita do professor, preservada no Backup V3. Mudança do texto exige nova confirmação. Sugestão local usa próxima aula registrada, último registro e temas ainda sem confirmação, além de material vinculado ou título correspondente no acervo da turma.
